@@ -1,3 +1,19 @@
+# Registro de validação — v0.2.1 (03/11/2026)
+
+## Workflow 3 (versão 0.2.0)
+
+- `npm install --no-audit --no-fund`: **aprovado** (42 dependências adicionadas).
+- `npm run typecheck`: **falhou** com dois TS2552 em `src/app/page.tsx`, nas chamadas a `loadSettings` (linha 123) e `saveSettings` (linha 242).
+- Testes, auditoria de dependências e `next build`: **não executados** pelo CI devido ao typecheck.
+
+## Correção 0.2.1
+
+- Implementadas ambas as funções com uso de `/api/settings` e `encryptOnlineSettings` / `decryptOnlineSettings`.
+- Ao falhar a leitura/decriptação, a interface impede salvar o estado padrão por cima do registro existente.
+- Verificação estrutural e testes de criptografia devem ser executados localmente; `npm run typecheck`, `npm audit`, `npm run build` e integração real Vercel/Atlas permanecem pendentes do próximo workflow.
+
+---
+
 # Registro de validação — v0.2.0 (03/11/2026)
 
 ## Configuração online / coleções

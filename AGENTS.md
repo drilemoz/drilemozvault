@@ -1,6 +1,6 @@
 # Regras de evolução do Drilemoz Vault
 
-- Versão atual: 0.2.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
+- Versão atual: 0.2.1; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
 - Nunca introduzir credenciais reais em código, fixtures, documentação, logs ou ZIP; usar somente placeholders.
 - Proteger as ENV Vercel e dados no MongoDB; senha mestra e recuperação devem ficar exclusivamente no navegador.
 - Preservar login sem e-mail/SMS e recuperação offline como requisitos de arquitetura.

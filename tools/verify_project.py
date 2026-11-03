@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.2.0'
+assert p['name']=='drilemoz-vault' and p['version']=='0.2.1'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -33,3 +33,12 @@ for name in ('goodPassword', 'goodUsername', 'validVerifier'):
 assert 'new Promise<Buffer>' in auth and 'rawScrypt(value' in auth
 assert 'maxmem: 256 * 1024 * 1024' in auth
 print('Versão e correções do typecheck: presentes (verificação textual, não substitui TypeScript).')
+
+# Contrato mínimo contra regressão do workflow 3. Checagem textual não substitui TS.
+page=(ROOT / 'src/app/page.tsx').read_text()
+for signature in ('async function loadSettings(', 'async function saveSettings('):
+    assert signature in page, f'Integração de preferências ausente: {signature}'
+assert "'/api/settings'" in page
+assert 'await decryptOnlineSettings(' in page and 'await encryptOnlineSettings(' in page
+assert 'settingsReadFailed' in page, 'Falha de leitura deve impedir sobrescrita'
+print('Contrato de integração das preferências online: presente.')

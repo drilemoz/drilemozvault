@@ -1,3 +1,12 @@
+## 0.2.1 — correção da integração online (03/11/2026)
+
+- Corrigidos os dois erros TS2552 do workflow 3 em `src/app/page.tsx`: definições ausentes de `loadSettings` e `saveSettings`.
+- Carregamento faz GET `/api/settings` e descriptografa preferências com a chave local; ausência de configurações usa padrão sem escrita.
+- Salvamento cifra no navegador, faz PUT `/api/settings` e só atualiza o estado após resposta de sucesso.
+- Bloqueia sobrescrita de preferências se a carga falhar, até um novo desbloqueio.
+- Preservados `users`, `entries`, `vault_settings`, esquema de backups, autenticação e variáveis da Vercel.
+- Testes completos de TypeScript e build ainda dependem do CI.
+
 ## 0.2.0 — configurações online criptografadas (03/11/2026)
 
 - O Drilemoz Vault passa da fase de demonstração para desenvolvimento contínuo. Não significa aprovação para dados reais.

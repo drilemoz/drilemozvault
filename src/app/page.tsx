@@ -45,6 +45,8 @@ export default function Page(){
   const [settings,setSettings]=useState<OnlineSettings>(defaultOnlineSettings);
   const [section,setSection]=useState<'records'|'settings'|'structure'>('records');
   const [settingsBusy,setSettingsBusy]=useState(false);
+  // Impede sobrescrever preferências antigas quando a leitura ou a descriptografia falha.
+  const [settingsReadFailed,setSettingsReadFailed]=useState(false);
   const fileRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{void (async()=>{
@@ -96,7 +98,7 @@ export default function Page(){
       username,setupToken,loginPassword,envelope:result.envelope,recoveryVerifier:verifier,
     });
     fromData(data,setUsername,setEnvelope);setKey(result.key);setItems([]);
-    setSetupToken('');setLoginPassword('');setVaultPassword('');setSection('records');setSettings({...defaultOnlineSettings,projects:[]});setMode('open');
+    setSetupToken('');setLoginPassword('');setVaultPassword('');setSection('records');setSettings({...defaultOnlineSettings,projects:[]});setSettingsReadFailed(false);setMode('open');
   });}
   async function login(){await perform(async()=>{
     const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/login','POST',{username,loginPassword});
@@ -116,15 +118,37 @@ export default function Page(){
     setItems(output);
     if(failures) setError(`${failures} registro(s) não puderam ser descriptografados. Não foram modificados.`);
   }
+  async function loadSettings(vaultKey: CryptoKey): Promise<void> {
+    const response = await call<{settings: SealedSettings | null}>('/api/settings');
+    const loaded = response.settings
+      ? await decryptOnlineSettings(vaultKey, response.settings)
+      : {...defaultOnlineSettings, projects: []};
+    setSettings(loaded);
+    setSettingsReadFailed(false);
+  }
+  async function saveSettings(nextSettings: OnlineSettings): Promise<void> {
+    if (!key || mode !== 'open') throw new Error('Desbloqueie o cofre para alterar as configurações.');
+    if (settingsReadFailed) throw new Error('Não foi possível carregar as preferências existentes. Reabra o cofre antes de salvar para evitar sobrescrever dados antigos.');
+    if (settingsBusy) throw new Error('Um salvamento já está em andamento.');
+    setSettingsBusy(true);
+    try {
+      // O servidor recebe somente o envelope cifrado. O estado local muda após confirmação.
+      const sealed = await encryptOnlineSettings(key, nextSettings);
+      await call('/api/settings', 'PUT', sealed);
+      setSettings(nextSettings);
+    } finally {
+      setSettingsBusy(false);
+    }
+  }
   async function unlock(){await perform(async()=>{
     if(!envelope) throw new Error('Não há informações de criptografia.');
     const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
     await loadItems(vaultKey);
-    try {await loadSettings(vaultKey);} catch {setError('Configurações online indisponíveis ou inválidas; registros preservados. Não salve novas preferências antes de verificar os dados antigos.');}
+    try {await loadSettings(vaultKey);} catch {setSettingsReadFailed(true);setError('Configurações online indisponíveis ou inválidas; registros preservados. O salvamento de preferências ficará bloqueado até um novo desbloqueio.');}
     setKey(vaultKey);setVaultPassword('');setRecoveryCode('');setSection('records');setMode('open');
   });}
-  function lock(){setKey(null);setItems([]);setEditor(null);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
-  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
+  function lock(){setKey(null);setItems([]);setEditor(null);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
+  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
     if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
@@ -178,7 +202,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.2.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.2.1</small></span></div>
       <div className="headerRight"><span className="statusPill"><span className="statusDot"/> EM DESENVOLVIMENTO</span>
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
     </header>
@@ -239,7 +263,8 @@ export default function Page(){
       <section className="backupBar"><div><h3>💾 Backup independente</h3><p>Exporte registros cifrados. Guarde o arquivo e o recuperador offline separadamente do celular.</p></div><div className="backupActions"><input type="file" hidden ref={fileRef} accept="application/json,.json" onChange={async e=>{const file=e.target.files?.[0];if(file)await importBackup(file);e.target.value='';}}/><button className="secondary" onClick={()=>fileRef.current?.click()} disabled={busy}>Importar</button><button className="secondary" onClick={()=>void exportBackup()} disabled={busy}>Exportar</button></div></section>
       </>}
       {section==='settings'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">ADMINISTRAÇÃO</span><h2>Configurações na nuvem</h2></div><button className="ghost" type="button" onClick={lock}>↳ Bloquear</button></div>
-        <OnlineSettingsPanel current={settings} onSave={saveSettings} saving={settingsBusy}/>
+        {settingsReadFailed&&<p className="settingsError" role="alert">Preferências não carregadas. Para proteger os dados existentes, bloqueie e desbloqueie novamente o cofre antes de salvar.</p>}
+        <OnlineSettingsPanel current={settings} onSave={saveSettings} saving={settingsBusy||settingsReadFailed}/>
       </section>}
       {section==='structure'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">BANCO DE DADOS</span><h2>Estrutura no MongoDB</h2></div></div>
         <p className="muted">O MongoDB trabalha com coleções, equivalentes às tabelas de outros bancos. O painel não permite executar consultas arbitrárias nem ler segredos criptografados no servidor.</p>

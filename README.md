@@ -1,8 +1,16 @@
-# Drilemoz Vault — 0.2.0 (desenvolvimento contínuo)
+# Drilemoz Vault — 0.2.1 (desenvolvimento contínuo)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## Correção 0.2.1 — integração das configurações online (workflow 3)
+
+- Corrigidas as referências a `loadSettings` e `saveSettings` na página principal: a API `/api/settings` passa a ser chamada para carregar e salvar as preferências cifradas.
+- Na ausência de um documento `vault_settings`, o painel usa os valores padrão **sem sobrescrever o banco**. Ao salvar, a interface aguarda a confirmação da API antes de alterar o estado local.
+- Se a leitura ou descriptografia falhar, o salvamento fica desabilitado até um novo desbloqueio, evitando substituir preferências antigas por valores padrão.
+- Não muda MongoDB, formato dos registros, envelopamento da chave, recuperação ou variáveis da Vercel. Nenhuma migração necessária.
+- Os logs do workflow 3 confirmam `npm install` e dois erros TS2552 no `typecheck`; as etapas posteriores não foram executadas. Esta correção precisa ser validada pelo próximo GitHub Actions.
 
 ## Novo na 0.2.0 — painel de administração online
 
