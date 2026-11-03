@@ -1,3 +1,17 @@
+# Registro de validação — v0.2.2 (03/11/2026)
+
+## Tela Serviço indisponível / diagnóstico
+
+- Inspeção do código da v0.2.1: `GET /api/status` consulta `users().findOne` e qualquer exceção era convertida no erro HTTP 503 genérico; screenshot sozinho não diferencia ENV ausente, autenticação, IP, DNS ou cluster.
+- Implementados: identificação aleatória pública, categoria restrita a logs Vercel, mensagem genérica e checklist de investigação sem credenciais.
+- `node --experimental-strip-types --test tests/*.test.mjs`: **8/8 testes aprovados** (4 criptografia existentes; 4 testes de diagnóstico/privacy).
+- `python3 tools/verify_project.py`: **aprovado**.
+- Transpilação sintática TypeScript/TSX com compilador global: **aprovada** (não substitui `tsc --noEmit`).
+- `npm run typecheck`, `npm run build`, `npm audit`, Vercel Logs e conexão Atlas real: **não executados** neste ambiente.
+- Não foi alterada a configuração de rede Atlas, Secrets ou domínio publicado. Sem evidência para afirmar que o erro da captura tenha sido resolvido no servidor.
+
+---
+
 # Registro de validação — v0.2.1 (03/11/2026)
 
 ## Workflow 3 (versão 0.2.0)

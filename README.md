@@ -1,8 +1,25 @@
-# Drilemoz Vault — 0.2.1 (desenvolvimento contínuo)
+# Drilemoz Vault — 0.2.2 (desenvolvimento contínuo)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## 0.2.2 — diagnóstico seguro de falhas do Atlas (03/11/2026)
+
+- A tela **Serviço indisponível** agora mostra um identificador de diagnóstico quando `/api/status` retorna 503, junto a um checklist de configuração da Vercel/Atlas.
+- Os logs das funções da Vercel registram apenas `[vault-status] reference=... category=...`. Não são registradas URI, credenciais, hostnames, mensagens nem stacks do MongoDB.
+- Categorias internas: `MONGODB_ENV_MISSING`, `MONGODB_URI_FORMAT`, `MONGODB_AUTH`, `MONGODB_CONNECTIVITY` e `MONGODB_UNCLASSIFIED`. **Conectividade não prova que o IP seja a causa**; inclui DNS, firewall, cluster offline e outras falhas.
+- A API pública devolve somente a mensagem genérica e um código aleatório para correlação com logs. A classificação é restrita aos logs do servidor.
+- Nenhuma alteração na conexão criptográfica, coleções ou valores de Secrets. A correção **não libera IPs nem corrige credenciais automaticamente**; o administrador deve investigar e ajustar o ambiente.
+- A validação final requer `npm run typecheck`, `npm test`, `npm audit` e `npm run build` no CI, além da conexão real na Vercel.
+
+### Como resolver a tela Serviço indisponível
+
+1. No **Meu Vercel → Projeto → Variáveis de ambiente**, confira se `MONGODB_URI` (Secret) e `MONGODB_DB` (Config) existem em **Production**. Sem essas duas variáveis, `/api/status` não consegue consultar a coleção `users`. Os outros dois segredos (`SESSION_SECRET`, `VAULT_SETUP_TOKEN`) também precisam existir para login/ativação, mas não são a primeira consulta da tela.
+2. Após cadastrar ou editar as ENV, execute **um novo deploy** de produção; alterações não são aplicadas retroativamente ao deploy já em execução.
+3. No Atlas, confirme que o cluster está ativo, que o usuário de banco tem permissão no banco escolhido, que a senha na URI é a atual e que o servidor tem acesso de rede permitido. **Não** autorize `0.0.0.0/0` como atalho permanente para um cofre.
+4. No painel Vercel, abra **Logs** do deploy de produção e procure o identificador exibido na tela em linhas que começam com `[vault-status]`. A categoria ajuda a separar ENV, formato, autenticação e conectividade sem expor credenciais.
+5. Teste novamente. Se o erro persistir, compartilhe somente a **categoria e referência** do log, nunca a URI ou a senha.
 
 ## Correção 0.2.1 — integração das configurações online (workflow 3)
 
@@ -112,7 +129,7 @@ O ambiente de geração da entrega tinha Node.js/TypeScript, mas sem acesso ao r
 
 ## Versão
 
-**0.2.0** — administração online, preferências criptografadas, tabela/cartões e projetos; preserva o protocolo de criptografia anterior. Aumentar o versionamento a cada entrega. O projeto é separado do aplicativo Android Meu Vercel. Não há relação oficial com a MongoDB ou Vercel.
+**0.2.2** — diagnóstico seguro de falhas na inicialização; preserva a administração online e o protocolo de criptografia anterior. Aumentar o versionamento a cada entrega. O projeto é separado do aplicativo Android Meu Vercel. Não há relação oficial com a MongoDB ou Vercel.
 
 ## Organização do MongoDB
 

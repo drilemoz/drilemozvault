@@ -1,4 +1,4 @@
-# Segurança e modelo de ameaças — Drilemoz Vault v0.2.0
+# Segurança e modelo de ameaças — Drilemoz Vault v0.2.2
 
 A v0.2.0 adiciona preferências e projetos cifrados com a mesma chave do cofre. Mantém o protocolo de criptografia e a autenticação existentes. Isso **não** constitui auditoria de segurança.
 
@@ -37,3 +37,9 @@ A v0.2.0 adiciona preferências e projetos cifrados com a mesma chave do cofre. 
 - A nova tela Estrutura dos dados não permite executar consultas MongoDB arbitrárias.
 - Bloqueio por inatividade é uma proteção de interface: não elimina a validade do cookie de sessão no servidor nem é substituto de expiração de sessão, MFA ou proteção do dispositivo.
 - **Acessos de infraestrutura** (Atlas, GitHub, Vercel) continuam independentes do login do cofre e podem exigir e-mail.
+
+## Diagnóstico seguro do status (0.2.2)
+
+`GET /api/status` é público para distinguir a primeira instalação da tela de login. Em erro 503, devolve apenas mensagem genérica e referência aleatória; **não** devolve códigos internos, URI, host do cluster, usuário, senha ou detalhes de exceções. Logs da Vercel mostram a referência e uma categoria controlada do erro; não incluem o objeto de exceção bruto. Evite compartilhar logs com outras informações de infraestrutura.
+
+Categorias de conectividade não identificam automaticamente bloqueio por IP; validar pelo Atlas e registros do servidor. O deploy não tenta alterar a lista de acesso do Atlas nem abrir a rede. A alteração não é auditoria ou liberação para segredos reais.

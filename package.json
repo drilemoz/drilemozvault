@@ -1,6 +1,6 @@
 {
   "name": "drilemoz-vault",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "engines": {
     "node": ">=22.0.0"
@@ -11,7 +11,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:crypto": "node tests/crypto.test.mjs",
-    "test": "npm run test:crypto",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "verify:files": "python3 tools/verify_project.py"
   },
   "dependencies": {

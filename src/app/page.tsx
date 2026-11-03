@@ -18,7 +18,13 @@ async function call<T>(path: string, method = 'GET', payload?: unknown): Promise
   });
   let data: Record<string,unknown> = {};
   try { data = (await response.json()) as Record<string,unknown>; } catch { /* falha controlada */ }
-  if (!response.ok) throw new Error(typeof data.error==='string'?data.error:`Erro HTTP ${response.status}`);
+  if (!response.ok) {
+    const description = typeof data.error === 'string' ? data.error : `Erro HTTP ${response.status}`;
+    const reference = typeof data.reference === 'string' && /^[A-Z0-9]{12}$/.test(data.reference)
+      ? ` Código de diagnóstico: ${data.reference}.`
+      : '';
+    throw new Error(`${description}${reference}`);
+  }
   return data as T;
 }
 function fromData(data:{username:string;envelope:VaultEnvelope},setUser:(v:string)=>void,setEnvelope:(v:VaultEnvelope)=>void){setUser(data.username);setEnvelope(data.envelope);}
@@ -202,12 +208,20 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.2.1</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.2.2</small></span></div>
       <div className="headerRight"><span className="statusPill"><span className="statusDot"/> EM DESENVOLVIMENTO</span>
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
     </header>
     {mode==='loading'&&<main className="authwrap"><div className="panel"><h1>Carregando o cofre…</h1><p className="muted">Verificando a configuração do servidor.</p></div></main>}
-    {mode==='error'&&<main className="authwrap"><div className="panel"><h1>Serviço indisponível</h1><p className="muted">{error}</p><p>Confira as ENV no Meu Vercel, a conexão com o Atlas e as regras de acesso à rede.</p><button className="primary" onClick={()=>location.reload()}>Tentar novamente</button></div></main>}
+    {mode==='error'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">DIAGNÓSTICO DA CONEXÃO</span><h1>Serviço indisponível</h1><p className="muted" role="alert">{error}</p>
+      <div className="info"><b>Confira nesta ordem:</b><ol>
+        <li>No Meu Vercel, confirme que <code>MONGODB_URI</code> e <code>MONGODB_DB</code> existem em <b>Produção</b>.</li>
+        <li>Após qualquer mudança nas ENV, publique um <b>novo deploy</b>.</li>
+        <li>No Atlas, verifique o cluster, o usuário do banco e a lista de IPs autorizados. Não libere acesso irrestrito apenas para contornar o erro.</li>
+        <li>Na Vercel, abra <b>Logs</b> das funções e procure <code>[vault-status]</code> pelo código mostrado acima.</li>
+      </ol></div>
+      <p className="muted">A categoria no log ajuda a localizar a causa. O site não revela URI, usuário ou senha do MongoDB.</p>
+      <button className="primary" onClick={()=>location.reload()}>Tentar novamente</button></div></main>}
     {mode==='setup'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CONFIGURAÇÃO INICIAL</span><h1>Crie seu cofre pessoal.</h1><p className="muted">Uma única conta, sem e-mail e sem celular. Use dados fictícios até concluir a auditoria de segurança.</p>
       <form onSubmit={e=>{e.preventDefault();void setupPrepare();}} className="formGrid">
         <Field label="Usuário" value={username} onChange={setUsername} placeholder="usuario" autoComplete="username"/>

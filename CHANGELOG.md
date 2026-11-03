@@ -1,3 +1,11 @@
+## 0.2.2 — diagnóstico seguro de inicialização (03/11/2026)
+
+- `/api/status` agora emite referência aleatória e registra apenas categoria sanitizada em logs Vercel, sem URI, mensagens, stack ou credenciais.
+- A tela de indisponibilidade exibe orientações de configuração, rede e logs, sem afirmar uma causa que a captura não comprova.
+- Incluídos testes de classificação de erro, privacidade e ausência de exposição da categoria na resposta pública.
+- Preservados login, código de recuperação, coleções, criptografia, backups, formatos e Secrets.
+- Diagnóstico real da Vercel/Atlas permanece pendente de acesso aos logs de produção; build e typecheck precisam de execução no CI.
+
 ## 0.2.1 — correção da integração online (03/11/2026)
 
 - Corrigidos os dois erros TS2552 do workflow 3 em `src/app/page.tsx`: definições ausentes de `loadSettings` e `saveSettings`.

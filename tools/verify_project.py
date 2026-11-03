@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.2.1'
+assert p['name']=='drilemoz-vault' and p['version']=='0.2.2'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -17,6 +17,11 @@ assert 'MONGODB_URI' in (ROOT/'.env.example').read_text()
 assert 'VAULT_SETUP_TOKEN' in (ROOT/'.env.example').read_text()
 assert 'NEXT_PUBLIC_MONGODB_URI' not in ''.join(x.read_text() for x in (ROOT/'src').rglob('*.ts'))
 assert len(list((ROOT/'src/app/api').rglob('route.ts')))==10
+assert (ROOT/'src/lib/status-diagnostics.ts').is_file()
+assert (ROOT/'tests/status-diagnostics.test.mjs').is_file()
+status = (ROOT/'src/app/api/status/route.ts').read_text()
+assert 'classifyStatusFailure' in status and '[vault-status]' in status
+assert 'reference' in status and 'category: ' not in status
 assert all('no-store' in (ROOT/'src/lib/http.ts').read_text() for _ in [1])
 print('Verificação estrutural: OK. Não equivale a npm build nem teste da API real.')
 
