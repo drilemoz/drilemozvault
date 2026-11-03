@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.1.0'
+assert p['name']=='drilemoz-vault' and p['version']=='0.1.1'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -16,3 +16,17 @@ assert 'NEXT_PUBLIC_MONGODB_URI' not in ''.join(x.read_text() for x in (ROOT/'sr
 assert len(list((ROOT/'src/app/api').rglob('route.ts')))==9
 assert all('no-store' in (ROOT/'src/lib/http.ts').read_text() for _ in [1])
 print('Verificação estrutural: OK. Não equivale a npm build nem teste da API real.')
+
+# Consistência explícita da versão e das correções do CI 1.
+version = p['version']
+assert f'v{version}' in (ROOT / 'src/app/page.tsx').read_text(), 'Cabeçalho web fora de versão'
+assert version in (ROOT / 'AGENTS.md').read_text()
+assert version in (ROOT / 'README.md').read_text()
+assert f'## {version}' in (ROOT / 'CHANGELOG.md').read_text()
+assert version in (ROOT / 'docs/VALIDATION.md').read_text()
+auth = (ROOT / 'src/lib/auth.ts').read_text()
+for name in ('goodPassword', 'goodUsername', 'validVerifier'):
+    assert f'function {name}(s: unknown): s is string' in auth, 'Validador sem estreitamento de tipos'
+assert 'new Promise<Buffer>' in auth and 'rawScrypt(value' in auth
+assert 'maxmem: 256 * 1024 * 1024' in auth
+print('Versão e correções do typecheck: presentes (verificação textual, não substitui TypeScript).')

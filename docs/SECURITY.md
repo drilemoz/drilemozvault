@@ -1,4 +1,6 @@
-# Segurança e modelo de ameaças — Drilemoz Vault v0.1.0
+# Segurança e modelo de ameaças — Drilemoz Vault v0.1.1
+
+A v0.1.1 corrige erros de tipagem e a chamada ao scrypt sem modificar o protocolo de criptografia dos registros. Isso **não** constitui auditoria de segurança.
 
 ## Garantias projetadas (ainda não auditadas)
 

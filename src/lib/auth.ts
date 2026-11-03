@@ -1,10 +1,8 @@
 import { createHmac, createHash, randomBytes, scrypt as rawScrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
 import { cookies } from 'next/headers';
 import { users } from './mongo';
 import type { UserRecord } from './types';
 import type { NextRequest, NextResponse } from 'next/server';
-const scrypt = promisify(rawScrypt);
 const COOKIE = process.env.NODE_ENV === 'production' ? '__Host-dv_session' : 'dv_session';
 const TTL = 60 * 60 * 8;
 function secret() {
@@ -12,8 +10,17 @@ function secret() {
   if (!value || value.length < 32) throw new Error('SESSION_SECRET ausente ou muito curta.');
   return value;
 }
-export async function passwordDigest(value: string, salt: string) {
-  const buffer = (await scrypt(value, Buffer.from(salt, 'hex'), 32, { N: 1 << 15, r: 8, p: 3, maxmem: 256 * 1024 * 1024 })) as Buffer;
+export async function passwordDigest(value: string, salt: string): Promise<string> {
+  // A tipagem de promisify(scrypt) não mantém de forma confiável a sobrecarga
+  // de opções em @types/node. O callback preserva N/r/p/maxmem explicitamente.
+  const buffer = await new Promise<Buffer>((resolve, reject) => {
+    rawScrypt(value, Buffer.from(salt, 'hex'), 32,
+      { N: 1 << 15, r: 8, p: 3, maxmem: 256 * 1024 * 1024 },
+      (err, derivedKey) => {
+        if (err) reject(err);
+        else resolve(derivedKey);
+      });
+  });
   return buffer.toString('hex');
 }
 export function newSalt() { return randomBytes(16).toString('hex'); }
@@ -52,9 +59,9 @@ export async function getSession() {
     return user && user.sessionVersion === body.ver ? user : null;
   } catch { return null; }
 }
-export function goodPassword(s: unknown) { return typeof s === 'string' && s.length >= 12 && s.length <= 256; }
-export function goodUsername(s: unknown) { return typeof s === 'string' && /^[a-z][a-z0-9_-]{2,31}$/.test(s); }
-export function validVerifier(s: unknown) { return typeof s === 'string' && /^[a-f0-9]{64}$/.test(s); }
+export function goodPassword(s: unknown): s is string { return typeof s === 'string' && s.length >= 12 && s.length <= 256; }
+export function goodUsername(s: unknown): s is string { return typeof s === 'string' && /^[a-z][a-z0-9_-]{2,31}$/.test(s); }
+export function validVerifier(s: unknown): s is string { return typeof s === 'string' && /^[a-f0-9]{64}$/.test(s); }
 export function sameOrigin(req: NextRequest) {
   const origin = req.headers.get('origin');
   const site = req.nextUrl.origin;

@@ -1,8 +1,14 @@
-# Drilemoz Vault — 0.1.0 (protótipo para testes)
+# Drilemoz Vault — 0.1.1 (protótipo para testes)
 
 Portal pessoal de credenciais **experimentais**, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Use apenas credenciais fictícias nesta versão. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## Correção 0.1.1 (workflow 1)
+
+- Os validadores `goodPassword`, `goodUsername` e `validVerifier` agora usam *type predicates* e validam dados desconhecidos antes de serem tratados como `string` nas rotas de cadastro, login e recuperação.
+- `scrypt` usa o callback tipado do Node.js, mantendo os parâmetros `N=32768`, `r=8`, `p=3` e `maxmem=256 MiB`; não há mudança deliberada de formato de senha armazenada.
+- Corrigidos os 7 erros de TypeScript identificados no workflow 1; a correção ainda aguarda confirmação de `npm run typecheck` completo no CI.
 
 ## Recursos implementados
 
@@ -86,4 +92,4 @@ O ambiente de geração da entrega tinha Node.js/TypeScript, mas sem acesso ao r
 
 ## Versão
 
-**0.1.0** — primeira versão de testes. Aumentar o versionamento a cada entrega. O projeto é separado do aplicativo Android Meu Vercel. Não há relação oficial com a MongoDB ou Vercel.
+**0.1.1** — correção de tipagem das APIs de autenticação e da chamada ao scrypt; mantém o protótipo para testes. Aumentar o versionamento a cada entrega. O projeto é separado do aplicativo Android Meu Vercel. Não há relação oficial com a MongoDB ou Vercel.

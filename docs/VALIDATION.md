@@ -1,3 +1,22 @@
+# Registro de validação — v0.1.1
+
+## Workflow 1 (versão 0.1.0)
+
+- `npm install`: **aprovado** (42 pacotes instalados).
+- `npm run typecheck`: **falhou** com 7 erros em `auth/login/route.ts`, `auth/recover/route.ts`, `auth/setup/route.ts` e `lib/auth.ts`.
+- Testes, auditoria e build não foram executados no workflow 1, que parou no typecheck.
+
+## Correção 0.1.1 e validação local
+
+- Type guards para os campos de autenticação e `scrypt` tipado com callback corrigidos no código.
+- `python3 tools/verify_project.py`: **aprovado**.
+- `node --test tests/crypto.test.mjs`: **2/2 aprovados**, cobrindo criptografia e recuperação.
+- `npm install --offline`: **não foi possível** por falta dos pacotes no cache local (`ENOTCACHED`).
+- `npm run typecheck`, `npm run build` e `npm audit`: **pendentes do GitHub Actions**, pois as dependências Next.js não estão instaladas aqui.
+- Não foi executado deploy na Vercel nem conexão real com o Atlas. Uso restrito a registros fictícios até revisão de segurança.
+
+## Histórico da versão inicial
+
 # Registro de validação — v0.1.0
 
 ## Executado localmente
