@@ -1,0 +1,39 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+const root=process.cwd();
+const dir=root+'/.tmp-crypto-test';
+mkdirSync(dir,{recursive:true});
+try{
+  execFileSync('tsc',['src/lib/crypto-client.ts','--target','ES2022','--module','ESNext','--moduleResolution','bundler','--lib','ES2022,DOM','--skipLibCheck','--outDir',dir],{stdio:'pipe'});
+  const generated=readFileSync(dir+'/crypto-client.js','utf8');
+  writeFileSync(dir+'/crypto-client.mjs',generated);
+}catch(e){console.error(e.stdout?.toString()||'',e.stderr?.toString()||'');throw e;}
+const cryptoModule=await import('file://'+dir+'/crypto-client.mjs');
+const {createVault,unlockVault,unlockRecovery,generateRecoveryCode,recoveryVerifier,encryptItem,decryptItem}=cryptoModule;
+
+test('cifra/descriptografa registros com PBKDF2 e AES-GCM',async()=>{
+  const code=generateRecoveryCode();
+  const password='senha-de-testes-apenas-1234';
+  const {key,envelope}=await createVault(password,code);
+  assert.equal(envelope.version,1);
+  assert.match(code,/^DV1-/);
+  assert.match(await recoveryVerifier(code),/^[a-f0-9]{64}$/);
+  const item={id:'9f2af42d-9776-4c0f-91cb-a5b304001735',title:'EXEMPLO',category:'api',account:'simulacao',secret:'FICTICIO-NAO-REAL',url:'',notes:'teste',updatedAt:'2026-11-03T00:00:00Z'};
+  const sealed=await encryptItem(key,item);
+  assert.ok(!JSON.stringify(sealed).includes(item.secret));
+  assert.deepEqual(await decryptItem(await unlockVault(envelope,password),sealed),item);
+  assert.deepEqual(await decryptItem(await unlockRecovery(envelope,code),sealed),item);
+  await assert.rejects(unlockVault(envelope,'senha-errada-com-tamanho')); 
+  await assert.rejects(unlockRecovery(envelope,generateRecoveryCode()));
+  const bad={...sealed,data:sealed.data.slice(0,-2)+'AB'};
+  await assert.rejects(decryptItem(key,bad));
+});
+
+test('códigos de recuperação diferentes têm verificadores diferentes',async()=>{
+  assert.notEqual(await recoveryVerifier(generateRecoveryCode()),await recoveryVerifier(generateRecoveryCode()));
+  await assert.rejects(recoveryVerifier('test-only'));
+});
+
+process.on('exit',()=>{try{rmSync(dir,{recursive:true,force:true});}catch{}});

@@ -1,0 +1,218 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { VaultEnvelope, VaultItem, SealedRecord } from '@/lib/types';
+import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault } from '@/lib/crypto-client';
+
+type Mode = 'loading'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
+type Category = VaultItem['category'];
+const catLabel:Record<Category,string> = {api:'Chave de API',login:'Login',token:'Token',note:'Nota segura'};
+const catIcon:Record<Category,string> = {api:'⌘',login:'◈',token:'◇',note:'▤'};
+const blank:Omit<VaultItem,'id'|'updatedAt'> = {title:'',category:'api',account:'',secret:'',url:'',notes:''};
+
+async function call<T>(path: string, method = 'GET', payload?: unknown): Promise<T> {
+  const response = await fetch(path,{
+    method, cache:'no-store', credentials:'same-origin',
+    headers: method === 'GET' ? undefined : {'Content-Type':'application/json'},
+    body:method === 'GET'?undefined:JSON.stringify(payload ?? {}),
+  });
+  let data: Record<string,unknown> = {};
+  try { data = (await response.json()) as Record<string,unknown>; } catch { /* falha controlada */ }
+  if (!response.ok) throw new Error(typeof data.error==='string'?data.error:`Erro HTTP ${response.status}`);
+  return data as T;
+}
+function fromData(data:{username:string;envelope:VaultEnvelope},setUser:(v:string)=>void,setEnvelope:(v:VaultEnvelope)=>void){setUser(data.username);setEnvelope(data.envelope);}
+export default function Page(){
+  const [mode,setMode]=useState<Mode>('loading');
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [username,setUsername]=useState('');
+  const [envelope,setEnvelope]=useState<VaultEnvelope|null>(null);
+  const [key,setKey]=useState<CryptoKey|null>(null);
+  const [setupToken,setSetupToken]=useState('');
+  const [loginPassword,setLoginPassword]=useState('');
+  const [vaultPassword,setVaultPassword]=useState('');
+  const [recoveryCode,setRecoveryCode]=useState('');
+  const [ack,setAck]=useState(false);
+  const [unlockWithRecovery,setUnlockWithRecovery]=useState(false);
+  const [items,setItems]=useState<VaultItem[]>([]);
+  const [filter,setFilter]=useState<'all'|Category>('all');
+  const [search,setSearch]=useState('');
+  const [editor,setEditor]=useState<VaultItem|null>(null);
+  const [showSecret,setShowSecret]=useState(false);
+  const [showLoginPassword,setShowLoginPassword]=useState(false);
+  const [importMsg,setImportMsg]=useState('');
+  const fileRef=useRef<HTMLInputElement|null>(null);
+
+  useEffect(()=>{void (async()=>{
+    try{
+      const status=await call<{initialized:boolean}>('/api/status');
+      if(!status.initialized){setMode('setup');return;}
+      try{
+        const user=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/me');
+        fromData(user,setUsername,setEnvelope);setMode('locked');
+      }catch{setMode('login');}
+    }catch(e){setError(e instanceof Error?e.message:'Falha de conexão.');setMode('error');}
+  })();},[]);
+  const filtered=useMemo(()=>items.filter(it=>(filter==='all'||it.category===filter)&&
+    [it.title,it.category,it.account,it.url,it.notes].join(' ').toLowerCase().includes(search.toLowerCase()))
+    .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),[items,filter,search]);
+
+  async function perform(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Operação não concluída.');}finally{setBusy(false);}}
+  async function setupPrepare(){await perform(async()=>{
+    if(loginPassword.length<12||vaultPassword.length<14||username.length<3||setupToken.length<32){throw new Error('Confira os campos. Token: 32+ caracteres; login: 12+; cofre: 14+.');}
+    if(loginPassword===vaultPassword)throw new Error('A senha de login e a senha do cofre precisam ser diferentes.');
+    const code=generateRecoveryCode();setRecoveryCode(code);setAck(false);setMode('recovery-display');
+  });}
+  async function finishSetup(){await perform(async()=>{
+    if(!ack)throw new Error('Confirme que guardou o código de recuperação fora do celular.');
+    const result=await createVault(vaultPassword,recoveryCode);
+    const verifier=await recoveryVerifier(recoveryCode);
+    const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/setup','POST',{
+      username,setupToken,loginPassword,envelope:result.envelope,recoveryVerifier:verifier,
+    });
+    fromData(data,setUsername,setEnvelope);setKey(result.key);setItems([]);
+    setSetupToken('');setLoginPassword('');setVaultPassword('');setMode('open');
+  });}
+  async function login(){await perform(async()=>{
+    const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/login','POST',{username,loginPassword});
+    fromData(data,setUsername,setEnvelope);setLoginPassword('');setMode('locked');
+  });}
+  async function recoverLogin(){await perform(async()=>{
+    const verifier=await recoveryVerifier(recoveryCode);
+    await call('/api/auth/recover','POST',{recoveryVerifier:verifier,newLoginPassword:loginPassword});
+    setLoginPassword('');setError('Senha de acesso redefinida. Entre novamente e desbloqueie com seu código de recuperação.');
+    setMode('login');
+  });}
+  async function loadItems(cryptoKey:CryptoKey){
+    const data=await call<{items:SealedRecord[]}>('/api/items');
+    const output:VaultItem[]=[];
+    let failures=0;
+    for(const record of data.items){try{output.push(await decryptItem(cryptoKey,record));}catch{failures++;}}
+    setItems(output);
+    if(failures) setError(`${failures} registro(s) não puderam ser descriptografados. Não foram modificados.`);
+  }
+  async function unlock(){await perform(async()=>{
+    if(!envelope) throw new Error('Não há informações de criptografia.');
+    const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
+    await loadItems(vaultKey);setKey(vaultKey);setVaultPassword('');setRecoveryCode('');setMode('open');
+  });}
+  function lock(){setKey(null);setItems([]);setEditor(null);setVaultPassword('');setRecoveryCode('');setMode('locked');}
+  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setMode('login');});}
+  async function save(item:VaultItem){await perform(async()=>{
+    if(!key)throw new Error('O cofre está bloqueado.');
+    if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
+    const exists=items.some(it=>it.id===item.id);
+    const record={...item,updatedAt:new Date().toISOString()};
+    await call(exists?`/api/items/${item.id}`:'/api/items', exists?'PUT':'POST',await encryptItem(key,record));
+    setItems(prev=>exists?prev.map(it=>it.id===item.id?record:it):[record,...prev]);
+    setEditor(null);
+  });}
+  async function remove(item:VaultItem){
+    if(!confirm(`Excluir “${item.title}”? Esta ação não pode ser desfeita.`))return;
+    await perform(async()=>{await call(`/api/items/${item.id}`,'DELETE',{});setItems(prev=>prev.filter(it=>it.id!==item.id));setEditor(null);});
+  }
+  async function copySecret(text:string){try{await navigator.clipboard.writeText(text);setImportMsg('Copiado. A área de transferência pode ser acessada por outros aplicativos.');}catch{setImportMsg('Não foi possível copiar neste navegador.');}}
+  async function exportBackup(){await perform(async()=>{
+    if(!envelope||!key)throw new Error('Desbloqueie o cofre primeiro.');
+    const records=(await call<{items:SealedRecord[]}>('/api/items')).items;
+    const output={format:'drilemoz-vault-backup',version:1,exportedAt:new Date().toISOString(),envelope,items:records};
+    const blob=new Blob([JSON.stringify(output,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;link.download=`drilemoz-vault-${new Date().toISOString().slice(0,10)}.vault-backup.json`;
+    link.click();URL.revokeObjectURL(url);
+    setImportMsg('Backup criptografado exportado. Guarde junto do recuperador offline em local seguro.');
+  });}
+  async function importBackup(file:File){await perform(async()=>{
+    if(!key||!envelope)throw new Error('Desbloqueie o cofre primeiro.');
+    if(file.size>10_000_000)throw new Error('Backup grande demais para o protótipo.');
+    const value:unknown=JSON.parse(await file.text());
+    if(!value||typeof value!=='object')throw new Error('Backup inválido.');
+    const b=value as {format?:string;version?:number;items?:SealedRecord[];envelope?:VaultEnvelope};
+    if(b.format!=='drilemoz-vault-backup'||b.version!==1||!Array.isArray(b.items)||!b.envelope)throw new Error('Backup inválido.');
+    // Impede restaurar registros cifrados com outra chave que não pertence à conta atual.
+    if(JSON.stringify(b.envelope)!==JSON.stringify(envelope))throw new Error('Backup de outro cofre. Use o recuperador offline para consultar os dados.');
+    let count=0;
+    for(const record of b.items){
+      if(items.some(it=>it.id===record.id))continue;
+      const item=await decryptItem(key,record);
+      const sealed=await encryptItem(key,item);
+      await call('/api/items','POST',sealed);count++;
+    }
+    await loadItems(key);setImportMsg(`${count} registros restaurados. Os itens já existentes foram preservados.`);
+  });}
+
+  const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
+
+  return <div className="shell">
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.1.0</small></span></div>
+      <div className="headerRight"><span className="statusPill"><span className="statusDot"/> PROTÓTIPO</span>
+        {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
+    </header>
+    {mode==='loading'&&<main className="authwrap"><div className="panel"><h1>Carregando o cofre…</h1><p className="muted">Verificando a configuração do servidor.</p></div></main>}
+    {mode==='error'&&<main className="authwrap"><div className="panel"><h1>Serviço indisponível</h1><p className="muted">{error}</p><p>Confira as ENV no Meu Vercel, a conexão com o Atlas e as regras de acesso à rede.</p><button className="primary" onClick={()=>location.reload()}>Tentar novamente</button></div></main>}
+    {mode==='setup'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CONFIGURAÇÃO INICIAL</span><h1>Crie seu cofre pessoal.</h1><p className="muted">Uma única conta, sem e-mail e sem celular. Use dados fictícios nesta versão de testes.</p>
+      <form onSubmit={e=>{e.preventDefault();void setupPrepare();}} className="formGrid">
+        <Field label="Usuário" value={username} onChange={setUsername} placeholder="usuario" autoComplete="username"/>
+        <Field label="Token de ativação (ENV VAULT_SETUP_TOKEN)" value={setupToken} onChange={setSetupToken} type="password" autoComplete="off"/>
+        <Field label="Senha de login (12+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
+        <Field label="Senha do cofre (14+ caracteres)" value={vaultPassword} onChange={setVaultPassword} type="password" autoComplete="new-password"/>
+        <div className="info">A senha do cofre fica no navegador. A senha de login autentica no servidor por verificação de hash.</div>
+        <button className="primary" disabled={busy}>{busy?'Preparando…':'Gerar chave de recuperação'}</button>
+      </form></div></main>}
+    {mode==='recovery-display'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CÓDIGO DE EMERGÊNCIA</span><h1>Guarde fora do celular.</h1><p className="muted">Anote em papel e guarde em local seguro. Se perder o aparelho e o e-mail, este código permite recuperar o acesso e os registros.</p>
+      <div className="recoveryCode">{recoveryCode}</div><button className="secondary" onClick={()=>void copySecret(recoveryCode)}>Copiar código</button>
+      <label className="checkrow"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/><span>Guardei o código em outro lugar e entendo que sem ele e sem a senha do cofre não existe recuperação.</span></label>
+      <button className="primary full" disabled={!ack||busy} onClick={()=>void finishSetup()}>{busy?'Criando…':'Ativar cofre'}</button>
+      <button className="linkButton" onClick={()=>setMode('setup')}>Voltar e alterar os dados</button></div></main>}
+    {mode==='login'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">ACESSO PRIVADO</span><h1>Bem-vindo de volta.</h1><p className="muted">Entre sem depender de e-mail ou autenticação no celular.</p>
+      <form className="formGrid" onSubmit={e=>{e.preventDefault();void login();}}>
+        <Field label="Usuário" value={username} onChange={setUsername} autoComplete="username" placeholder="Seu usuário"/>
+        <Field label="Senha de login" value={loginPassword} onChange={setLoginPassword} type={showLoginPassword?'text':'password'} autoComplete="current-password"/>
+        <label className="inlineCheck"><input type="checkbox" checked={showLoginPassword} onChange={e=>setShowLoginPassword(e.target.checked)}/>Mostrar senha</label>
+        <button className="primary" disabled={busy}>{busy?'Entrando…':'Entrar no cofre'}</button>
+      </form><button className="linkButton" onClick={()=>{setError('');setMode('recover');}}>Perdi a senha de login</button></div></main>}
+    {mode==='recover'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">RECUPERAÇÃO OFFLINE</span><h1>Recuperar acesso.</h1><p className="muted">Informe seu código físico de 256 bits para redefinir a senha de login. O código em si não será enviado ao servidor.</p>
+      <form className="formGrid" onSubmit={e=>{e.preventDefault();void recoverLogin();}}>
+        <Field label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} type="password" autoComplete="off"/>
+        <Field label="Nova senha de login (12+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
+        <button className="primary" disabled={busy}>{busy?'Validando…':'Redefinir acesso'}</button>
+      </form><button className="linkButton" onClick={()=>setMode('login')}>Voltar ao login</button></div></main>}
+    {mode==='locked'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">COFRE TRANCADO</span><h1>Desbloquear registros.</h1><p className="muted">Olá, <b>{username}</b>. A chave que descriptografa seus registros não está armazenada no servidor.</p>
+      <div className="tabline"><button className={!unlockWithRecovery?'chosen':''} onClick={()=>setUnlockWithRecovery(false)}>Senha mestra</button><button className={unlockWithRecovery?'chosen':''} onClick={()=>setUnlockWithRecovery(true)}>Código de emergência</button></div>
+      <form className="formGrid" onSubmit={e=>{e.preventDefault();void unlock();}}>
+        {unlockWithRecovery?<Field label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} type="password" autoComplete="off"/>:<Field label="Senha do cofre" value={vaultPassword} onChange={setVaultPassword} type="password" autoComplete="off"/>}
+        <button className="primary" disabled={busy}>{busy?'Descriptografando…':'Desbloquear cofre'}</button>
+      </form><button className="linkButton" onClick={()=>void logout()}>Sair da conta</button></div></main>}
+    {mode==='open'&&<main className="dashboard">
+      <section className="hero"><div><span className="eyebrow">ESPAÇO PRIVADO / {username}</span><h1>Seus segredos, <em>sob seu controle.</em></h1><p>Chaves de API, senhas e notas criptografadas no navegador antes de chegar ao MongoDB.</p>
+        <div className="heroActions"><button className="primary" onClick={()=>openEditor()}>＋ Novo registro</button><button className="secondary" onClick={()=>void exportBackup()} disabled={busy}>⇩ Exportar backup</button></div></div><div className="shieldArt" aria-hidden="true">⬡<span>✦</span></div></section>
+      <section className="stats"><div className="stat"><small>REGISTROS</small><strong>{items.length}</strong><span>Armazenados cifrados</span></div><div className="stat"><small>CHAVES DE API</small><strong>{items.filter(x=>x.category==='api').length}</strong><span>Organizadas por projeto</span></div><div className="stat"><small>SESSÃO</small><strong className="statSafe">● Ativa</strong><span>Somente neste navegador</span></div></section>
+      <section className="vaultList"><div className="sectionHeading"><div><span className="eyebrow">SEUS DADOS</span><h2>Itens protegidos</h2></div><button className="ghost" onClick={lock}>↳ Bloquear agora</button></div>
+        <input className="search" placeholder="Pesquisar por nome, categoria ou projeto" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar registros"/>
+        <div className="filters">{([['all','Todos'],['api','APIs'],['login','Logins'],['token','Tokens'],['note','Notas']] as const).map(([v,label])=><button className={filter===v?'active':''} onClick={()=>setFilter(v)} key={v}>{label}</button>)}</div>
+        {filtered.length? <div className="itemGrid">{filtered.map(item=><button className="itemCard" key={item.id} onClick={()=>openEditor(item)}><span className="itemIcon">{catIcon[item.category]}</span><span className="itemText"><b>{item.title}</b><small>{catLabel[item.category]} {item.account?`· ${item.account}`:''}</small></span><span className="itemArrow">›</span></button>)}</div>
+          :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Adicione registros fictícios para testar o sistema.'}</p><button className="secondary" onClick={()=>openEditor()}>Criar registro</button></div>}
+      </section>
+      <section className="backupBar"><div><h3>💾 Backup independente</h3><p>Exporte registros cifrados. Guarde o arquivo e o recuperador offline separadamente do celular.</p></div><div className="backupActions"><input type="file" hidden ref={fileRef} accept="application/json,.json" onChange={async e=>{const file=e.target.files?.[0];if(file)await importBackup(file);e.target.value='';}}/><button className="secondary" onClick={()=>fileRef.current?.click()} disabled={busy}>Importar</button><button className="secondary" onClick={()=>void exportBackup()} disabled={busy}>Exportar</button></div></section>
+      {importMsg&&<div className="notice" role="status">{importMsg}<button className="textOnly" onClick={()=>setImportMsg('')}>✕</button></div>}
+      <p className="footnote">VERSÃO DE TESTES · Não coloque senhas, tokens ou chaves reais antes de revisão independente de segurança. Não depende de e-mail ou telefone para desbloquear, mas as contas Vercel/Atlas continuam externas.</p>
+    </main>}
+    {error&&mode!=='error'&&<div className="errorToast" role="alert">{error}<button onClick={()=>setError('')} aria-label="Fechar aviso">×</button></div>}
+    {editor&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setEditor(null);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Editar registro">
+      <div className="modalTop"><div><span className="eyebrow">REGISTRO CRIPTOGRAFADO</span><h2>{items.some(it=>it.id===editor.id)?'Editar registro':'Novo registro'}</h2></div><button className="ghost tiny" onClick={()=>setEditor(null)} disabled={busy} aria-label="Fechar">✕</button></div>
+      <form className="formGrid" onSubmit={e=>{e.preventDefault();void save(editor);}}>
+        <Field label="Título" value={editor.title} onChange={v=>setEditor({...editor,title:v})} placeholder="Ex.: API de mapas"/>
+        <label className="field"><span>Categoria</span><select value={editor.category} onChange={e=>setEditor({...editor,category:e.target.value as Category})}>{Object.entries(catLabel).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
+        <Field label="Conta ou projeto (opcional)" value={editor.account} onChange={v=>setEditor({...editor,account:v})} placeholder="Ex.: site pessoal"/>
+        <Field label="Valor protegido" value={editor.secret} onChange={v=>setEditor({...editor,secret:v})} type={showSecret?'text':'password'} autoComplete="off"/>
+        <div className="inlineActions"><label className="inlineCheck"><input type="checkbox" checked={showSecret} onChange={e=>setShowSecret(e.target.checked)}/>Mostrar valor</label><button type="button" className="linkButton" onClick={()=>void copySecret(editor.secret)}>Copiar</button></div>
+        <Field label="URL (opcional)" value={editor.url} onChange={v=>setEditor({...editor,url:v})} placeholder="https://..."/>
+        <label className="field"><span>Observações (opcional)</span><textarea rows={3} value={editor.notes} onChange={e=>setEditor({...editor,notes:e.target.value})} maxLength={5000}/></label>
+        <div className="modalActions"><button className="primary" disabled={busy}>{busy?'Salvando…':'Salvar criptografado'}</button>{items.some(it=>it.id===editor.id)&&<button type="button" className="danger" disabled={busy} onClick={()=>void remove(editor)}>Excluir</button>}</div>
+      </form>
+    </div></div>}
+  </div>;
+}
+function Field({label,value,onChange,type='text',placeholder,autoComplete}:{label:string;value:string;onChange:(s:string)=>void;type?:string;placeholder?:string;autoComplete?:string}){
+  return <label className="field"><span>{label}</span><input value={value} onChange={e=>onChange(e.target.value)} type={type} placeholder={placeholder} autoComplete={autoComplete??'off'} spellCheck={false} maxLength={20000}/></label>;
+}

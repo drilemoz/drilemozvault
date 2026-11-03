@@ -1,0 +1,28 @@
+# Segurança e modelo de ameaças — Drilemoz Vault v0.1.0
+
+## Garantias projetadas (ainda não auditadas)
+
+1. O cadastro inicial exige um token servidor com 32+ caracteres e é bloqueado após configurar um único usuário.
+2. Senhas de login: derivação `scrypt` com N=32768,r=8,p=3, salt aleatório; 5 falhas consecutivas bloqueiam a conta por 15 minutos (atenção: bloqueio global pode ser abusado para DoS).
+3. Cookie de sessão autenticado por HMAC-SHA256, `HttpOnly`, `SameSite=Strict`, `Secure` em produção, expira após oito horas; autenticação e autorização repetidas em cada endpoint. Não existe cadastro público.
+4. Mesma origem exigida para métodos de escrita e JSON; CSP com nonce por página, `frame-ancestors none`, `connect-src self`, sem CDN/scripts externos.
+5. Navegador gera uma chave de dados de 256 bits; armazena-a embrulhada separadamente por senha mestra PBKDF2-HMAC-SHA256 600k e código de recuperação HKDF-SHA256. Não há DEK em claro no servidor.
+6. Cada registro usa AES-256-GCM com IV aleatório de 96 bits. Nenhum título, URL, senha, categoria ou nota é armazenado como texto puro. O backend conhece usuário, número de registros, timestamps, IDs e tamanho das mensagens.
+7. A recuperação de login exige prova derivada de um código de 256 bits. Não substitui a chave de descriptografia nem coloca a DEK no servidor.
+
+## Limitações antes do uso com senhas reais
+
+- **Alto risco residual:** código frontend malicioso, compromissos de build/deploy, dependência alterada, sessão roubada, extensão maliciosa do navegador ou aparelho comprometido. Nenhuma revisão externa foi feita.
+- Lista de IPs Atlas Free + Vercel Hobby com IP dinâmico: não há isolamento de rede comprovado. O acesso `0.0.0.0/0` é inadequado para produção do cofre.
+- Limite de tentativas global por conta é insuficiente contra tráfego distribuído e pode causar negação de serviço; precisa de limitação também por IP, reputação e WAF.
+- Falta política de rotação de senha mestra e código de recuperação, rotação/versões de chave, auditoria de sessões, revogação de todas as sessões e backup automático do banco.
+- Sem MFA por design; considere compromisso entre recuperação offline e proteção de acesso.
+- Dependências não foram instaladas nem auditadas no ambiente de preparação. Fixar e versionar `package-lock.json` após primeira instalação validada. Fazer `npm audit`, revisão de dependências e testes de penetração antes de dados reais.
+- A Vercel e o MongoDB ainda podem exigir e-mail/conta administrativa externa. O recuperador offline é a rota de emergência quando essas contas ficam inacessíveis.
+
+## Testes necessários antes de produção
+
+- Build Next.js em Node 22 e deploy com MongoDB autorizado.
+- Testes de autorização cruzada, injeções, CSRF, XSS, CSP, session fixation, brute force, erros de rede e recuperação.
+- Revisão dos fluxos de exportação/importação e comportamento com metadados grandes, corrompidos e concorrência.
+- Auditoria de pacote e infraestrutura; revisão independente do protocolo criptográfico.

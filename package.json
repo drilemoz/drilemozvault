@@ -1,0 +1,27 @@
+{
+  "name": "drilemoz-vault",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {"node": ">=22.0.0"},
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:crypto": "node tests/crypto.test.mjs",
+    "test": "npm run test:crypto",
+    "verify:files": "python3 tools/verify_project.py"
+  },
+  "dependencies": {
+    "mongodb": "^7.0.0",
+    "next": "16.4.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.3"
+  }
+}
