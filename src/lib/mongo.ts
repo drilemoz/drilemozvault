@@ -1,5 +1,5 @@
 import { MongoClient, Db } from 'mongodb';
-import type { UserRecord, StoredRecord } from './types';
+import type { UserRecord, StoredRecord, StoredSettings } from './types';
 let clientPromise: Promise<MongoClient> | null = null;
 export async function database(): Promise<Db> {
   const uri = process.env.MONGODB_URI;
@@ -20,3 +20,5 @@ export async function database(): Promise<Db> {
 }
 export async function users() { return (await database()).collection<UserRecord>('users'); }
 export async function entries() { return (await database()).collection<StoredRecord>('entries'); }
+
+export async function onlineSettings() { return (await database()).collection<StoredSettings>('vault_settings'); }

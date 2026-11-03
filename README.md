@@ -1,8 +1,20 @@
-# Drilemoz Vault — 0.1.1 (protótipo para testes)
+# Drilemoz Vault — 0.2.0 (desenvolvimento contínuo)
 
-Portal pessoal de credenciais **experimentais**, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
+Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
-> ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Use apenas credenciais fictícias nesta versão. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+> ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## Novo na 0.2.0 — painel de administração online
+
+O projeto agora tem três áreas dentro do cofre desbloqueado: **Registros**, **Configurações** e **Estrutura dos dados**. A área Configurações permite salvar no MongoDB, sem redeploy, as preferências de tema (preto/claro/sistema), modo de exibição (cartões/tabela), bloqueio por inatividade (1, 5, 10, 15 ou 30 minutos) e lista de nomes de projetos.
+
+- As configurações são cifradas com AES-256-GCM no navegador antes da escrita em `vault_settings`; não são legíveis nem pesquisáveis no MongoDB. O backend guarda apenas IV, texto cifrado, ID e data de alteração.
+- Os projetos de organização são sugeridos no editor de registros, mas todos os nomes e dados do item continuam cifrados em `entries`.
+- A nova aba Estrutura dos dados documenta `users`, `entries` e `vault_settings`. **Não** oferece terminal MongoDB ou acesso irrestrito ao banco.
+- O backup JSON v1 passa a trazer opcionalmente o documento cifrado de configuração. Na restauração, o sistema pergunta separadamente se deseja substituir as preferências online. Backups antigos sem essa informação continuam válidos.
+- Para instalar em outro aparelho, faça login e desbloqueie o cofre; as configurações online são carregadas após a abertura da chave. Não usamos `localStorage` para senhas nem para dados secretos.
+
+**Limite técnico:** não é possível guardar **tudo** dentro do MongoDB sem um segredo de inicialização. `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET` e `VAULT_SETUP_TOKEN` continuam configurados exclusivamente no backend da Vercel. Não existe uma tela que revele essas chaves.
 
 ## Correção 0.1.1 (workflow 1)
 
@@ -18,8 +30,8 @@ Portal pessoal de credenciais **experimentais**, responsivo, feito em **Next.js 
 - Código de recuperação de 256 bits criado no navegador, guardado fora do celular. Pode redefinir a senha **de login** e desbloquear o cofre com a chave de recuperação, sem transmitir o código em claro ao servidor (envia apenas verificador derivado).
 - Cadastro, pesquisa, edição e exclusão de APIs, logins, tokens e notas — título, categoria, URL, conta e texto também ficam cifrados no MongoDB.
 - Backups JSON cifrados, restauração na mesma conta/chave e arquivo `tools/recuperar-offline.html` que abre o backup **sem servidor** usando sua senha do cofre ou código de recuperação.
-- Interface mobile-first com tema escuro, avisos de uso experimental e nenhuma telemetria própria.
-- No máximo 500 registros neste protótipo.
+- Interface mobile-first com temas preto/claro/sistema, painel de configurações online cifradas e nenhuma telemetria própria.
+- No máximo 500 registros no limite de aplicação atual, independente do espaço total do plano Atlas.
 
 ## Preparar o GitHub e a Vercel
 
@@ -56,7 +68,7 @@ npm run dev
 # Abra http://localhost:3000
 ```
 
-O protótipo não oferece um modo "banco falso": ele requer um MongoDB configurado. A inicialização mostra um erro controlado se o servidor não conseguir conectar ao banco.
+O sistema não oferece um modo "banco falso": ele requer um MongoDB configurado. A inicialização mostra um erro controlado se o servidor não conseguir conectar ao banco.
 
 ### Repositório Git
 
@@ -69,9 +81,9 @@ A estrutura foi pensada para o projeto `drilemozvault` já citado na conversa. N
 - Se Vercel, GitHub ou MongoDB estiverem indisponíveis, abra **`tools/recuperar-offline.html`** em outro dispositivo confiável e selecione o arquivo `*.vault-backup.json`, junto da senha do cofre **ou** do código de recuperação. O HTML não faz chamadas de rede.
 - Se perder simultaneamente o backup e acesso às contas de hospedagem, ou se perder senha mestra **e** código de recuperação, não há garantia de recuperação. Guardar o código em papel não substitui backups cifrados.
 
-## Segurança e limites do protótipo
+## Segurança e limites antes da produção
 
-- **Não use senhas reais nesta fase.** A Vercel Hobby pode ter IPs de saída dinâmicos, e o Atlas Free depende de lista de IPs para acesso. Abrir `0.0.0.0/0` pode facilitar testes, mas **não é isolamento de rede** e não é uma configuração adequada para um cofre de produção. Decidir a infraestrutura vem antes do uso real.
+- **Ainda não use senhas reais sem auditoria independente.** A Vercel Hobby pode ter IPs de saída dinâmicos, e o Atlas Free depende de lista de IPs para acesso. Abrir `0.0.0.0/0` pode facilitar testes, mas **não é isolamento de rede** e não é uma configuração adequada para um cofre de produção. Decidir a infraestrutura vem antes do uso real.
 - Uma invasão no código frontend ou na Vercel pode trocar o JavaScript servido e capturar segredos ao serem digitados. Criptografia de dados no banco não impede isso.
 - A senha de login é transmitida ao backend por HTTPS para autenticação; a senha mestra de desbloqueio permanece no navegador. Não as reutilize.
 - O backup é criptografado, porém o arquivo pode ser apagado/perdido; mantenha cópias em mídias diferentes e teste a recuperação.
@@ -92,4 +104,12 @@ O ambiente de geração da entrega tinha Node.js/TypeScript, mas sem acesso ao r
 
 ## Versão
 
-**0.1.1** — correção de tipagem das APIs de autenticação e da chamada ao scrypt; mantém o protótipo para testes. Aumentar o versionamento a cada entrega. O projeto é separado do aplicativo Android Meu Vercel. Não há relação oficial com a MongoDB ou Vercel.
+**0.2.0** — administração online, preferências criptografadas, tabela/cartões e projetos; preserva o protocolo de criptografia anterior. Aumentar o versionamento a cada entrega. O projeto é separado do aplicativo Android Meu Vercel. Não há relação oficial com a MongoDB ou Vercel.
+
+## Organização do MongoDB
+
+- `users`: um documento de identificação, autenticação e envelope de recuperação; senha de login nunca armazenada diretamente.
+- `entries`: um documento cifrado por credencial; o servidor não vê títulos, URLs nem valores.
+- `vault_settings`: um documento cifrado com preferências e projetos pessoais.
+
+Consulte [docs/DATA_MODEL.md](docs/DATA_MODEL.md) para os tipos e limites exatos. No plano gratuito, essas coleções são criadas automaticamente na primeira escrita; o painel não tenta administrar usuários ou alterar a infraestrutura do Atlas.

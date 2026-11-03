@@ -1,3 +1,18 @@
+# Registro de validação — v0.2.0 (03/11/2026)
+
+## Configuração online / coleções
+
+- Implementada coleção `vault_settings` com GET/PUT de dados cifrados e autenticação de sessão.
+- Novo painel de configurações para tema, visualização tabela/cartões, bloqueio por inatividade e nomes de projetos.
+- Backups passam a incluir opcionalmente as configurações criptografadas; a restauração exige confirmação antes de substituí-las.
+- `node --test tests/crypto.test.mjs`: **4/4 testes aprovados**, incluindo preferências online, recuperação da chave, rejeição de parâmetros inválidos e ciphertext alterado.
+- `python3 tools/verify_project.py`: verificação estrutural aprovada.
+- `TypeScript transpileModule`: análise sintática dos arquivos `.ts` e `.tsx` aprovada; não equivale a `tsc` completo.
+- `npm run typecheck`, `npm run build`, `npm audit`, testes de integração MongoDB/Vercel: **pendentes** do CI.
+- Não foi feito deploy, teste de navegação em Android nem auditoria independente. **Ainda não há liberação para guardar senhas reais.**
+
+---
+
 # Registro de validação — v0.1.1
 
 ## Workflow 1 (versão 0.1.0)

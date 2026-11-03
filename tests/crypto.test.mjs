@@ -11,7 +11,7 @@ try{
   writeFileSync(dir+'/crypto-client.mjs',generated);
 }catch(e){console.error(e.stdout?.toString()||'',e.stderr?.toString()||'');throw e;}
 const cryptoModule=await import('file://'+dir+'/crypto-client.mjs');
-const {createVault,unlockVault,unlockRecovery,generateRecoveryCode,recoveryVerifier,encryptItem,decryptItem}=cryptoModule;
+const {createVault,unlockVault,unlockRecovery,generateRecoveryCode,recoveryVerifier,encryptItem,decryptItem,defaultOnlineSettings,validateOnlineSettings,encryptOnlineSettings,decryptOnlineSettings}=cryptoModule;
 
 test('cifra/descriptografa registros com PBKDF2 e AES-GCM',async()=>{
   const code=generateRecoveryCode();
@@ -34,6 +34,26 @@ test('cifra/descriptografa registros com PBKDF2 e AES-GCM',async()=>{
 test('códigos de recuperação diferentes têm verificadores diferentes',async()=>{
   assert.notEqual(await recoveryVerifier(generateRecoveryCode()),await recoveryVerifier(generateRecoveryCode()));
   await assert.rejects(recoveryVerifier('test-only'));
+});
+
+test('configurações são cifradas e válidas entre aparelhos com a chave do cofre',async()=>{
+  const code=generateRecoveryCode();
+  const password='senha-de-verificacao-123456';
+  const {key,envelope}=await createVault(password,code);
+  const settings={...defaultOnlineSettings,theme:'light',view:'table',autoLockMinutes:5,projects:['Vigia IA','Drilemoz Vault']};
+  const sealed=await encryptOnlineSettings(key,settings);
+  assert.ok(!JSON.stringify(sealed).includes('Vigia IA'));
+  assert.deepEqual(await decryptOnlineSettings(key,sealed),settings);
+  assert.deepEqual(await decryptOnlineSettings(await unlockRecovery(envelope,code),sealed),settings);
+  const tampered={...sealed,data:sealed.data.slice(0,-2)+'AB'};
+  await assert.rejects(decryptOnlineSettings(key,tampered));
+});
+
+test('configurações inválidas não são aceitas nem duplicadas',()=>{
+  assert.throws(()=>validateOnlineSettings({...defaultOnlineSettings,autoLockMinutes:0}));
+  assert.throws(()=>validateOnlineSettings({...defaultOnlineSettings,projects:['abc','abc']}));
+  assert.throws(()=>validateOnlineSettings({...defaultOnlineSettings,projects:['']}));
+  assert.throws(()=>validateOnlineSettings({...defaultOnlineSettings,theme:'script'}));
 });
 
 process.on('exit',()=>{try{rmSync(dir,{recursive:true,force:true});}catch{}});

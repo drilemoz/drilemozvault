@@ -2,18 +2,21 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.1.1'
+assert p['name']=='drilemoz-vault' and p['version']=='0.2.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
 assert (ROOT/'tools/recuperar-offline.html').is_file()
 assert (ROOT/'src/app/api/auth/recover/route.ts').is_file()
 assert (ROOT/'src/app/api/auth/setup/route.ts').is_file()
+assert (ROOT/'src/app/api/settings/route.ts').is_file()
+assert (ROOT/'src/components/OnlineSettingsPanel.tsx').is_file()
+assert 'encryptOnlineSettings' in (ROOT/'src/lib/crypto-client.ts').read_text()
 assert (ROOT/'.env.example').is_file()
 assert 'MONGODB_URI' in (ROOT/'.env.example').read_text()
 assert 'VAULT_SETUP_TOKEN' in (ROOT/'.env.example').read_text()
 assert 'NEXT_PUBLIC_MONGODB_URI' not in ''.join(x.read_text() for x in (ROOT/'src').rglob('*.ts'))
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==9
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==10
 assert all('no-store' in (ROOT/'src/lib/http.ts').read_text() for _ in [1])
 print('Verificação estrutural: OK. Não equivale a npm build nem teste da API real.')
 

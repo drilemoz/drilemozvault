@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     const data = await body(req);
     if (!isSealed(data)) return json({ error: 'Registro cifrado inválido.' }, 400);
     const coll = await entries();
-    if (await coll.countDocuments({ ownerId: user._id }, { limit: 501 }) >= 500) return json({ error: 'Limite de 500 registros do protótipo atingido.' }, 400);
+    if (await coll.countDocuments({ ownerId: user._id }, { limit: 501 }) >= 500) return json({ error: 'Limite atual de 500 registros atingido.' }, 400);
     try { await coll.insertOne({ _id: data.id, ownerId: user._id, iv: data.iv, data: data.data, createdAt:new Date(), updatedAt:new Date() }); }
     catch(e) { if (typeof e === 'object' && e !== null && 'code' in e && e.code === 11000) return json({error:'Registro já existe.'},409); throw e; }
     return json({ id: data.id }, 201);

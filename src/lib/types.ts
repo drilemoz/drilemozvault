@@ -35,3 +35,20 @@ export type StoredRecord = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+/** Preferências do usuário cifradas no navegador. Nunca enviar em texto puro ao MongoDB. */
+export type OnlineSettings = {
+  version: 1;
+  theme: 'dark' | 'light' | 'system';
+  view: 'cards' | 'table';
+  autoLockMinutes: 1 | 5 | 10 | 15 | 30;
+  projects: string[];
+};
+export type SealedSettings = { iv: string; data: string; updatedAt?: string };
+export type StoredSettings = {
+  _id: string;
+  ownerId: string;
+  iv: string;
+  data: string;
+  updatedAt: Date;
+};

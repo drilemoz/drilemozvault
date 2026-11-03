@@ -1,5 +1,5 @@
 'use client';
-import type { VaultEnvelope, VaultItem, SealedRecord, WrappedKey } from './types';
+import type { VaultEnvelope, VaultItem, SealedRecord, WrappedKey, OnlineSettings, SealedSettings } from './types';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -77,7 +77,7 @@ export async function unlockRecovery(envelope: VaultEnvelope, code: string) {
 export async function encryptItem(key: CryptoKey, item: VaultItem): Promise<SealedRecord> {
   const iv = random(12);
   const plaintext = encoder.encode(JSON.stringify(item));
-  if (plaintext.length > 12_000) throw new Error('Registro excede o limite de tamanho do protótipo.');
+  if (plaintext.length > 12_000) throw new Error('Registro excede o limite máximo de tamanho permitido.');
   const encrypted = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:arrayBuffer(iv)},key,arrayBuffer(plaintext)));
   return {id:item.id,iv:b64(iv),data:b64(encrypted)};
 }
@@ -86,4 +86,38 @@ export async function decryptItem(key: CryptoKey, sealed: SealedRecord): Promise
   const value: unknown = JSON.parse(decoder.decode(plain));
   if (!value || typeof value !== 'object' || (value as VaultItem).id !== sealed.id) throw new Error('Registro inválido.');
   return value as VaultItem;
+}
+
+export const defaultOnlineSettings: OnlineSettings = {
+  version: 1, theme: 'dark', view: 'cards', autoLockMinutes: 10, projects: [],
+};
+/** Valida o conteúdo depois da autenticação AES-GCM, sem executar código. */
+export function validateOnlineSettings(data: unknown): OnlineSettings {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Preferências inválidas.');
+  const raw = data as Partial<OnlineSettings>;
+  if (raw.version !== 1 || !['dark','light','system'].includes(String(raw.theme)) ||
+      !['cards','table'].includes(String(raw.view)) ||
+      ![1,5,10,15,30].includes(Number(raw.autoLockMinutes)) ||
+      !Array.isArray(raw.projects) || raw.projects.length > 40 ||
+      !raw.projects.every((s)=>typeof s === 'string' && s.length <= 60 && s.trim().length > 0)) {
+    throw new Error('Preferências inválidas.');
+  }
+  const unique = [...new Set(raw.projects.map(s=>s.trim()))];
+  if (unique.length !== raw.projects.length) throw new Error('Projetos duplicados nas preferências.');
+  return {version:1,theme:raw.theme as OnlineSettings['theme'],
+    view:raw.view as OnlineSettings['view'],
+    autoLockMinutes:raw.autoLockMinutes as OnlineSettings['autoLockMinutes'], projects:unique};
+}
+export async function encryptOnlineSettings(key: CryptoKey, settings: OnlineSettings): Promise<SealedSettings> {
+  const normalized = validateOnlineSettings(settings);
+  const plaintext = encoder.encode(JSON.stringify(normalized));
+  const iv = random(12);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:arrayBuffer(iv)},key,arrayBuffer(plaintext)));
+  return { iv:b64(iv), data:b64(ciphertext) };
+}
+export async function decryptOnlineSettings(key: CryptoKey, settings: SealedSettings): Promise<OnlineSettings> {
+  try {
+    const raw = await crypto.subtle.decrypt({name:'AES-GCM',iv:arrayBuffer(bytes(settings.iv))},key,arrayBuffer(bytes(settings.data)));
+    return validateOnlineSettings(JSON.parse(decoder.decode(raw)) as unknown);
+  } catch { throw new Error('Não foi possível descriptografar as configurações. Dados antigos permanecem no servidor.'); }
 }

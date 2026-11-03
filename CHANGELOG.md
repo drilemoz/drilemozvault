@@ -1,3 +1,15 @@
+## 0.2.0 — configurações online criptografadas (03/11/2026)
+
+- O Drilemoz Vault passa da fase de demonstração para desenvolvimento contínuo. Não significa aprovação para dados reais.
+- Implementada a coleção `vault_settings` (um documento por dono) contendo somente configuração cifrada no navegador por AES-GCM.
+- Novo painel de administração com tema Claro/Preto/Sistema, cartões ou tabela, bloqueio por inatividade e nomes de projetos.
+- Preferências protegidas no servidor por sessão autorizada, escrita JSON de mesma origem e validação conservadora do envelope cifrado.
+- `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET` e `VAULT_SETUP_TOKEN` continuam obrigatoriamente nas variáveis da Vercel.
+- Exportação inclui as preferências cifradas no JSON de backup; importação pergunta antes de substituí-las.
+- Novos testes de criptografia de configurações, validação, adulteração e recuperação offline da chave.
+- Nenhum segredo de MongoDB, Vercel ou GitHub incluído no código-fonte.
+- Compilação Next.js, teste autenticado da API e auditoria de infraestrutura ainda pendentes no CI.
+
 # Histórico
 
 ## 0.1.1 — 03/11/2026

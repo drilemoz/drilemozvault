@@ -1,6 +1,6 @@
-# Segurança e modelo de ameaças — Drilemoz Vault v0.1.1
+# Segurança e modelo de ameaças — Drilemoz Vault v0.2.0
 
-A v0.1.1 corrige erros de tipagem e a chamada ao scrypt sem modificar o protocolo de criptografia dos registros. Isso **não** constitui auditoria de segurança.
+A v0.2.0 adiciona preferências e projetos cifrados com a mesma chave do cofre. Mantém o protocolo de criptografia e a autenticação existentes. Isso **não** constitui auditoria de segurança.
 
 ## Garantias projetadas (ainda não auditadas)
 
@@ -9,7 +9,7 @@ A v0.1.1 corrige erros de tipagem e a chamada ao scrypt sem modificar o protocol
 3. Cookie de sessão autenticado por HMAC-SHA256, `HttpOnly`, `SameSite=Strict`, `Secure` em produção, expira após oito horas; autenticação e autorização repetidas em cada endpoint. Não existe cadastro público.
 4. Mesma origem exigida para métodos de escrita e JSON; CSP com nonce por página, `frame-ancestors none`, `connect-src self`, sem CDN/scripts externos.
 5. Navegador gera uma chave de dados de 256 bits; armazena-a embrulhada separadamente por senha mestra PBKDF2-HMAC-SHA256 600k e código de recuperação HKDF-SHA256. Não há DEK em claro no servidor.
-6. Cada registro usa AES-256-GCM com IV aleatório de 96 bits. Nenhum título, URL, senha, categoria ou nota é armazenado como texto puro. O backend conhece usuário, número de registros, timestamps, IDs e tamanho das mensagens.
+6. Cada registro ou documento de configurações usa AES-256-GCM com IV aleatório de 96 bits. Nenhum título, URL, senha, categoria ou nota é armazenado como texto puro. O backend conhece usuário, número de registros, timestamps, IDs e tamanho das mensagens.
 7. A recuperação de login exige prova derivada de um código de 256 bits. Não substitui a chave de descriptografia nem coloca a DEK no servidor.
 
 ## Limitações antes do uso com senhas reais
@@ -28,3 +28,12 @@ A v0.1.1 corrige erros de tipagem e a chamada ao scrypt sem modificar o protocol
 - Testes de autorização cruzada, injeções, CSRF, XSS, CSP, session fixation, brute force, erros de rede e recuperação.
 - Revisão dos fluxos de exportação/importação e comportamento com metadados grandes, corrompidos e concorrência.
 - Auditoria de pacote e infraestrutura; revisão independente do protocolo criptográfico.
+
+## Administração online (0.2.0)
+
+- A coleção `vault_settings` só aceita leitura e escrita de documento cifrado mediante sessão válida. Escritas exigem `Origin` igual e `Content-Type: application/json`.
+- O navegador valida tema, visualização, tempo de bloqueio e nomes de projetos **depois** de autenticar o documento com AES-GCM. Nada é armazenado em claro no banco.
+- Configurações inválidas são rejeitadas no cliente; um registro antigo corrompido não é substituído automaticamente. O usuário deve recuperar um backup ou aceitar explicitamente sobrescrever.
+- A nova tela Estrutura dos dados não permite executar consultas MongoDB arbitrárias.
+- Bloqueio por inatividade é uma proteção de interface: não elimina a validade do cookie de sessão no servidor nem é substituto de expiração de sessão, MFA ou proteção do dispositivo.
+- **Acessos de infraestrutura** (Atlas, GitHub, Vercel) continuam independentes do login do cofre e podem exigir e-mail.
