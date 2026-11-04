@@ -109,7 +109,7 @@ export async function decryptItem(key: CryptoKey, sealed: SealedRecord): Promise
 }
 
 export const defaultOnlineSettings: OnlineSettings = {
-  version: 1, theme: 'dark', view: 'compact', autoLockMinutes: 10, projects: [],
+  version: 1, theme: 'light', view: 'compact', autoLockMinutes: 10, projects: [],
 };
 /** Valida o conteúdo depois da autenticação AES-GCM, sem executar código. */
 export function validateOnlineSettings(data: unknown): OnlineSettings {

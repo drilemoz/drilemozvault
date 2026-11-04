@@ -3,12 +3,12 @@ import { sameOrigin } from './auth';
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store, private' } });
 }
-export async function body(req: NextRequest) {
+export async function body(req: NextRequest, maxBytes = 32_768) {
   if (!sameOrigin(req)) throw new Error('Origem não autorizada.');
   const size = Number(req.headers.get('content-length') || '0');
-  if (size > 32_768) throw new Error('Payload muito grande.');
+  if (size > maxBytes) throw new Error('Payload muito grande.');
   const text = await req.text();
-  if (text.length > 32_768) throw new Error('Payload muito grande.');
+  if (Buffer.byteLength(text,'utf8') > maxBytes) throw new Error('Payload muito grande.');
   const value: unknown = JSON.parse(text);
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('JSON inválido.');
   return value as Record<string, unknown>;

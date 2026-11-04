@@ -1,3 +1,7 @@
+## Identidade visual opcional — 0.11.0
+
+`users/owner` possui os campos públicos opcionais `vaultName`, `vaultDescription`, `accentColor` (hex `#RRGGBB`), `logoImage` e `iconImage` (data URI PNG/WebP com tamanho máximo de 64 KB cada). A rota `/api/status` retorna nome, descrição, cor e flags `hasLogo`/`hasIcon`, **não retorna Base64**. A rota `/api/brand/logo` ou `/api/brand/icon` devolve bytes públicos de imagem; a rota `/api/instance` fornece os dados completos somente em sessão autenticada. Nada disso fica dentro dos registros secretos, e essas imagens não fazem parte do backup criptografado v1. Ausência de campos equivale a padrão, sem migração obrigatória.
+
 ## 0.10.0 — identidade pública de cada instalação
 
 O documento único `users/owner` recebe `vaultName` (máximo 48 caracteres) e `vaultDescription` (máximo 100). Esses dados **não são secretos** e podem ser consultados em `/api/status` para exibir a marca na tela de login. Alteração restrita a sessão válida por `PUT /api/instance`. Instalações anteriores recebem valores padrão sem migração; `entries` e `vault_settings` permanecem iguais.

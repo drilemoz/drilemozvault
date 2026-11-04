@@ -1,3 +1,12 @@
+# Regras 0.11.0 — personalização visual e tema claro inicial
+
+- **Tema claro desde o primeiro HTML**, inclusive login e instalação. Preservar preferências de tema antigas quando explicitamente cifradas; Claro é padrão só na ausência de preferência salva.
+- Nome, descrição, cor, logo e favicon são informações **públicas** da instalação no documento `users/owner`; jamais enviar credenciais, chave do cofre ou URI como imagens ou metadados.
+- Upload de logo/ícone: converter no navegador para PNG/WebP pequeno (até 64 KB cada); o servidor valida Base64, assinaturas, dimensões e limite antes de persistir. Não aceitar SVG ou HTML enviados, nem URL remota.
+- Edição só com sessão autenticada, aplicando validações no backend. A API pública de imagens retorna apenas bytes de imagem com `nosniff` e `no-store`.
+- Não criar coleções ou Secrets adicionais. Preservar IDs de criptografia, backup v1, registros legados e recuperação.
+- Incrementar versão para 0.11.0 e sincronizar código, documentação, testes e ZIP. Build completo só pode ser declarado quando realmente executado.
+
 # Regras 0.10.0 — Meu Cofre personalizável
 
 - Nome de apresentação padrão **Meu Cofre**. Cada instalação pode ter título e descrição próprios, escolhidos na instalação e editáveis somente por administrador autenticado. Não transformar isso em cadastro público ou multiusuário sem solicitação explícita.

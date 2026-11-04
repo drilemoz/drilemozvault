@@ -32,7 +32,7 @@ export default function OnlineSettingsPanel({current, onSave, saving}: Props) {
       <h3>Aparência e visualização</h3>
       <p className="muted">Essas preferências ficam criptografadas no MongoDB e são aplicadas após desbloquear o cofre em qualquer aparelho.</p>
       <div className="settingGroup"><strong>Tema</strong><div className="settingChoices">
-        {([['dark','Preto'],['light','Claro'],['system','Sistema']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={form.theme===value} className={form.theme===value?'selected':''} onClick={()=>setForm({...form,theme:value})}>{label}</button>)}
+        {([['dark','Preto'],['light','Claro (padrão)'],['system','Sistema']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={form.theme===value} className={form.theme===value?'selected':''} onClick={()=>setForm({...form,theme:value})}>{label}</button>)}
       </div></div>
       <div className="settingGroup"><strong>Visualização dos registros</strong><div className="settingChoices">
         {([['compact','Compacta'],['cards','Cartões'],['table','Tabela']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={form.view===value} className={form.view===value?'selected':''} onClick={()=>setForm({...form,view:value,viewSelection:'explicit'})}>{label}</button>)}

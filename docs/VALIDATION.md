@@ -1,3 +1,12 @@
+## 0.11.0 — verificação e limites
+
+- Alterações previstas: tema inicial Claro, seletor de cor, upload local de logotipo/ícone e endpoints públicos de imagem com escrita autenticada.
+- `node --experimental-strip-types --test tests/*.test.mjs`: **59/59 testes aprovados**, incluindo identidade legada, cor/contraste, PNG, WebP com perdas e WebP sem perdas, rejeição de SVG/assinatura falsa, autenticação da edição e regressões do backup.
+- `python3 tools/verify_project.py`: **aprovado**, incluindo versionamento 0.11.0 e rotas atuais.
+- Parser TypeScript global: **30 arquivos TS/TSX sem erro sintático**. Parser CSS: **379 regras, zero erros**.
+- Tentativa de `npm install`: **EAI_AGAIN** (sem acesso a `registry.npmjs.org`), portanto `npm run typecheck` completo e `npm run build` **não puderam ser concluídos**. `tsc --noEmit` sem dependências não é validação real do projeto.
+- **Pendente de CI/dispositivo:** build Next.js, testes visuais em navegador Android, login/desbloqueio, atualização de imagens na implantação Vercel+MongoDB e comportamento de cache de favicon em navegadores reais.
+
 ## 0.10.0 — nome Meu Cofre e identidade da instalação (04/11/2026)
 
 - Testes locais de migração de marca antiga, validação de nome e descrição, controle de acesso à edição e compatibilidade dos formatos de backup.

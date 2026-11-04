@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.10.0'
+assert p['name']=='meu-cofre' and p['version']=='0.11.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -16,7 +16,7 @@ assert (ROOT/'.env.example').is_file()
 assert 'MONGODB_URI' in (ROOT/'.env.example').read_text()
 assert 'SESSION_SECRET' in (ROOT/'.env.example').read_text()
 assert 'NEXT_PUBLIC_MONGODB_URI' not in ''.join(x.read_text() for x in (ROOT/'src').rglob('*.ts'))
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==11
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==12
 assert (ROOT/'src/lib/status-diagnostics.ts').is_file()
 assert (ROOT/'tests/status-diagnostics.test.mjs').is_file()
 status = (ROOT/'src/app/api/status/route.ts').read_text()
@@ -94,7 +94,7 @@ assert 'quickRecordModal' in page and 'selectedRecord.secret' in page
 assert all(value in settings for value in ("'compact'", "'cards'", "'table'"))
 assert "view: 'compact'" in crypto and 'viewSelection' in crypto
 assert '.compactRecordRow' in css and '.quickSecretBox' in css
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==11, 'Rotas API alteradas indevidamente'
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==12, 'Rotas API alteradas indevidamente'
 print('0.7.0: modos de visualização, grupos e detalhes rápidos presentes (checagem estática).')
 # 0.8.0 — categorias, favoritos e seleção múltipla continuam dentro do registro cifrado.
 assert 'favorite?: boolean' in (ROOT/'src/lib/types.ts').read_text()
@@ -114,7 +114,7 @@ dialog=(ROOT/'src/components/EnvImportDialog.tsx').read_text()
 assert all(k in page for k in ('planEnvImport','decodeEnvBundle','quickEnvEntry','saveGroupEdit'))
 assert all(k in dialog for k in ('Um registro por serviço','Permitir selecionar duplicatas','onImport(selected.map'))
 assert 'findEnvDuplicate' in (ROOT/'src/lib/env-bundles.ts').read_text()
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==11
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==12
 print('0.9.0: modos de importação, revisão de duplicatas e painel de grupos preservados (checagem textual).')
 
 # 0.10.0: identidade reutilizável por instalação.
@@ -122,8 +122,20 @@ assert (ROOT/'src/lib/instance-brand.ts').is_file()
 assert (ROOT/'src/components/InstanceIdentityPanel.tsx').is_file()
 assert (ROOT/'src/app/api/instance/route.ts').is_file()
 assert 'vaultName' in (ROOT/'src/app/api/auth/setup/route.ts').read_text()
-assert 'readInstanceBrand' in (ROOT/'src/app/api/status/route.ts').read_text()
+assert 'publicInstanceBrand' in (ROOT/'src/app/api/status/route.ts').read_text()
 assert 'getSession()' in (ROOT/'src/app/api/instance/route.ts').read_text()
 assert 'Meu Cofre' in (ROOT/'src/app/layout.tsx').read_text()
 assert 'drilemoz-vault-backup' in (ROOT/'src/app/page.tsx').read_text(), 'Formato legado deve continuar compatível'
 print('0.10.0: marca pública personalizável e backup legado preservados.')
+
+# 0.11.0: identidade visual opcional, tema claro e API de imagens protegida por formato.
+assert (ROOT/'src/lib/brand-image-server.ts').is_file()
+assert (ROOT/'src/app/api/brand/[asset]/route.ts').is_file()
+assert (ROOT/'tests/brand-appearance.test.mjs').is_file()
+assert 'data-theme="light"' in (ROOT/'src/app/layout.tsx').read_text()
+assert "theme: 'light'" in (ROOT/'src/lib/crypto-client.ts').read_text()
+assert "mode==='open' ? settings.theme : 'light'" in (ROOT/'src/app/page.tsx').read_text()
+assert "getSession()" in (ROOT/'src/app/api/instance/route.ts').read_text()
+assert "validateBrandImages(values)" in (ROOT/'src/app/api/instance/route.ts').read_text()
+assert 'drilemoz-vault-backup' in (ROOT/'src/app/page.tsx').read_text()
+print('0.11.0: identidade visual pública, escrita autenticada, tema inicial claro e backup preservado.')

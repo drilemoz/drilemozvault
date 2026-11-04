@@ -1,3 +1,11 @@
+## 0.11.0 — tema claro inicial e identidade visual editável (04/11/2026)
+
+- Tema **Claro** aplicado desde a resposta HTML inicial, no login, instalação e na ausência de preferências online; preferências antigas em Preto/Sistema continuam válidas após desbloqueio.
+- Configurações → Nome e aparência: cor principal com seletor/paleta e uploads de logotipo e ícone da aba. PNG/JPG/WebP são convertidos no navegador para PNG ou WebP pequenos; SVG não é aceito.
+- Novos campos públicos opcionais `accentColor`, `logoImage`, `iconImage` em `users/owner`. Imagens entregues por rota dedicada, sem cache, com MIME controlado; escrita exige sessão autenticada, validação de assinatura e tamanho.
+- Sem nova coleção, sem migração obrigatória e sem mudanças no protocolo de criptografia, backup v1 ou recuperação.
+- Limitações: cache da aba pode atrasar favicon; build completo e testes de navegador/Atlas/produção exigem validação externa.
+
 ## 0.10.0 — Meu Cofre, identidade personalizável (04/11/2026)
 
 - Nome público padrão alterado de Drilemoz Vault para **Meu Cofre**; pacote de aplicação e arquivos distribuíveis renomeados.

@@ -23,6 +23,9 @@ export type UserRecord = {
   username: string;
   vaultName?: string; // identidade pública personalizável por instalação
   vaultDescription?: string;
+  accentColor?: string;
+  logoImage?: string;
+  iconImage?: string;
   passwordSalt: string;
   passwordHash: string;
   recoveryVerifierHash: string;

@@ -1,3 +1,7 @@
+## Marca pública e upload de imagem — 0.11.0
+
+Nome, descrição, cor, logotipo e ícone são públicos. Imagens contendo chaves, senhas ou dados privados ficarão expostas no cabeçalho/favicon, portanto não devem ser usadas. Não são aceitas URLs externas nem SVG arbitrário. O navegador reduz e reencoda a imagem e a API autenticada valida Base64, MIME, assinatura PNG/WebP, dimensões e limite (64 KB por imagem); o servidor serve somente `image/png`/`image/webp`, com `nosniff`, `no-store` e CSP restritiva. Isso não substitui auditoria de segurança completa ou verificação de todos os conteúdos binários malformados. As preferências pessoais continuam cifradas no MongoDB; tema claro é apenas padrão de interface.
+
 ## 0.10.0 — marca personalizada e separação por instalação
 
 Cada hospedagem tem sua conta administradora única e seu banco de dados; o software pode ser reutilizado por outras pessoas em instâncias independentes. Nome e descrição são públicos, mas só a sessão autenticada os altera. O fluxo de criação inicial continua de primeira reivindicação: não deixe uma implantação vazia publicamente acessível durante a instalação. Nenhuma mudança no esquema de criptografia ou recuperação legado.

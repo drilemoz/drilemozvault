@@ -1,3 +1,13 @@
+# Meu Cofre — 0.11.0
+
+O Meu Cofre pode ser apresentado com **nome, descrição, cor principal, logotipo e ícone próprios**. Em **Configurações → Nome e aparência**, o administrador escolhe cores e imagens locais, que são convertidas em PNG/WebP de até 64 KB cada antes de salvar. A aparência fica pública para permitir mostrar a marca no login; **não use uma imagem com credenciais**. As alterações aparecem sem novo deploy.
+
+**Tema inicial padrão: Claro** em todas as telas, inclusive antes de fazer login e instalar. Depois de desbloquear, preferências de tema (Claro, Preto ou Sistema) previamente salvas e cifradas continuam respeitadas. Instalações antigas sem cor ou imagens usam a identidade padrão. Imagens e cor ficam no documento `users/owner`, sem novos Secrets ou coleções. Ícone antigo no navegador pode exigir atualizar a aba por cache do browser.
+
+**Segurança das imagens:** não aceita upload SVG/HTML ou URL externa. O servidor revalida as imagens PNG/WebP, formato, limites e dimensões; a mudança de aparência exige uma sessão válida. O formato de backup v1 e os registros criptografados não foram alterados.
+
+---
+
 # Meu Cofre — versão 0.10.0
 
 Cofre pessoal web reutilizável. Esta versão substitui o nome exibido **Drilemoz Vault** por **Meu Cofre**, mas permite que cada pessoa configure o título e a descrição de sua própria instalação.

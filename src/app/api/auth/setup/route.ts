@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     }
     const salt = newSalt();
     const user: UserRecord = {
-      _id: 'owner', username: data.username, ...brand,
+      _id: 'owner', username: data.username, vaultName: brand.vaultName, vaultDescription: brand.vaultDescription, accentColor: brand.accentColor,
       passwordSalt: salt, passwordHash: await passwordDigest(data.loginPassword, salt),
       recoveryVerifierHash: sha256(data.recoveryVerifier), envelope: data.envelope,
       failedAttempts: 0, lockUntil: null, sessionVersion: 1, createdAt: new Date(),

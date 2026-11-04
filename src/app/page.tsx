@@ -8,7 +8,8 @@ import { decodeEnvBundle, encodeEnvBundle, planEnvImport } from '@/lib/env-bundl
 import type { EnvBundleEntry, ImportMode } from '@/lib/env-bundles';
 import { groupByService, isServiceGroupExpanded, filterRecords, listRecordProjects, recordWithProject, getRecordProject } from '@/lib/record-view';
 import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault, decryptOnlineSettings, encryptOnlineSettings, defaultOnlineSettings, rewrapVaultWithRecovery } from '@/lib/crypto-client';
-import { DEFAULT_VAULT_NAME, DEFAULT_VAULT_DESCRIPTION, validateInstanceBrand } from '@/lib/instance-brand';
+import { DEFAULT_VAULT_NAME, DEFAULT_VAULT_DESCRIPTION, DEFAULT_ACCENT_COLOR, accentForeground, validateInstanceBrand } from '@/lib/instance-brand';
+import type { InstanceBrand } from '@/lib/instance-brand';
 import InstanceIdentityPanel from '@/components/InstanceIdentityPanel';
 
 type Mode = 'loading'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
@@ -42,6 +43,10 @@ export default function Page(){
   const [username,setUsername]=useState('');
   const [vaultName,setVaultName]=useState(DEFAULT_VAULT_NAME);
   const [vaultDescription,setVaultDescription]=useState(DEFAULT_VAULT_DESCRIPTION);
+  const [accentColor,setAccentColor]=useState(DEFAULT_ACCENT_COLOR);
+  const [hasLogo,setHasLogo]=useState(false);
+  const [hasIcon,setHasIcon]=useState(false);
+  const [brandRevision,setBrandRevision]=useState(0);
   const [envelope,setEnvelope]=useState<VaultEnvelope|null>(null);
   const [key,setKey]=useState<CryptoKey|null>(null);
   const [configuredDatabase,setConfiguredDatabase]=useState('');
@@ -92,10 +97,13 @@ export default function Page(){
 
   useEffect(()=>{void (async()=>{
     try{
-      const status=await call<{initialized:boolean;databaseName?:string;vaultName?:string;vaultDescription?:string}>('/api/status');
+      const status=await call<{initialized:boolean;databaseName?:string;vaultName?:string;vaultDescription?:string;accentColor?:string;hasLogo?:boolean;hasIcon?:boolean}>('/api/status');
       setConfiguredDatabase(status.databaseName ?? '');
       setVaultName(status.vaultName || DEFAULT_VAULT_NAME);
       setVaultDescription(status.vaultDescription || DEFAULT_VAULT_DESCRIPTION);
+      setAccentColor(status.accentColor || DEFAULT_ACCENT_COLOR);
+      setHasLogo(!!status.hasLogo);
+      setHasIcon(!!status.hasIcon);
       if(!status.initialized){setMode('setup');return;}
       try{
         const user=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/me');
@@ -110,9 +118,21 @@ export default function Page(){
 
   useEffect(()=>{
     // Não persiste tokens, senha ou chave de criptografia no navegador.
-    document.documentElement.dataset.theme = mode==='open' ? settings.theme : 'dark';
-    return ()=>{document.documentElement.dataset.theme='dark';};
+    document.documentElement.dataset.theme = mode==='open' ? settings.theme : 'light';
+    return ()=>{document.documentElement.dataset.theme='light';};
   },[settings.theme,mode]);
+
+  useEffect(()=>{
+    const root=document.documentElement;
+    root.style.setProperty('--brand-accent',accentColor);
+    root.style.setProperty('--brand-foreground',accentForeground(accentColor));
+  },[accentColor]);
+  useEffect(()=>{
+    if(brandRevision===0)return;
+    // Atualiza favicon após salvar; a rota também responde com cache desativado.
+    const link=document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if(link) link.href=`/api/brand/icon?r=${brandRevision}`;
+  },[brandRevision]);
 
   useEffect(()=>{
     if(mode!=='open')return;
@@ -221,12 +241,16 @@ export default function Page(){
     setSettings(loaded);
     setSettingsReadFailed(false);
   }
-  async function saveInstanceBrand(next: {vaultName:string;vaultDescription:string}): Promise<void> {
+  async function saveInstanceBrand(next: InstanceBrand): Promise<void> {
     if (mode !== 'open') throw new Error('Entre no cofre para alterar sua identidade.');
     const brand=validateInstanceBrand(next);
     await call('/api/instance','PUT',brand);
     setVaultName(brand.vaultName);
     setVaultDescription(brand.vaultDescription);
+    setAccentColor(brand.accentColor);
+    setHasLogo(typeof brand.logoImage==='string');
+    setHasIcon(typeof brand.iconImage==='string');
+    setBrandRevision(previous=>previous+1);
   }
   async function saveSettings(nextSettings: OnlineSettings): Promise<void> {
     if (!key || mode !== 'open') throw new Error('Desbloqueie o cofre para alterar as configurações.');
@@ -383,7 +407,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>{vaultName}</b><small>v0.10.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.11.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -515,7 +539,7 @@ export default function Page(){
       </section>
       </>}
       {section==='settings'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">PREFERÊNCIAS</span><h2>Configurações</h2></div><button className="secondary tiny" type="button" onClick={()=>setSection('records')}>← Registros</button></div>
-        <InstanceIdentityPanel current={{vaultName,vaultDescription}} onSave={saveInstanceBrand}/>
+        <InstanceIdentityPanel current={{vaultName,vaultDescription,accentColor,hasLogo,hasIcon}} onSave={saveInstanceBrand}/>
         {settingsReadFailed&&<p className="settingsError" role="alert">Preferências não carregadas. Bloqueie e desbloqueie o cofre antes de salvar.</p>}
         <OnlineSettingsPanel current={settings} onSave={saveSettings} saving={settingsBusy||settingsReadFailed}/>
         <section className="backupBar"><div><h3>Backup criptografado</h3><p>Exportar ou restaurar um backup. Esta opção é diferente de importar variáveis ENV.</p></div><div className="backupActions"><input type="file" hidden ref={fileRef} accept="application/json,.json" onChange={async e=>{const file=e.target.files?.[0];if(file)await importBackup(file);e.target.value='';}}/><button className="secondary" type="button" onClick={()=>fileRef.current?.click()} disabled={busy}>Restaurar</button><button className="secondary" type="button" onClick={()=>void exportBackup()} disabled={busy}>Exportar</button></div></section>
