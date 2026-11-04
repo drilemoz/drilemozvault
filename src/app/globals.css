@@ -43,3 +43,12 @@ html[data-theme='light'] .statusPill{background:#d9f3e9;color:#11604d;border-col
 @media(prefers-color-scheme:light){html[data-theme='system']{color-scheme:light;--bg:#f5f8fc;--surface:#fff;--surface-2:#e9f0f6;--line:#cbd8e1;--line-soft:#d9e3e9;--ink:#1c3040;--muted:#536d80;--teal:#126e5d;--teal-soft:#d6f0e6;--blue:#224d99;--shadow:0 12px 32px #c3d0df55}html[data-theme='system'] body{background:#f5f8fc}html[data-theme='system'] .hero{background:#e6f3f3;border-color:#adcfc6}html[data-theme='system'] .hero p{color:#405f63}html[data-theme='system'] .search,html[data-theme='system'] .field input,html[data-theme='system'] .field textarea,html[data-theme='system'] .field select{background:#fff;color:#1c3040}html[data-theme='system'] .modal{background:#fff;color:#1c3040}html[data-theme='system'] .primary{background:#137461;color:#fff}html[data-theme='system'] .secondary{background:#e4edf4;color:#213c55}}
 @media(max-width:800px){.settingsGrid,.schemaGrid{grid-template-columns:1fr}}
 @media(max-width:580px){.vaultNav{gap:4px}.vaultNav button{flex:1;min-width:115px;font-size:12px;padding:9px 7px}.settingsCard{padding:17px}.settingProjectRow{flex-direction:column;align-items:stretch}.settingProjectRow .field{width:100%}.settingsFooter{align-items:stretch;flex-direction:column}.settingChoices button{flex:1}.schemaGrid{gap:12px}}
+
+/* Assistente de instalação guiada: sem armazenar valores sensíveis no navegador. */
+.bootstrapProgress{display:flex;align-items:center;gap:12px;margin:22px 0 8px}
+.bootstrapProgress span{flex:1;text-align:center;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:9px;padding:11px 0;font-weight:800;font-size:12px}
+.bootstrapProgress span.current{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+.bootstrapProgress span.completed{color:var(--teal);border-color:#386c60}
+.bootstrapButtons{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.bootstrapButtons button{flex:1;min-width:145px}
+@media(max-width:480px){.bootstrapButtons{flex-direction:column}.bootstrapButtons button{width:100%}}

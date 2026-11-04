@@ -43,3 +43,12 @@ A v0.2.0 adiciona preferências e projetos cifrados com a mesma chave do cofre. 
 `GET /api/status` é público para distinguir a primeira instalação da tela de login. Em erro 503, devolve apenas mensagem genérica e referência aleatória; **não** devolve códigos internos, URI, host do cluster, usuário, senha ou detalhes de exceções. Logs da Vercel mostram a referência e uma categoria controlada do erro; não incluem o objeto de exceção bruto. Evite compartilhar logs com outras informações de infraestrutura.
 
 Categorias de conectividade não identificam automaticamente bloqueio por IP; validar pelo Atlas e registros do servidor. O deploy não tenta alterar a lista de acesso do Atlas nem abrir a rede. A alteração não é auditoria ou liberação para segredos reais.
+
+## Instalação guiada 0.3.0 — modelo de ameaças
+
+- O endpoint `POST /api/bootstrap` aceita apenas requisições JSON com Origin idêntico ao site e verifica um token de acesso Vercel consultando `GET /v9/projects/{VERCEL_PROJECT_ID}`; o ID alvo vem **somente da variável de sistema do deploy**, nunca do visitante. A escrita usa `POST /v10/projects/{ID}/env` sobre HTTPS, exclusivamente para Production.
+- O token Vercel existe temporariamente na memória do navegador e da função; não é persistido. Este modelo exige confiar no código servido pelo próprio domínio; comprometimento de frontend, runtime ou domínio pode expor os valores digitados. Prefira token Vercel de curta duração, com menor escopo possível; revogue-o após a configuração.
+- A URI é validada estritamente para `mongodb+srv` com domínio `*.mongodb.net`, credenciais e TLS não desabilitado; a função testa a conexão e recusa banco já inicializado. Não há avaliação de URLs fornecidas pelo usuário em outros domínios.
+- Se já existe administrador no banco atual, o endpoint bloqueia reconfiguração. Se o banco atual está inacessível, o proprietário autenticado do projeto na Vercel pode recuperar as ENV; o sistema nunca apaga dados no Atlas.
+- A Vercel continua como armazenamento independente das ENV de infraestrutura. Só as preferências e registros cifrados vão ao MongoDB. A nova versão não automatiza autorização de IP do Atlas, não salva PAT em `vault_settings` e não dispensa auditoria externa.
+- Limitação: antes do bootstrap, há um endpoint público de formulário; a escrita exige comprovação de permissão da Vercel. Use WAF/rate limit e monitore a aplicação. Não há garantia de rate limiting distribuído embutido na edição 0.3.0.

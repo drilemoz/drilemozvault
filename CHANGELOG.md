@@ -1,3 +1,14 @@
+## 0.3.0 — instalação guiada pela web (03/11/2026)
+
+- Assistente de infraestrutura acessível quando a conexão MongoDB ainda não está configurada; orientações também disponíveis quando o serviço está indisponível ou antes de criar a conta.
+- Autorização temporária pelo token Vercel verificado para o ID **da própria implantação**, sem salvar PAT no navegador, banco ou código.
+- Entrada da URI Atlas SRV e nome de banco, teste de conexão, verificação de ausência de administrador e gravação das ENV na Vercel com Secret/Config e Production.
+- Geração de token único de ativação, exibido uma vez; `SESSION_SECRET` é gerado somente quando ausente, para não invalidar sessões existentes.
+- Após salvar ENV, exige redeploy de Produção. Conta e recuperação offline permanecem no fluxo original após o redeploy.
+- O MongoDB continua guardando dados e preferências cifrados, mas **não sua própria URI**; essa configuração de infraestrutura é um segredo externo de bootstrap.
+- Regras contra destinos arbitrários de conexão e registro de dados secretos no ZIP; testes unitários adicionais.
+- Testes Next.js completos, API real Vercel/Atlas e auditoria de segurança ainda pendentes.
+
 ## 0.2.2 — diagnóstico seguro de inicialização (03/11/2026)
 
 - `/api/status` agora emite referência aleatória e registra apenas categoria sanitizada em logs Vercel, sem URI, mensagens, stack ou credenciais.

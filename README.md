@@ -1,8 +1,23 @@
-# Drilemoz Vault — 0.2.2 (desenvolvimento contínuo)
+# Drilemoz Vault — 0.3.0 (instalação guiada)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## 0.3.0 — Instalação guiada pelo próprio site
+
+Agora é possível configurar a conexão **pelo navegador**, em um assistente para a primeira instalação e para o caso de falha de conexão anterior. Nenhum arquivo `.env` é salvo no repositório nem no MongoDB.
+
+1. Publique o Next.js em um **projeto Vercel pessoal**. Nas configurações de ENV, ative **Automatically expose System Environment Variables**, de modo que a função receba `VERCEL_PROJECT_ID`; gere um novo deploy de Produção. Sem essa variável, o assistente apenas orienta como habilitá-la. Se estiver usando equipe Vercel, o backend também consulta `VERCEL_ORG_ID` quando disponível.
+2. No portal, abra **Configurar conexão pelo site**. Informe um **Access Token Vercel de curta duração** com permissão sobre o projeto implantado. O token é utilizado somente para a chamada atual à API e não é gravado em cookies, banco, navegador ou ZIP. Revogue-o após a instalação.
+3. Informe `MONGODB_URI` obtida em Atlas → Connect → Drivers e `MONGODB_DB`. Por segurança, o assistente aceita somente `mongodb+srv://...@*.mongodb.net/` com credenciais válidas, TLS não desabilitado e banco lógico com nome validado. O backend testa conexão e recusa sobrescrever uma base que já possui administrador.
+4. Em **Gravar na Vercel**, a API cria/atualiza em **Production**: `MONGODB_URI` (Secret), `MONGODB_DB` (Config), `VAULT_SETUP_TOKEN` (Secret) e `SESSION_SECRET` (Secret, apenas se ainda faltar no deployment). A URI permanece **fora do MongoDB** para evitar o problema da dependência circular.
+5. Copie/anote o **token de ativação gerado uma única vez**, preferencialmente no papel. Ele será necessário depois do redeploy; a tela não o armazena. Na Vercel, faça **Redeploy Production**. Sem novo deploy, o servidor continuará com a configuração antiga.
+6. Reabra o site: após a conexão, informe o token de ativação, crie usuário, senha de login, senha do cofre e código de recuperação offline. As configurações comuns (tema, projetos, visualização) permanecem no MongoDB em `vault_settings`, cifradas no navegador.
+
+**Limites:** este assistente não configura automaticamente a lista de IPs permitidos no Atlas, não descobre senhas, não cria o cluster e não torna a hospedagem gratuita imune a ataques. Vercel Hobby tem saída de rede sem IP estável garantido. Se o Atlas não permitir a conexão, o teste falhará; não libere `0.0.0.0/0` como solução permanente para um cofre de credenciais. Se o cofre já contém um administrador, a reinstalação é bloqueada; mudanças de infraestrutura devem ser feitas pelos controles administrativos da Vercel.
+
+**Segurança:** só digite tokens e credenciais no endereço HTTPS exato do seu projeto e em um dispositivo confiável. Um site ou JavaScript comprometido pode roubar um token Vercel digitado na interface. Nenhuma credencial fornecida como exemplo foi embutida no projeto.
 
 ## 0.2.2 — diagnóstico seguro de falhas do Atlas (03/11/2026)
 

@@ -1,3 +1,16 @@
+# Registro de validação — v0.3.0 (03/11/2026)
+
+## Nova instalação guiada
+
+- `node --experimental-strip-types --test tests/*.test.mjs`: **14/14 testes aprovados** (8 anteriores e 6 do bootstrap).
+- `tsc` global, módulo independente `bootstrap-config.ts` com stub de `process`: **verificação semântica aprovada**.
+- Transpilação sintática TypeScript/TSX global: **24 arquivos sem erros de sintaxe**. `python3 tools/verify_project.py`: **aprovado**.
+- `npm install --offline`: **não executável** (`ENOTCACHED` para `@types/node`). Portanto `npm run typecheck`, `npm audit`, `npm run build` e integração real com Vercel/Atlas: **pendentes** do CI e de testes em ambiente autorizado. Validação obrigatória no workflow.
+- Nenhum token Vercel, senha/URI Atlas ou valor `VAULT_SETUP_TOKEN` real foi incluído no projeto. Os exemplos em testes são fictícios.
+- **Não liberado para senhas reais**: ainda requer auditoria, controle de abuso e solução de rede para o Atlas.
+
+---
+
 # Registro de validação — v0.2.2 (03/11/2026)
 
 ## Tela Serviço indisponível / diagnóstico

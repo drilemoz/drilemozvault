@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.2.2'
+assert p['name']=='drilemoz-vault' and p['version']=='0.3.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -16,7 +16,7 @@ assert (ROOT/'.env.example').is_file()
 assert 'MONGODB_URI' in (ROOT/'.env.example').read_text()
 assert 'VAULT_SETUP_TOKEN' in (ROOT/'.env.example').read_text()
 assert 'NEXT_PUBLIC_MONGODB_URI' not in ''.join(x.read_text() for x in (ROOT/'src').rglob('*.ts'))
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==10
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==11
 assert (ROOT/'src/lib/status-diagnostics.ts').is_file()
 assert (ROOT/'tests/status-diagnostics.test.mjs').is_file()
 status = (ROOT/'src/app/api/status/route.ts').read_text()
@@ -47,3 +47,15 @@ assert "'/api/settings'" in page
 assert 'await decryptOnlineSettings(' in page and 'await encryptOnlineSettings(' in page
 assert 'settingsReadFailed' in page, 'Falha de leitura deve impedir sobrescrita'
 print('Contrato de integração das preferências online: presente.')
+
+# Instalação guiada obrigatoriamente sem credenciais embutidas.
+bootstrap=(ROOT/'src/app/api/bootstrap/route.ts').read_text()
+page=(ROOT/'src/app/page.tsx').read_text()
+assert (ROOT/'src/lib/bootstrap-config.ts').exists() and (ROOT/'tests/bootstrap.test.mjs').exists()
+assert 'process.env.VERCEL_PROJECT_ID' in bootstrap
+assert 'project.id !== projectId' in bootstrap and 'existing) return json' in bootstrap
+assert 'validateAtlasInput' in bootstrap and 'makeProductionEnv' in bootstrap
+assert all(name in (ROOT/'src/lib/bootstrap-config.ts').read_text() for name in ('VAULT_SETUP_TOKEN', 'SESSION_SECRET'))
+assert "mode==='bootstrap'" in page
+assert 'VERCEL_PROJECT_ID' in (ROOT/'README.md').read_text()
+print('Contrato do assistente de infraestrutura: presente (inspeção textual).')
