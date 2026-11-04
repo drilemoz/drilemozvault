@@ -1,3 +1,14 @@
+## 0.6.0 — tela compacta e importador inteligente de ENV (04/11/2026)
+
+- Cabeçalho compacto; engrenagem ao lado de Bloquear. Removidos selo Cofre pessoal, frase promocional longa e painéis redundantes da página inicial.
+- Botões Novo e Importar ENV na tela de registros, com busca, filtro e agrupamento por serviço.
+- Cadastro: serviço e projeto separados, URL removida do formulário sem perder URLs antigas, valor protegido com Mostrar/Ocultar e Copiar integrados.
+- Importação de arquivo ENV/texto: reconhecimento de serviços por prefixos, prévia por grupos com seleção, correção de serviço/tipo/projeto e proteção contra duplicatas.
+- Parser somente no navegador, até 128 KiB/150 variáveis, sem incluir valores na prévia. Registros criptografados individualmente antes da persistência.
+- Configurações preservadas; backup/restauração e estrutura MongoDB movidos para Configurações/Avançado. Backup v1 compatível.
+- Testes unitários para parser, classificação de serviços, duplicatas, limites, formulário e compatibilidade de dados.
+- Typecheck completo/compilação Next.js e teste real no navegador continuam dependentes do CI/ambiente implantado.
+
 ## 0.5.0 — instalação única e direta (04/11/2026)
 
 - Substituído o assistente de infraestrutura de cinco etapas por cadastro inicial único: nome de usuário, senha única e confirmação do banco configurado.

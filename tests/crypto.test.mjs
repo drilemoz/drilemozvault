@@ -95,3 +95,13 @@ test('configurações inválidas não são aceitas nem duplicadas',()=>{
 });
 
 process.on('exit',()=>{try{rmSync(dir,{recursive:true,force:true});}catch{}});
+
+test('registros v1 continuam legíveis; serviço/projeto são opcionais dentro da cifra',async()=>{
+  const code=generateRecoveryCode();
+  const {key}=await createVault('SenhaDeTeste10',code);
+  const old={id:'4f2af42d-9776-4c0f-91cb-a5b304001735',title:'Registro legado',category:'api',account:'Projeto antigo',secret:'VALOR-FICTICIO',url:'https://example.invalid',notes:'',updatedAt:'2026-11-04T00:00:00Z'};
+  const modern={...old,id:'5f2af42d-9776-4c0f-91cb-a5b304001735',title:'GITHUB_TOKEN',service:'GitHub',project:'Projeto novo',account:'Projeto novo',url:''};
+  assert.deepEqual(await decryptItem(key,await encryptItem(key,old)),old);
+  assert.deepEqual(await decryptItem(key,await encryptItem(key,modern)),modern);
+  assert.equal((await decryptItem(key,await encryptItem(key,old))).url,'https://example.invalid');
+});

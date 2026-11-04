@@ -1,4 +1,22 @@
-# Drilemoz Vault — 0.5.0 (instalação em uma tela)
+# Drilemoz Vault 0.6.0 — interface compacta e importação inteligente
+
+A tela inicial agora privilegia **Meus registros**, busca e filtros. Há botões **Novo** e **Importar ENV**; a engrenagem no cabeçalho abre **Configurações**, ao lado de **Bloquear**. A frase promocional, o selo “Cofre pessoal” e o painel extenso de navegação foram removidos. Backup/restauração e informações das coleções agora estão em **Configurações**, sendo a estrutura exibida na seção Avançado.
+
+**Novo registro** mantém título/categoria, serviço e projeto opcionais, valor protegido com botões **Mostrar/Ocultar** e **Copiar** no próprio campo e observações recolhidas. A URL não aparece para novos registros, mas URLs de registros antigos são preservadas. Registros existentes continuam decifráveis sem migração do banco.
+
+**Importar ENV** (na tela principal) aceita arquivo de texto ou texto colado, com `NOME=valor`, aspas, comentários e `export`. O parser reconhece grupos conhecidos como MongoDB, GitHub, Cloudflare/R2, **Cloudinary** (separado de Cloudflare), Vercel, Gemini, OpenRouter, Render, API Ninjas e API Football. Chaves desconhecidas ficam em “Outros”, com serviço e categoria editáveis. Uma variável selecionada vira **um registro cifrado**; a prévia mostra nomes/grupos e nunca valores. Um nome repetido no mesmo projeto é ignorado, sem sobrescrever. O projeto pode ser sugerido pelo cabeçalho `# Projeto:` ou `# Nome — backup ...` e corrigido pelo usuário.
+
+O arquivo é lido **exclusivamente no navegador**, limitado a **128 KiB e 150 variáveis**; não há upload do arquivo original. Os valores selecionados são cifrados individualmente pelo código já existente, antes da API gravar no MongoDB. O limite geral continua em **500 registros por cofre**. O banco usa as coleções atuais e o backup JSON v1 permanece compatível.
+
+**Instalação inicial:** permanece uma tela com usuário/senha única, usando `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET` configuradas previamente na Vercel. Não é necessário outro token para criar a conta. O cofre não é um gerenciador de senhas auditado: valide a infraestrutura e mantenha backups independentes antes de usar credenciais reais.
+
+**Validação:** testes locais e verificações de código estão em `docs/VALIDATION.md`; o typecheck completo e `npm run build` ainda precisam passar pelo CI se dependências não estiverem disponíveis localmente.
+
+---
+
+## Histórico de versões anteriores
+
+### 0.5.0 — instalação em uma tela
 
 **Primeira instalação:** informe somente usuário e uma senha única (10 a 256 caracteres) e toque em **Instalar e criar conta**. O site usa a conexão `MONGODB_URI` / `MONGODB_DB` já disponibilizada ao servidor pela Vercel, prepara automaticamente `users`, `entries`, `vault_settings` e índices, cria a conta e **só então** mostra o código de recuperação. Não existe token Vercel nem `VAULT_SETUP_TOKEN` no cadastro; não é necessário passar por cinco etapas ou solicitar deploy durante a criação da conta. A ação **Entrar no cofre** aparece após guardar o código. Bancos com documentos preexistentes nas coleções do Vault não são substituídos. Contas existentes são preservadas; a instalação só pode ocorrer se `users/owner` não existir.
 
@@ -123,7 +141,7 @@ O projeto agora tem três áreas dentro do cofre desbloqueado: **Registros**, **
 
 ## Recursos implementados
 
-- Primeira ativação autorizada pelo token temporário da Vercel, seguida de usuário e senha única; sem token de ativação separado.
+- Instalação atual em uma tela, com usuário e senha única; versões antigas usavam token temporário da Vercel.
 - Login por nome/senha sem depender de e-mail/telefone. Senha de autenticação armazenada no servidor com `scrypt` e salt; cookies de sessão HTTP-only, SameSite Strict, assinatura HMAC e expiração de 8 horas.
 - A senha única é enviada por HTTPS para autenticação; o servidor guarda apenas hash scrypt e salt. Separadamente, o navegador deriva a chave via PBKDF2-HMAC-SHA256 (600.000 iterações e salt distinto), e cifra registros com AES-256-GCM e IV novo em cada alteração.
 - Código de recuperação de 256 bits criado no navegador, guardado fora do celular. Pode redefinir a senha **de login** e desbloquear o cofre com a chave de recuperação, sem transmitir o código em claro ao servidor (envia apenas verificador derivado).

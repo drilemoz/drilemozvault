@@ -1,3 +1,12 @@
+## 0.6.0 — importação de segredos no navegador
+
+- O importador lê arquivos/texto ENV somente na página desbloqueada, sem enviar o arquivo integral ao backend; após analisar texto colado, limpa o editor de entrada. A prévia não exibe nenhum valor secreto.
+- O usuário confirma quais chaves registrar. Apenas os registros selecionados são cifrados com a chave já desbloqueada (AES-GCM) e enviados um a um à API de entradas. O frontend mantém os valores em memória enquanto o modal está aberto; fechar/atualizar a página descarta esse estado.
+- Limites: 128 KiB por fonte, 150 variáveis por importação e 500 itens por cofre. Linhas malformadas e duplicatas são ignoradas com contagens, sem repetir valores nos avisos.
+- O parser não executa comandos, não expande variáveis e não lê URLs listadas no arquivo. Serviços desconhecidos ficam no grupo “Outros”, permitindo correção manual.
+- Importação parcial pode ocorrer se houver falha de rede. A lista é recarregada para detectar itens já gravados; nunca sobrescrever um registro por engano.
+- A área de transferência e arquivos origem continuam sob responsabilidade do dispositivo. Credenciais já expostas fora do cofre precisam ser substituídas no provedor; a importação não as revoga.
+
 ## 0.5.0 — primeira instalação simplificada
 
 O sistema não pede token na ativação. Assim que o banco estiver acessível e não existir `users/owner`, um visitante que conseguir fazer requisições de mesma origem poderá cadastrar a primeira conta. Essa escolha **não protege uma implantação pública ainda vazia contra apropriação**. Mantenha a implantação privada/restrita até o registro do administrador, não divulgue o link antes de concluir a ativação e considere uma opção de proteção externa na hospedagem. A unicidade do `_id` impede a criação de uma segunda conta, mas não autentica quem foi o primeiro usuário.

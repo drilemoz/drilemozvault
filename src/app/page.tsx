@@ -2,6 +2,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { VaultEnvelope, VaultItem, SealedRecord, OnlineSettings, SealedSettings } from '@/lib/types';
 import OnlineSettingsPanel from '@/components/OnlineSettingsPanel';
+import EnvImportDialog from '@/components/EnvImportDialog';
+import type { ParsedEnvEntry } from '@/lib/env-import';
+import { isDuplicateEnv } from '@/lib/env-import';
 import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault, decryptOnlineSettings, encryptOnlineSettings, defaultOnlineSettings, rewrapVaultWithRecovery } from '@/lib/crypto-client';
 
 type Mode = 'loading'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
@@ -43,13 +46,15 @@ export default function Page(){
   const [unlockWithRecovery,setUnlockWithRecovery]=useState(false);
   const [items,setItems]=useState<VaultItem[]>([]);
   const [filter,setFilter]=useState<'all'|Category>('all');
+  const [serviceFilter,setServiceFilter]=useState('all');
   const [search,setSearch]=useState('');
   const [editor,setEditor]=useState<VaultItem|null>(null);
   const [showSecret,setShowSecret]=useState(false);
   const [showLoginPassword,setShowLoginPassword]=useState(false);
   const [importMsg,setImportMsg]=useState('');
   const [settings,setSettings]=useState<OnlineSettings>(defaultOnlineSettings);
-  const [section,setSection]=useState<'records'|'settings'|'structure'>('records');
+  const [section,setSection]=useState<'records'|'settings'>('records');
+  const [showEnvImport,setShowEnvImport]=useState(false);
   const [settingsBusy,setSettingsBusy]=useState(false);
   // Impede sobrescrever preferências antigas quando a leitura ou a descriptografia falha.
   const [settingsReadFailed,setSettingsReadFailed]=useState(false);
@@ -84,15 +89,22 @@ export default function Page(){
     const interval = window.setInterval(()=>{
       if(Date.now()-lastActivity >= settings.autoLockMinutes*60_000){
         // Trava ao sair ou ao voltar após longo período sem atividade.
-        setKey(null);setItems([]);setEditor(null);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
+        setKey(null);setItems([]);setEditor(null);setShowEnvImport(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
       }
     },5_000);
     return ()=>{events.forEach(ev=>window.removeEventListener(ev,touch));window.clearInterval(interval);};
   },[mode,settings.autoLockMinutes]);
 
+  const services=useMemo(()=>[...new Set(items.map(it=>it.service?.trim()||'Sem serviço'))].sort((a,b)=>a.localeCompare(b,'pt-BR')),[items]);
   const filtered=useMemo(()=>items.filter(it=>(filter==='all'||it.category===filter)&&
-    [it.title,it.category,it.account,it.url,it.notes].join(' ').toLowerCase().includes(search.toLowerCase()))
-    .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),[items,filter,search]);
+    (serviceFilter==='all'||(it.service?.trim()||'Sem serviço')===serviceFilter)&&
+    [it.title,it.category,it.account,it.service||'',it.project||'',it.url,it.notes].join(' ').toLowerCase().includes(search.toLowerCase()))
+    .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),[items,filter,serviceFilter,search]);
+  const groupedFiltered=useMemo(()=>{
+    const groups=new Map<string,VaultItem[]>();
+    for(const item of filtered){const group=item.service?.trim()||'Sem serviço';groups.set(group,[...(groups.get(group)||[]),item]);}
+    return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b,'pt-BR'));
+  },[filtered]);
 
   async function perform(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Operação não concluída.');}finally{setBusy(false);}}
   // Primeira instalação em uma tela: o banco já está configurado no ambiente do servidor.
@@ -180,15 +192,15 @@ export default function Page(){
   async function openWithKey(vaultKey:CryptoKey){
     await loadItems(vaultKey);
     try {await loadSettings(vaultKey);} catch {setSettingsReadFailed(true);setError('Configurações online indisponíveis ou inválidas; registros preservados. O salvamento de preferências ficará bloqueado até um novo desbloqueio.');}
-    setKey(vaultKey);setVaultPassword('');setRecoveryCode('');setSection('records');setMode('open');
+    setKey(vaultKey);setVaultPassword('');setRecoveryCode('');setSection('records');setShowEnvImport(false);setMode('open');
   }
   async function unlock(){await perform(async()=>{
     if(!envelope) throw new Error('Não há informações de criptografia.');
     const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
     await openWithKey(vaultKey);
   });}
-  function lock(){setKey(null);setItems([]);setEditor(null);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
-  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
+  function lock(){setKey(null);setItems([]);setEditor(null);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
+  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
     if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
@@ -239,11 +251,41 @@ export default function Page(){
     setImportMsg(`${count} registros restaurados. Os itens já existentes foram preservados.`);
   });}
 
+  async function importEnvEntries(entries:ParsedEnvEntry[],project:string) {
+    if(!key)throw new Error('Desbloqueie o cofre para importar.');
+    if(items.length+entries.length>500)throw new Error('Limite de 500 registros. Selecione menos itens.');
+    const seen=new Set<string>();
+    const unique=entries.filter(entry=>{
+      const signature=`${entry.name.trim().toLowerCase()}|${project.toLowerCase()}`;
+      if(seen.has(signature) || isDuplicateEnv(entry.name,project,items))return false;
+      seen.add(signature);return true;
+    });
+    let imported=0;
+    try {
+      for(const entry of unique) {
+        const record:VaultItem={
+          ...blank,id:crypto.randomUUID(),title:entry.name,category:entry.category,
+          service:entry.service,project,account:project,secret:entry.value,
+          updatedAt:new Date().toISOString(),
+        };
+        await call('/api/items','POST',await encryptItem(key,record));
+        imported++;
+      }
+    } catch(e) {
+      // Atualiza a lista mesmo quando somente parte dos registros foi gravada.
+      await loadItems(key);
+      throw new Error(`${imported} registro(s) importado(s) antes da interrupção. Revise a lista antes de tentar novamente. ${e instanceof Error?e.message:''}`);
+    }
+    await loadItems(key);
+    setImportMsg(`${imported} registro(s) importado(s) e criptografado(s). ${entries.length-imported} duplicado(s) ignorado(s).`);
+  }
+
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.5.0</small></span></div>
-      <div className="headerRight"><span className="statusPill"><span className="statusDot"/> COFRE PESSOAL</span>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ VAULT</b><small>v0.6.0</small></span></div>
+      <div className="headerRight">
+        {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
     </header>
     {mode==='loading'&&<main className="authwrap"><div className="panel"><h1>Carregando o cofre…</h1><p className="muted">Verificando a configuração do servidor.</p></div></main>}
@@ -297,41 +339,43 @@ export default function Page(){
         <button className="primary" disabled={busy}>{busy?'Descriptografando…':'Desbloquear cofre'}</button>
       </form><button className="linkButton" onClick={()=>void logout()}>Sair da conta</button></div></main>}
     {mode==='open'&&<main className="dashboard">
-      <section className="hero"><div><span className="eyebrow">ESPAÇO PRIVADO / {username}</span><h1>Seus segredos, <em>sob seu controle.</em></h1><p>Chaves de API, senhas e notas criptografadas no navegador antes de chegar ao MongoDB.</p>
-        <div className="heroActions"><button className="primary" onClick={()=>openEditor()}>＋ Novo registro</button><button className="secondary" onClick={()=>void exportBackup()} disabled={busy}>⇩ Exportar backup</button></div></div><div className="shieldArt" aria-hidden="true">⬡<span>✦</span></div></section>
-      <nav className="vaultNav" aria-label="Navegação do cofre">
-        <button className={section==='records'?'active':''} type="button" onClick={()=>setSection('records')}>▤ Registros</button>
-        <button className={section==='settings'?'active':''} type="button" onClick={()=>setSection('settings')}>⚙ Configurações</button>
-        <button className={section==='structure'?'active':''} type="button" onClick={()=>setSection('structure')}>▦ Estrutura dos dados</button>
-      </nav>
-      {section==='records'&&<>
-      <section className="stats"><div className="stat"><small>REGISTROS</small><strong>{items.length}</strong><span>Armazenados cifrados</span></div><div className="stat"><small>CHAVES DE API</small><strong>{items.filter(x=>x.category==='api').length}</strong><span>Organizadas por projeto</span></div><div className="stat"><small>SESSÃO</small><strong className="statSafe">● Ativa</strong><span>Somente neste navegador</span></div></section>
-      <section className="vaultList"><div className="sectionHeading"><div><span className="eyebrow">SEUS DADOS</span><h2>Itens protegidos</h2></div><button className="ghost" onClick={lock}>↳ Bloquear agora</button></div>
-        <input className="search" placeholder="Pesquisar por nome, categoria ou projeto" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar registros"/>
-        <div className="filters">{([['all','Todos'],['api','APIs'],['login','Logins'],['token','Tokens'],['note','Notas']] as const).map(([v,label])=><button className={filter===v?'active':''} onClick={()=>setFilter(v)} key={v}>{label}</button>)}</div>
-        {filtered.length? settings.view==='cards' ? <div className="itemGrid">{filtered.map(item=><button className="itemCard" key={item.id} onClick={()=>openEditor(item)}><span className="itemIcon">{catIcon[item.category]}</span><span className="itemText"><b>{item.title}</b><small>{catLabel[item.category]} {item.account?`· ${item.account}`:''}</small></span><span className="itemArrow">›</span></button>)}</div>
-          :<div className="tableScroll"><table className="recordsTable"><thead><tr><th>Registro</th><th>Tipo</th><th>Projeto</th><th>Atualizado</th><th>Ação</th></tr></thead><tbody>
-            {filtered.map(item=><tr key={item.id}><td>{item.title}</td><td>{catLabel[item.category]}</td><td>{item.account||'—'}</td><td>{item.updatedAt.slice(0,10)}</td><td><button type="button" className="secondary tiny" onClick={()=>openEditor(item)}>Abrir</button></td></tr>)}
-          </tbody></table></div>
-          :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Adicione registros fictícios para testar o sistema.'}</p><button className="secondary" onClick={()=>openEditor()}>Criar registro</button></div>}
-      </section>
-      <section className="backupBar"><div><h3>💾 Backup independente</h3><p>Exporte registros cifrados. Guarde o arquivo e o recuperador offline separadamente do celular.</p></div><div className="backupActions"><input type="file" hidden ref={fileRef} accept="application/json,.json" onChange={async e=>{const file=e.target.files?.[0];if(file)await importBackup(file);e.target.value='';}}/><button className="secondary" onClick={()=>fileRef.current?.click()} disabled={busy}>Importar</button><button className="secondary" onClick={()=>void exportBackup()} disabled={busy}>Exportar</button></div></section>
-      </>}
-      {section==='settings'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">ADMINISTRAÇÃO</span><h2>Configurações na nuvem</h2></div><button className="ghost" type="button" onClick={lock}>↳ Bloquear</button></div>
-        {settingsReadFailed&&<p className="settingsError" role="alert">Preferências não carregadas. Para proteger os dados existentes, bloqueie e desbloqueie novamente o cofre antes de salvar.</p>}
-        <OnlineSettingsPanel current={settings} onSave={saveSettings} saving={settingsBusy||settingsReadFailed}/>
-      </section>}
-      {section==='structure'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">BANCO DE DADOS</span><h2>Estrutura no MongoDB</h2></div></div>
-        <p className="muted">O MongoDB trabalha com coleções, equivalentes às tabelas de outros bancos. O painel não permite executar consultas arbitrárias nem ler segredos criptografados no servidor.</p>
-        <div className="schemaGrid">
-          <div className="settingsCard"><h3>users</h3><p>Identificação, hash da senha de acesso, dados de recuperação e sessões.</p><span className="schemaPill">Privado · servidor</span></div>
-          <div className="settingsCard"><h3>entries</h3><p>{items.length} registro(s) abertos neste aparelho. Valores e nomes ficam cifrados antes de serem enviados.</p><span className="schemaPill">AES-GCM · navegador</span></div>
-          <div className="settingsCard"><h3>vault_settings</h3><p>Preferências de aparência, tabela/cartões, bloqueio e projetos. Conteúdo cifrado no navegador.</p><span className="schemaPill">AES-GCM · navegador</span></div>
+      {section==='records'&&<section className="compactIntro">
+        <div><span className="eyebrow">COFRE / {username}</span><h1>Meus registros</h1><p className="muted">{items.length} {items.length===1?'registro protegido':'registros protegidos'} no seu cofre</p></div>
+        <div className="compactActions">
+          <button className="primary" type="button" onClick={()=>openEditor()}>＋ Novo</button>
+          <button className="secondary" type="button" onClick={()=>setShowEnvImport(true)}>↥ Importar ENV</button>
         </div>
-        <div className="info" style={{marginTop:18}}>A conexão com o Atlas e a chave de sessão permanecem nas variáveis protegidas da Vercel, pois precisam existir antes do acesso a essas coleções. Essa tela mostra o modelo usado pelo sistema, não faz administração irrestrita do banco.</div>
+      </section>}
+      {section==='records'&&<>
+      <section className="vaultList"><div className="compactSectionLabel"><span>Pesquisar credenciais</span></div>
+        <div className="searchControls"><input className="search" placeholder="Buscar serviço, chave ou projeto" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar registros"/>
+          <select aria-label="Filtrar por serviço" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}><option value="all">Todos os serviços</option>{services.map(name=><option key={name} value={name}>{name}</option>)}</select>
+        </div>
+        <div className="filters">{([['all','Todos'],['api','APIs'],['login','Logins'],['token','Tokens'],['note','Notas']] as const).map(([v,label])=><button className={filter===v?'active':''} onClick={()=>setFilter(v)} key={v}>{label}</button>)}</div>
+        {filtered.length? settings.view==='cards' ? <div className="serviceGroups">{groupedFiltered.map(([service,records])=><section className="serviceGroup" key={service}><h3>{service} <span>{records.length}</span></h3>
+            <div className="itemGrid">{records.map(item=><button className="itemCard" key={item.id} onClick={()=>openEditor(item)}><span className="itemIcon">{catIcon[item.category]}</span><span className="itemText"><b>{item.title}</b><small>{catLabel[item.category]} {(item.project||item.account)?`· ${item.project||item.account}`:''}</small></span><span className="itemArrow">›</span></button>)}</div>
+          </section>)}</div>
+          :<div className="tableScroll"><table className="recordsTable"><thead><tr><th>Registro</th><th>Tipo</th><th>Serviço</th><th>Projeto</th><th>Atualizado</th><th>Ação</th></tr></thead><tbody>
+            {filtered.map(item=><tr key={item.id}><td>{item.title}</td><td>{catLabel[item.category]}</td><td>{item.service||'—'}</td><td>{item.project||item.account||'—'}</td><td>{item.updatedAt.slice(0,10)}</td><td><button type="button" className="secondary tiny" onClick={()=>openEditor(item)}>Abrir</button></td></tr>)}
+          </tbody></table></div>
+          :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Adicione uma chave ou importe um arquivo ENV.'}</p><button className="secondary" onClick={()=>openEditor()}>Criar registro</button></div>}
+      </section>
+      </>}
+      {section==='settings'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">PREFERÊNCIAS</span><h2>Configurações</h2></div><button className="secondary tiny" type="button" onClick={()=>setSection('records')}>← Registros</button></div>
+        {settingsReadFailed&&<p className="settingsError" role="alert">Preferências não carregadas. Bloqueie e desbloqueie o cofre antes de salvar.</p>}
+        <OnlineSettingsPanel current={settings} onSave={saveSettings} saving={settingsBusy||settingsReadFailed}/>
+        <section className="backupBar"><div><h3>Backup criptografado</h3><p>Exportar ou restaurar um backup. Esta opção é diferente de importar variáveis ENV.</p></div><div className="backupActions"><input type="file" hidden ref={fileRef} accept="application/json,.json" onChange={async e=>{const file=e.target.files?.[0];if(file)await importBackup(file);e.target.value='';}}/><button className="secondary" type="button" onClick={()=>fileRef.current?.click()} disabled={busy}>Restaurar</button><button className="secondary" type="button" onClick={()=>void exportBackup()} disabled={busy}>Exportar</button></div></section>
+        <details className="advancedDetails"><summary>Estrutura dos dados · Avançado</summary>
+          <p className="muted">O MongoDB guarda documentos cifrados; esta seção não executa consultas diretas.</p>
+          <div className="schemaGrid">
+            <div className="settingsCard"><h3>users</h3><p>Conta, hash e dados de recuperação.</p></div>
+            <div className="settingsCard"><h3>entries</h3><p>Registros criptografados e datas.</p></div>
+            <div className="settingsCard"><h3>vault_settings</h3><p>Preferências criptografadas.</p></div>
+          </div>
+        </details>
       </section>}
       {importMsg&&<div className="notice" role="status">{importMsg}<button className="textOnly" onClick={()=>setImportMsg('')}>✕</button></div>}
-      <p className="footnote">DRILEMOZ VAULT · Em desenvolvimento. Antes de confiar segredos reais: audite a implantação, teste a recuperação e mantenha backups independentes. Sem dependência de e-mail ou celular para desbloquear; as contas Vercel/Atlas continuam externas.</p>
+      <p className="footnote">Drilemoz Vault · Dados criptografados no navegador.</p>
     </main>}
     {error&&mode!=='error'&&<div className="errorToast" role="alert">{error}<button onClick={()=>setError('')} aria-label="Fechar aviso">×</button></div>}
     {editor&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setEditor(null);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Editar registro">
@@ -339,14 +383,18 @@ export default function Page(){
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void save(editor);}}>
         <Field label="Título" value={editor.title} onChange={v=>setEditor({...editor,title:v})} placeholder="Ex.: API de mapas"/>
         <label className="field"><span>Categoria</span><select value={editor.category} onChange={e=>setEditor({...editor,category:e.target.value as Category})}>{Object.entries(catLabel).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
-        <label className="field"><span>Conta ou projeto (opcional)</span><input list="online-project-list" value={editor.account} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,account:e.target.value})} placeholder="Ex.: Vigia IA"/><datalist id="online-project-list">{settings.projects.map(name=><option value={name} key={name}/>)}</datalist></label>
-        <Field label="Valor protegido" value={editor.secret} onChange={v=>setEditor({...editor,secret:v})} type={showSecret?'text':'password'} autoComplete="off"/>
-        <div className="inlineActions"><label className="inlineCheck"><input type="checkbox" checked={showSecret} onChange={e=>setShowSecret(e.target.checked)}/>Mostrar valor</label><button type="button" className="linkButton" onClick={()=>void copySecret(editor.secret)}>Copiar</button></div>
-        <Field label="URL (opcional)" value={editor.url} onChange={v=>setEditor({...editor,url:v})} placeholder="https://..."/>
-        <label className="field"><span>Observações (opcional)</span><textarea rows={3} value={editor.notes} onChange={e=>setEditor({...editor,notes:e.target.value})} maxLength={5000}/></label>
+        <div className="editorColumns"><label className="field"><span>Serviço (opcional)</span><input list="service-list" value={editor.service||''} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,service:e.target.value})} placeholder="Ex.: GitHub"/><datalist id="service-list">{[...new Set(['GitHub','Cloudflare / R2','MongoDB','Cloudinary','Vercel','OpenRouter',...items.map(it=>it.service).filter((it):it is string=>Boolean(it))])].map(name=><option value={name} key={name}/>)}</datalist></label>
+        <label className="field"><span>Projeto (opcional)</span><input list="online-project-list" value={editor.project??editor.account} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,project:e.target.value,account:e.target.value})} placeholder="Ex.: Vigia IA"/><datalist id="online-project-list">{[...new Set([...settings.projects,...items.map(it=>it.project||it.account).filter(Boolean)])].map(name=><option value={name} key={name}/>)}</datalist></label></div>
+        <div className="field"><label htmlFor="record-secret">Valor protegido</label><div className="recordSecretInput">
+          <input id="record-secret" type={showSecret?'text':'password'} value={editor.secret} onChange={e=>setEditor({...editor,secret:e.target.value})} autoComplete="off" spellCheck={false} maxLength={8000}/>
+          <button type="button" className="secondary tiny" onClick={()=>setShowSecret(v=>!v)} aria-label={showSecret?'Ocultar valor':'Mostrar valor'}>{showSecret?'Ocultar':'Mostrar'}</button>
+          <button type="button" className="secondary tiny" disabled={!editor.secret} onClick={()=>void copySecret(editor.secret)}>Copiar</button>
+        </div></div>
+        <details className="optionalNotes"><summary>Observações (opcional)</summary><label className="field"><span>Observações</span><textarea rows={3} value={editor.notes} onChange={e=>setEditor({...editor,notes:e.target.value})} maxLength={5000}/></label></details>
         <div className="modalActions"><button className="primary" disabled={busy}>{busy?'Salvando…':'Salvar criptografado'}</button>{items.some(it=>it.id===editor.id)&&<button type="button" className="danger" disabled={busy} onClick={()=>void remove(editor)}>Excluir</button>}</div>
       </form>
     </div></div>}
+    {showEnvImport&&mode==='open'&&<EnvImportDialog existing={items} onClose={()=>setShowEnvImport(false)} onImport={importEnvEntries}/>}
   </div>;
 }
 function Field({label,value,onChange,type='text',placeholder,autoComplete}:{label:string;value:string;onChange:(s:string)=>void;type?:string;placeholder?:string;autoComplete?:string}){

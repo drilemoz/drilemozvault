@@ -1,4 +1,13 @@
-# Regras atuais 0.5.0
+# Regras 0.6.0 — interface compacta e importador de credenciais
+
+- O arquivo ENV e os valores importados só são analisados no navegador desbloqueado. O servidor recebe apenas itens cifrados individualmente com AES-GCM; não salvar conteúdo bruto em logs, analytics, cookies, localStorage ou exportações de código.
+- Prévia por serviço mostra SOMENTE nomes de variáveis e tipo, nunca seus valores. Confirmar antes da gravação e preservar variáveis do mesmo projeto já existentes.
+- Importar ENV não é o mesmo que restaurar backup criptografado. O backup v1 e os registros antigos, incluindo URLs opcionais legadas, precisam continuar legíveis.
+- Serviço e projeto são opcionais no registro cifrado; `account` fica compatível com registros v1. Não exigir migração da coleção `entries`.
+- Respeitar limites: ENV até 128 KiB, máximo de 150 variáveis por importação, 500 registros por conta e 12 KiB por texto plano cifrado.
+- Atualizar testes, documentação e versão sequencial a cada alteração. Não inserir credenciais do arquivo de exemplo real em qualquer artefato.
+
+# Regras atuais 0.6.0
 
 - O cadastro inicial é uma tela: usuário + senha única, banco já configurado em ENV. Nenhum token Vercel/VAULT_SETUP_TOKEN no fluxo.
 - Rejeitar um segundo administrador e qualquer banco com documentos preexistentes em coleções do Vault; preparar coleções/índices antes de inserir o usuário.
@@ -10,7 +19,7 @@
 
 # Regras de evolução do Drilemoz Vault
 
-- Versão atual: 0.5.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
+- Versão atual: 0.6.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
 - Nunca introduzir credenciais reais em código, fixtures, documentação, logs ou ZIP; usar somente placeholders.
 - Proteger as ENV Vercel e dados no MongoDB; senha única é enviada por HTTPS para autenticação com hash no servidor e usada localmente para derivar a chave; o código de recuperação permanece apenas com o usuário (servidor recebe verificador).
 - Preservar login sem e-mail/SMS e recuperação offline como requisitos de arquitetura.

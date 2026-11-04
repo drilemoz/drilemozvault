@@ -1,3 +1,9 @@
+## 0.6.0 — campos opcionais de serviço e projeto, compatíveis com v1
+
+Cada documento `entries` continua guardando apenas `id`, IV, bytes cifrados e timestamps. Após decifrar no navegador, um registro pode ter os campos opcionais `service` (fornecedor) e `project` (projeto de uso), ambos de até 60 caracteres no formulário. O campo antigo `account` continua existindo e é usado como fallback de projeto; não há migração destrutiva. Campos `url` anteriores são preservados, mas não aparecem no novo formulário.
+
+Uma importação ENV cria **um registro por variável selecionada**, com `title` igual ao nome da variável, `secret` igual ao valor, categoria e serviço reconhecidos (editáveis) e projeto opcional. Não grava arquivos brutos, não usa novas coleções e não altera a versão do backup v1. Duplicata por mesmo `title`+`project` (comparação sem diferenciar maiúsculas), sem substituir entradas existentes.
+
 ## 0.5.0 — preparação automática na criação da primeira conta
 
 A API `POST /api/auth/setup` prepara `users`, `entries` e `vault_settings`, com índices, imediatamente antes de inserir o único administrador (`_id: "owner"`). Não oferece opção de apagar dados nem de alterar bancos pelo navegador. A configuração de conexão é recuperada exclusivamente das variáveis da hospedagem. A estrutura anterior e os backups existentes permanecem compatíveis.

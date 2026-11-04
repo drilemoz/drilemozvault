@@ -1,3 +1,11 @@
+## 0.6.0 — verificações desta entrega (04/11/2026)
+
+- `node --experimental-strip-types --test tests/*.test.mjs`: **30/30 testes aprovados**, incluindo 7 testes específicos do parser/importação e um teste de compatibilidade de registros antigos.
+- Arquivo ENV real usado apenas em leitura local para contar 21 nomes e conferir agrupamentos, sem publicar valores, salvar fixtures ou incluir no ZIP.
+- `python3 tools/verify_project.py`: consistência estrutural e versão.
+- TypeScript/TSX: **23 fontes analisadas sem erros sintáticos** por `transpileModule`; módulo `env-import.ts` aprovado isoladamente por `tsc --strict` (não equivale ao typecheck do Next.js).
+- `npm install --offline`: bloqueado por falta de pacotes no cache (`ENOTCACHED`). Tentativa normal: falhou por DNS (`EAI_AGAIN` no registry.npmjs.org). Assim, **não executados** `npm run typecheck` completo, `npm audit` e `npm run build`. Devem passar no GitHub Actions antes de publicar.
+
 ## 0.5.0 — instalação em uma tela (04/11/2026)
 
 - Instalação usa exclusivamente os dados `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET` já disponíveis no backend.

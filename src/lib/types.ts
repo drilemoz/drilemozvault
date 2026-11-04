@@ -8,7 +8,9 @@ export type VaultItem = {
   id: string;
   title: string;
   category: 'api' | 'login' | 'token' | 'note';
-  account: string;
+  account: string; // legado: conta/projeto dos registros v1
+  service?: string; // fornecedor, opcional para preservar backups v1
+  project?: string; // nome do projeto, diferente do serviço
   secret: string;
   url: string;
   notes: string;

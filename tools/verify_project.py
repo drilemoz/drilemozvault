@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.5.0'
+assert p['name']=='drilemoz-vault' and p['version']=='0.6.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -69,4 +69,15 @@ assert 'rewrapVaultWithRecovery' in page
 assert 'MONGODB_URI' in (ROOT/'.env.example').read_text()
 assert 'SESSION_SECRET' in (ROOT/'.env.example').read_text()
 assert (ROOT/'tests/installation.test.mjs').exists()
-print('Instalação direta 0.5.0: contrato textual aprovado (não substitui integração).')
+print('Instalação direta preservada: contrato textual aprovado (não substitui integração).')
+# Contrato de importação inteligente e compatibilidade v1.
+assert (ROOT/'src/lib/env-import.ts').is_file()
+assert (ROOT/'src/components/EnvImportDialog.tsx').is_file()
+assert (ROOT/'tests/env-import.test.mjs').is_file()
+new_page=(ROOT/'src/app/page.tsx').read_text()
+assert 'Importar ENV' in new_page and 'importEnvEntries' in new_page
+assert 'Abrir configurações' in new_page and 'COFRE PESSOAL' not in new_page
+assert 'service?: string' in (ROOT/'src/lib/types.ts').read_text()
+assert 'project?: string' in (ROOT/'src/lib/types.ts').read_text()
+assert 'decryptItem' in (ROOT/'src/lib/crypto-client.ts').read_text()
+print('Interface compacta e parser ENV 0.6.0: estrutura presente.')

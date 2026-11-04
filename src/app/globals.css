@@ -90,3 +90,88 @@ html[data-theme='light'] .statusPill{background:#d9f3e9;color:#11604d;border-col
 .accountSecretReveal{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--ink);font-size:12px;font-weight:700}
 .accountSecretReveal:hover{border-color:var(--teal)}
 @media(max-width:380px){.accountSecretHeading{align-items:flex-start}.accountSecretCount{white-space:normal}}
+
+/* 0.6.0 — tela inicial compacta e importação de ENV por serviço */
+.topbar{height:72px;padding:0 26px}
+.brand{letter-spacing:1px}
+.brand b{font-size:16px}
+.brand small{font-size:11px;letter-spacing:1px;margin-top:3px}
+.brandLogo{width:40px;height:40px;font-size:29px}
+.headerRight{gap:7px}
+.headerIconButton{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);width:42px;height:42px;display:grid;place-items:center;border-radius:12px;font-size:23px}
+.headerIconButton:hover{border-color:var(--teal)}
+.dashboard{padding-top:24px;max-width:1100px}
+.compactIntro{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+.compactIntro h1{font-size:clamp(24px,3vw,33px);letter-spacing:-1px;line-height:1.15;margin:8px 0 6px}
+.compactIntro p{font-size:13px;margin:0}
+.compactActions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.compactActions button{white-space:nowrap;min-height:44px}
+.compactSectionLabel{color:var(--muted);font-size:13px;font-weight:700;margin-bottom:12px}
+.vaultList{margin:0}
+.vaultList .search{padding:14px 17px}
+.filters{margin:12px 0 17px}
+.filters button{padding:9px 15px}
+.itemGrid{gap:10px}
+.itemCard{padding:15px 16px}
+.itemIcon{width:40px;height:40px;font-size:22px}
+.editorColumns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.recordSecretInput{display:flex;align-items:center;gap:7px;min-width:0}
+.recordSecretInput input{flex:1;min-width:0;width:0;border:1px solid #3b5366;background:#0d1826;color:var(--ink);border-radius:11px;min-height:46px;padding:10px 12px}
+.recordSecretInput button{flex:none;min-height:42px;padding:8px 9px;font-size:12px}
+.optionalNotes{border:1px solid var(--line);border-radius:12px;padding:12px}
+.optionalNotes summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted)}
+.optionalNotes .field{margin-top:12px}
+.advancedDetails{margin-top:25px;border:1px solid var(--line);border-radius:15px;background:var(--surface);padding:16px 18px}
+.advancedDetails summary{cursor:pointer;font-weight:700}
+.advancedDetails p{font-size:13px;margin:15px 0}
+.advancedDetails .settingsCard{padding:15px}
+.backupBar{margin-top:22px}
+.envImportModal{max-width:720px;max-height:calc(100dvh - 30px);overflow-y:auto;overscroll-behavior:contain}
+.envImportModal .muted{font-size:13px}
+.envImportModal .field{margin:12px 0}
+.importSourceActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:17px 0}
+.smallText{font-size:12px!important;line-height:1.5}
+.importSummary{border:1px solid var(--line);background:var(--surface-2);padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:5px;margin:15px 0}
+.importSelectionActions{display:flex;gap:5px;margin:14px 0}
+.importGroups{display:grid;gap:9px;max-height:45vh;overflow-y:auto;padding:2px;overscroll-behavior:contain}
+.importGroup{background:var(--surface-2);border:1px solid var(--line);border-radius:12px}
+.importGroup summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;cursor:pointer;font-weight:750}
+.importGroup summary:before{content:'▸';color:var(--teal)}
+.importGroup[open] summary:before{content:'▾'}
+.importGroup summary span:first-of-type{margin-right:auto}
+.importEntry{border-top:1px solid var(--line);padding:12px 13px;display:grid;gap:10px}
+.importEntryTitle{display:flex;gap:9px;align-items:center;min-width:0}
+.importEntryTitle input{accent-color:var(--teal);width:18px;height:18px;flex:none}
+.importEntryTitle code{font-size:12px;overflow-wrap:anywhere;color:var(--ink)}
+.importEntryFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.importEntryFields label{display:grid;gap:6px;font-size:12px;color:var(--muted)}
+.importEntryFields input,.importEntryFields select{min-width:0;width:100%;padding:10px 9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;font-size:12px}
+.importDuplicate{opacity:.68}
+.importFooter{justify-content:space-between;margin-top:17px}
+html[data-theme='light'] .recordSecretInput input{background:#fff;color:#1c3040;border-color:#b7c9d4}
+@media(prefers-color-scheme:light){html[data-theme='system'] .recordSecretInput input{background:#fff;color:#1c3040;border-color:#b7c9d4}}
+@media(max-width:640px){
+  .topbar{padding:0 15px;height:68px}
+  .brand{gap:8px}.brand b{font-size:13px}.brand small{font-size:10px}
+  .dashboard{padding:17px 14px 65px}
+  .compactIntro{align-items:stretch;flex-direction:column;gap:15px;margin-bottom:18px}
+  .compactIntro h1{font-size:27px}
+  .compactActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:initial}
+  .compactActions button{min-width:0;padding:12px 8px}
+  .itemCard{padding:13px}
+  .editorColumns{grid-template-columns:1fr;gap:12px}
+  .recordSecretInput{flex-wrap:wrap}
+  .recordSecretInput input{flex:1 0 100%;width:100%}
+  .recordSecretInput button{flex:1}
+  .modalBackdrop{padding:9px}
+  .envImportModal{padding:16px;max-height:calc(100dvh - 18px)}
+  .importEntryFields{grid-template-columns:1fr}
+  .importFooter{flex-direction:column-reverse;align-items:stretch}
+  .importFooter button{width:100%}
+}
+.searchControls{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:10px}
+.searchControls select{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);padding:10px}
+.serviceGroups{display:grid;gap:23px}
+.serviceGroup h3{display:flex;align-items:center;gap:9px;font-size:15px;letter-spacing:.1px;margin:0 0 11px}
+.serviceGroup h3 span{font-size:11px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);padding:3px 9px;border-radius:50px}
+@media(max-width:640px){.searchControls{grid-template-columns:1fr}.searchControls select{min-height:44px}}
