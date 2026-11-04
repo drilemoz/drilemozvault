@@ -5,22 +5,27 @@ import { MAX_ENV_SIZE, parseEnvText } from '@/lib/env-import';
 import { findEnvDuplicate } from '@/lib/env-bundles';
 import type { ImportMode } from '@/lib/env-bundles';
 import type { EnvCategory, ParsedEnvEntry, ParsedEnv } from '@/lib/env-import';
+import {isValidEmail,normalizeEmail} from '@/lib/email-catalog';
+import EmailField from './EmailField';
 
 type Row = ParsedEnvEntry & { group: string; selected: boolean };
 type Props = {
   existing: VaultItem[];
+  emailOptions: readonly string[];
+  onRegisterEmail: (email:string)=>Promise<void>;
   onClose: () => void;
   onImport: (entries: ParsedEnvEntry[], project: string, mode: ImportMode, replace: boolean) => Promise<void>;
 };
 const labels: Record<EnvCategory,string> = {
   api:'Chave de API', login:'Login/Conexão', token:'Token/Secret', note:'Nota segura', config:'Configuração',
 };
-export default function EnvImportDialog({existing,onClose,onImport}:Props) {
+export default function EnvImportDialog({existing,emailOptions,onRegisterEmail,onClose,onImport}:Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [input,setInput] = useState('');
   const [rows,setRows] = useState<Row[]>([]);
   const [meta,setMeta] = useState<Omit<ParsedEnv,'entries'>|null>(null);
   const [project,setProject] = useState('');
+  const [commonEmail,setCommonEmail] = useState('');
   const [error,setError] = useState('');
   const [saving,setSaving] = useState(false);
   const [mode,setMode] = useState<ImportMode>('individual');
@@ -61,6 +66,7 @@ export default function EnvImportDialog({existing,onClose,onImport}:Props) {
     if (!selected.length || saving) return;
     if (project.trim().length>60) {setError('Nome do projeto: máximo de 60 caracteres.');return;}
     if (mode==='individual' && selected.length-replacing.length>remaining) {setError(`Espaço disponível: ${remaining} registros. Selecione menos variáveis.`);return;}
+    if (selected.some(row=>row.email&&!isValidEmail(row.email))) {setError('Revise os e-mails associados inválidos.');return;}
     if (selected.some(row=>!row.service.trim()||row.service.trim().length>60)) {
       setError('Informe um serviço com 1 a 60 caracteres para cada variável selecionada.');return;
     }
@@ -68,7 +74,7 @@ export default function EnvImportDialog({existing,onClose,onImport}:Props) {
     setSaving(true);setError('');
     try {
       // Dados brutos só deixam este componente para serem cifrados pelo navegador.
-      await onImport(selected.map(({name,value,service,category})=>({name,value,service:service.trim(),category})),project.trim(),mode,allowReplace);
+      await onImport(selected.map(({name,value,service,category,email})=>({name,value,service:service.trim(),category,...(email?{email:normalizeEmail(email)}:{})})),project.trim(),mode,allowReplace);
       setRows([]);setInput('');onClose();
     } catch(e) {
       setError(e instanceof Error?e.message:'Falha ao importar. Confira os registros carregados antes de tentar novamente.');
@@ -98,6 +104,8 @@ export default function EnvImportDialog({existing,onClose,onImport}:Props) {
         <label className="field"><span>Projeto para esses registros (opcional)</span>
           <input maxLength={60} value={project} onChange={e=>setProject(e.target.value)} autoComplete="off" placeholder="Ex.: AL Sistemas"/>
         </label>
+        <div className="browserBulkEmail"><EmailField label="E-mail comum (opcional)" hint="Pode associar o mesmo e-mail a todas as variáveis selecionadas. E-mails individuais podem ser ajustados abaixo." value={commonEmail} onChange={setCommonEmail} options={emailOptions} onRegister={onRegisterEmail} disabled={saving}/>
+          <button type="button" className="secondary tiny" disabled={!isValidEmail(commonEmail)||saving} onClick={()=>setRows(rows=>rows.map(row=>row.selected?{...row,email:normalizeEmail(commonEmail)}:row))}>Aplicar aos selecionados</button></div>
         <fieldset className="envImportModes"><legend>Como salvar</legend>
           <label><input type="radio" name="env-import-mode" checked={mode==='individual'} onChange={()=>setMode('individual')}/> Um registro por variável</label>
           <label><input type="radio" name="env-import-mode" checked={mode==='grouped'} onChange={()=>setMode('grouped')}/> Um registro por serviço (grupo ENV)</label>
@@ -127,6 +135,7 @@ export default function EnvImportDialog({existing,onClose,onImport}:Props) {
                       {Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
                     </select></label>
                   </div>
+                  <EmailField label={`E-mail de ${row.name} (opcional)`} value={row.email||''} options={emailOptions} onRegister={onRegisterEmail} onChange={value=>updateRow(row.name,{email:value})} disabled={saving}/>
               </div>;
             })}
           </details>)}
@@ -134,7 +143,7 @@ export default function EnvImportDialog({existing,onClose,onImport}:Props) {
         <p className="muted smallText">Prévia sem valores. {mode==='grouped'?'Será criado ou atualizado um grupo por serviço.':'Um registro por variável.'} Duplicatas são preservadas por padrão; revise o tipo e serviço antes de salvar.</p>
         <div className="modalActions importFooter">
           <button type="button" className="secondary" disabled={saving} onClick={()=>{setRows([]);setMeta(null);setError('');}}>Voltar</button>
-          <button type="button" className="primary" disabled={saving||selected.length===0||(mode==='individual'&&selected.length-replacing.length>remaining)} onClick={()=>void confirm()}>
+          <button type="button" className="primary" disabled={saving||selected.length===0||(mode==='individual'&&selected.length-replacing.length>remaining)||selected.some(row=>row.email&&!isValidEmail(row.email))} onClick={()=>void confirm()}>
             {saving?'Criptografando e salvando…':`Importar ${selected.length} ${selected.length===1?'variável':'variáveis'}`}
           </button>
         </div>

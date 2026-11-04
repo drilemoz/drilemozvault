@@ -384,3 +384,38 @@ html[data-theme='light'] .recordSelectCheck{accent-color:var(--brand-accent)}
 .apiVerifyHistory{font-size:12px;color:var(--muted);margin:8px 0;padding-inline-start:20px;max-height:160px;overflow-y:auto}
 .apiWizardWarning ul{max-height:150px;overflow-y:auto;padding-inline-start:20px}
 @media(max-width:460px){.apiVerifyPanel .secondary{width:100%}}
+
+/* 0.16.0 — catálogo cifrado, importação CSV e campos de e-mail associados. */
+.emailSelectField{min-width:0;display:grid;gap:7px}
+.emailSelectField>label{font-weight:600;font-size:13px}
+.emailSelectRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.emailSelectRow>input{flex:1 1 170px;min-width:0}
+.emailSelectRow>.secondary{flex:0 0 auto}
+.emailRegistry{display:grid;gap:15px;margin:15px 0}
+.emailRegistryForm{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.emailRegistryForm .field{min-width:190px;flex:1}
+.emailRegistryList{display:grid;gap:12px}
+.emailRegistryHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;overflow-wrap:anywhere}
+.emailRegistryHeading>div:first-child{display:grid;gap:3px;min-width:0}
+.emailRegistryActions{display:flex;gap:8px;flex-wrap:wrap}
+.emailRegistryMatches{display:grid;gap:6px;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.emailRegistryMatch{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;overflow-wrap:anywhere}
+.browserImportModal{width:min(880px,calc(100vw - 26px));max-height:90dvh;overflow:auto}
+.browserImportList{display:grid;gap:10px;max-height:45dvh;overflow-y:auto;margin:14px 0;border:1px solid var(--line);border-radius:10px;padding:10px}
+.browserImportRow{display:grid;gap:9px;border-bottom:1px solid var(--line);padding:9px 4px 14px}
+.browserImportRow:last-child{border-bottom:0}
+.browserImportTitle{display:flex;align-items:flex-start;gap:8px;min-width:0;overflow-wrap:anywhere}
+.browserImportTitle>span{display:grid;gap:4px;min-width:0}
+.browserImportTitle small{word-break:break-word}
+.browserBulkEmail{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin:12px 0}
+.browserBulkEmail>.emailSelectField{flex:1 1 250px}
+.browserBulkEmail>.secondary{flex:0 0 auto}
+.quickEnvEntry>small{display:block}
+@media(max-width:640px){
+  .emailRegistryForm{display:grid;grid-template-columns:1fr}
+  .emailRegistryForm .field{min-width:0}
+  .emailRegistryMatch{display:grid}
+  .browserImportModal{max-height:94dvh}
+  .browserImportList{max-height:40dvh}
+  .browserBulkEmail>.secondary,.emailSelectRow>.secondary{width:100%}
+}

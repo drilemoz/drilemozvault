@@ -1,3 +1,4 @@
+import {normalizeCatalog} from './email-catalog.ts';
 'use client';
 import type { VaultEnvelope, VaultItem, SealedRecord, WrappedKey, OnlineSettings, SealedSettings } from './types';
 
@@ -109,7 +110,7 @@ export async function decryptItem(key: CryptoKey, sealed: SealedRecord): Promise
 }
 
 export const defaultOnlineSettings: OnlineSettings = {
-  version: 1, theme: 'light', view: 'compact', autoLockMinutes: 10, projects: [],
+  version: 1, theme: 'light', view: 'compact', autoLockMinutes: 10, projects: [], emails: [],
 };
 /** Valida o conteúdo depois da autenticação AES-GCM, sem executar código. */
 export function validateOnlineSettings(data: unknown): OnlineSettings {
@@ -123,16 +124,18 @@ export function validateOnlineSettings(data: unknown): OnlineSettings {
       !raw.projects.every((s)=>typeof s === 'string' && s.length <= 60 && s.trim().length > 0)) {
     throw new Error('Preferências inválidas.');
   }
+  const emails = normalizeCatalog(raw.emails ?? []);
   const unique = [...new Set(raw.projects.map(s=>s.trim()))];
   if (unique.length !== raw.projects.length) throw new Error('Projetos duplicados nas preferências.');
   return {version:1,theme:raw.theme as OnlineSettings['theme'],
     view:raw.view as OnlineSettings['view'],
     ...(raw.viewSelection === 'explicit' ? {viewSelection:'explicit' as const} : {}),
-    autoLockMinutes:raw.autoLockMinutes as OnlineSettings['autoLockMinutes'], projects:unique};
+    autoLockMinutes:raw.autoLockMinutes as OnlineSettings['autoLockMinutes'], projects:unique,emails};
 }
 export async function encryptOnlineSettings(key: CryptoKey, settings: OnlineSettings): Promise<SealedSettings> {
   const normalized = validateOnlineSettings(settings);
   const plaintext = encoder.encode(JSON.stringify(normalized));
+  if (plaintext.length > 12_000) throw new Error('Preferências muito grandes: reduza o catálogo de e-mails.');
   const iv = random(12);
   const ciphertext = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:arrayBuffer(iv)},key,arrayBuffer(plaintext)));
   return { iv:b64(iv), data:b64(ciphertext) };

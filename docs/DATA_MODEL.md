@@ -1,3 +1,13 @@
+# 0.16.0 — E-mails associados e logins de navegador
+
+- `VaultItem.email?:string`: e-mail escolhido para o registro, cifrado com o item. `VaultItem.loginUsername?:string`: usuário de login, que pode ser apelido e não deve ser sobrescrito com e-mail ou `accountName`.
+- `EnvBundleEntry.email?:string`: e-mail de cada variável no JSON do grupo ENV cifrado; valores antigos sem campo continuam compatíveis. E-mails diferentes dentro do mesmo grupo são permitidos.
+- `OnlineSettings.emails?: {email:string,label:string}[]`: catálogo de endereços e rótulos, cifrado no documento `vault_settings`. Ausente em preferências antigas → lista vazia. Máximo 120 cadastrados, sem duplicatas por caixa, campos validados. O catálogo não é lista de usuários/admins: continua cofre com dono único.
+- CSV só existe na memória do navegador desbloqueado. Colunas comuns reconhecidas por cabeçalho; o usuário pode escolher e-mail manualmente. A importação cria/atualiza apenas `login` e não altera o esquema de MongoDB. O backup `drilemoz-vault-backup` versão 1 carrega novos campos sem conversão de estrutura.
+- Identificador de duplicata no CSV: combinação URL + usuário (ou título + usuário sem URL) somente entre logins. Duplicata exige confirmação expressa para atualizar; não existe sincronização bidirecional com navegador.
+
+---
+
 # 0.15.0 — Metadados de verificação cifrados (opcionais)
 
 O objeto `VaultItem` mantém `account` legado (projeto), `accountName` (apelido), `project` e recebe `verification?` (status valid/invalid/inconclusive, `checkedAt`, `provider`, `reason`), `verificationHistory?` (até 10 desses eventos), `apiScopes?:string[]` e `apiExpiresAt?:string`. Todos esses dados são parte do mesmo JSON cifrado em AES-GCM no navegador antes de ir ao MongoDB. Nenhuma coleção, índice, formato de backup nem migração são necessários. Registros antigos permanecem sem esses campos.

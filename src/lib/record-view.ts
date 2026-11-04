@@ -30,14 +30,14 @@ export function listRecordProjects(items:readonly {project?:string;account?:stri
   return [...names.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
 }
 export type RecordSearch = {category:'all'|'api'|'login'|'token'|'note'|'config';service:string;project:string;favoritesOnly:boolean;search:string};
-export function filterRecords<T extends {title:string;category:string;account:string;project?:string;service?:string;accountName?:string;url?:string;notes?:string;updatedAt:string;favorite?:boolean;secret?:string}>(items:readonly T[],options:RecordSearch):T[]{
+export function filterRecords<T extends {title:string;category:string;account:string;project?:string;service?:string;accountName?:string;email?:string;loginUsername?:string;url?:string;notes?:string;updatedAt:string;favorite?:boolean;secret?:string}>(items:readonly T[],options:RecordSearch):T[]{
   const search=options.search.trim().toLocaleLowerCase('pt-BR');
   return items.filter(item=>
     (options.category==='all'||item.category===options.category|| (item.secret?decodeEnvBundle(item.secret)?.entries.some(entry=>entry.category===options.category):false)) &&
     (options.service==='all'||(item.service?.trim()||'Sem serviço')===options.service) &&
     (options.project==='all'||(options.project==='__none__'?!getRecordProject(item):getRecordProject(item)===options.project)) &&
     (!options.favoritesOnly||item.favorite===true) &&
-    (!search||[item.title,item.category,item.account,item.accountName||'',item.project||'',item.service||'',item.url||'',item.notes||'',...(item.secret?decodeEnvBundle(item.secret)?.entries.map(entry=>entry.name)||[]:[])]
+    (!search||[item.title,item.category,item.account,item.accountName||'',item.email||'',item.loginUsername||'',item.project||'',item.service||'',item.url||'',item.notes||'',...(item.secret?decodeEnvBundle(item.secret)?.entries.flatMap(entry=>[entry.name,entry.email||''])||[]:[])]
       .join(' ').toLocaleLowerCase('pt-BR').includes(search))
   ).sort((a,b)=>Number(b.favorite===true)-Number(a.favorite===true)||b.updatedAt.localeCompare(a.updatedAt));
 }

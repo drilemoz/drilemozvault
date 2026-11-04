@@ -1,3 +1,12 @@
+# 0.16.0 — CSV de navegadores e associação de e-mails (04/11/2026)
+
+- Testes locais `node --experimental-strip-types --test tests/*.test.mjs` incluem Chrome/Edge, Firefox, Safari/Apple, aspas e separadores, duplicatas, limite de registros, catálogo de e-mails, campos opcionais e ENV com diferentes e-mails por variável. Usam somente credenciais fictícias.
+- Análise de sintaxe de TypeScript/TSX de todo o código e typecheck isolado dos módulos principais sem Next.js/React. **Pendente:** `npm install`, `npm run typecheck` completo, `npm run build`, auditoria, UI real no navegador e integração Vercel/Atlas.
+- Verificar manualmente: selecionar CSV válido; manter senha com espaços; importar logins sem e-mail ou com e-mail; editar; associar ao catálogo; buscar por e-mail; confirmar duplicatas; importar ENV individual/agrupado; salvar/recuperar backup v1 e desbloquear; não divulgar valores nem arquivos em logs.
+- Falha parcial de importação exige inspeção da lista antes de nova tentativa. CSV original em texto puro deve ser removido manualmente.
+
+---
+
 # 0.15.0 — Verificação de chaves com consentimento (04/11/2026)
 
 - Testar a sugestão local de serviço, a seleção manual, a confirmação explícita para consultar e a possibilidade de ignorar a verificação.

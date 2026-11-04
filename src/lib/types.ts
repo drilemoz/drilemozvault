@@ -11,6 +11,8 @@ export type VaultItem = {
   category: 'api' | 'login' | 'token' | 'note' | 'config';
   account: string; // legado: conta/projeto dos registros v1
   service?: string; // fornecedor, opcional para preservar backups v1
+  email?: string; // endereço associado, armazenado cifrado; não é a identidade autenticada do cofre
+  loginUsername?: string; // usuário de login distinto de e-mail e apelido da conta
   accountName?: string; // apelido da conta: cifrado e distinto do campo legado account/projeto
   project?: string; // nome do projeto, diferente do serviço
   verification?: VerificationEvent; // resultado mais recente, nunca tratado como verificação permanente
@@ -59,6 +61,7 @@ export type OnlineSettings = {
   viewSelection?: 'explicit';
   autoLockMinutes: 1 | 5 | 10 | 15 | 30;
   projects: string[];
+  emails?: import('./email-catalog').SavedEmail[]; // catálogo compartilhado cifrado (opcional em backups v1)
 };
 export type SealedSettings = { iv: string; data: string; updatedAt?: string };
 export type StoredSettings = {

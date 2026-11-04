@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.15.0'
+assert p['name']=='meu-cofre' and p['version']=='0.16.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -190,3 +190,18 @@ assert 'reverifySaved' in page and 'appendVerificationHistory' in page
 assert 'verificationHistory?: VerificationEvent[]' in (ROOT/'src/lib/types.ts').read_text()
 assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
 print('0.15.0: verificação opcional, metadados cifrados, histórico e proteção contra duplicatas preservados.')
+
+# 0.16.0: integra importação local CSV e e-mails cifrados, mantendo formato v1.
+assert (ROOT/'src/lib/browser-passwords.ts').exists()
+assert (ROOT/'src/lib/email-catalog.ts').exists()
+assert (ROOT/'src/components/BrowserPasswordImportDialog.tsx').exists()
+assert (ROOT/'src/components/EmailsPanel.tsx').exists()
+assert (ROOT/'tests/browser-passwords.test.mjs').exists()
+types=(ROOT/'src/lib/types.ts').read_text()
+assert 'email?: string' in types and 'loginUsername?: string' in types
+assert 'emails?:' in types
+page=(ROOT/'src/app/page.tsx').read_text()
+for name in ('importBrowserEntries','showBrowserImport','EmailsPanel','registerEmail','EmailField'):
+    assert name in page
+assert "version:1" in (ROOT/'src/lib/crypto-client.ts').read_text()
+print('0.16.0: importador CSV e e-mails cifrados integrados, backup v1 preservado.')

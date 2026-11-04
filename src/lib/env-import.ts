@@ -8,6 +8,7 @@ export type ParsedEnvEntry = {
   value: string;
   service: string;
   category: EnvCategory;
+  email?: string; // vínculo opcional e cifrado; nenhum e-mail é inferido da chave
 };
 export type ParsedEnv = {
   entries: ParsedEnvEntry[];

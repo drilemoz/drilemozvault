@@ -1,3 +1,14 @@
+# 0.16.0 — Importação local de senhas e catálogo privado de e-mails
+
+- O CSV do navegador não é um backup cifrado: contém credenciais em texto puro no disco. A interface alerta sobre os riscos, lê no navegador já desbloqueado, esconde as senhas na prévia e cifra cada login com AES-GCM antes de chamar `POST /api/items` ou `PUT /api/items/[id]`.
+- O arquivo CSV nunca é enviado como multipart ou payload bruto. O parser limita 2 MiB/2.500 linhas, rejeita URL com protocolo perigoso, valida estrutura, tamanho do campo e disponibilidade de vagas. Espaços dentro de senha são mantidos; a senha não é usada para reconhecer o provedor.
+- Prévia de senha ou valor ENV oculta por padrão; e-mail é informação pessoal e permanece dentro do JSON cifrado do registro ou preferências cifradas. A seção Meus e-mails só aparece depois de desbloquear; não faz solicitações aos provedores.
+- Duplicatas não são sobrescritas sem confirmação, e falha parcial não causa retry automático. Arquivo CSV original **não** pode ser apagado programaticamente pelo site; o usuário deve excluí-lo em seu dispositivo.
+- Endereços não são verificados quanto à existência ou propriedade. Nome de conta sugerido por API não equivale a e-mail; passkeys/2FA não fazem parte dos CSVs de login suportados.
+- A confidencialidade depende do dispositivo, da origem segura, da chave do cofre e de não instalar extensões maliciosas. Durante a verificação opcional de API, valem as ressalvas da v0.15.0.
+
+---
+
 # 0.15.0 — Privacidade da verificação opcional
 
 A verificação é um ato explícito: nunca é automática. Ao confirmar, o navegador transmite a chave via HTTPS para `POST /api/verify-key`, e o backend autenticado a repassa apenas ao host HTTPS fixo correspondente ao serviço escolhido. A chave fica temporariamente em trânsito e na memória do servidor; não é salva em MongoDB, logs da aplicação, URLs, cookies ou backups em texto claro. Não prometer confidencialidade ponta a ponta **durante** essa consulta.

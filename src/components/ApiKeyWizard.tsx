@@ -5,6 +5,8 @@ import {apiRecordTitle,detectApiKey} from '@/lib/api-key-detection';
 import {canonicalVerifier,findKeyDuplicates,verificationMeta} from '@/lib/api-verification';
 import type {VerificationResult} from '@/lib/api-verification';
 import type {VaultItem} from '@/lib/types';
+import {isValidEmail,normalizeEmail} from '@/lib/email-catalog';
+import EmailField from './EmailField';
 
 const SUGGESTIONS = [
   'GitHub','GitLab','OpenAI','OpenRouter','Anthropic','Gemini','Google Maps',
@@ -20,6 +22,8 @@ type Props = {
   existingItems: readonly VaultItem[];
   existingServices:string[];
   existingProjects:string[];
+  emailOptions:readonly string[];
+  onRegisterEmail:(email:string)=>Promise<void>;
   busy:boolean;
   error:string;
   onClose:()=>void;
@@ -27,7 +31,7 @@ type Props = {
   onSave:(item:Draft)=>void;
 };
 /** O segredo fica somente na memória do navegador até a gravação cifrada. */
-export default function ApiKeyWizard({existingItems,existingServices,existingProjects,busy,error,onClose,onManual,onSave}:Props) {
+export default function ApiKeyWizard({existingItems,existingServices,existingProjects,emailOptions,onRegisterEmail,busy,error,onClose,onManual,onSave}:Props) {
   const [step,setStep]=useState(1);
   const [secret,setSecret]=useState('');
   const [visible,setVisible]=useState(false);
@@ -35,6 +39,7 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
   const [title,setTitle]=useState('');
   const [accountName,setAccountName]=useState('');
   const [project,setProject]=useState('');
+  const [email,setEmail]=useState('');
   const [notes,setNotes]=useState('');
   const [favorite,setFavorite]=useState(false);
   const [consent,setConsent]=useState(false);
@@ -54,7 +59,7 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
   const validService=service.trim().length>0&&service.trim().length<=60;
   const validTitle=title.trim().length>0&&title.trim().length<=120;
   const validAccount=accountName.trim().length>0&&accountName.trim().length<=60;
-  const validReview=validSecret&&validService&&validTitle&&validAccount&&project.trim().length<=60&&
+  const validReview=validSecret&&validService&&validTitle&&validAccount&&project.trim().length<=60&&(!email||isValidEmail(email))&&
     (!duplicates.length||allowDuplicate)&&(!verification||verification.status!=='invalid'||allowInvalid);
 
   function resetVerification() {
@@ -70,7 +75,7 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
       if(!title)setTitle(apiRecordTitle(recognized));
       setStep(2);
     }else if(step===2&&validService&&validTitle&&!checking)setStep(3);
-    else if(step===3&&validAccount)setStep(4);
+    else if(step===3&&validAccount&&(!email||isValidEmail(email)))setStep(4);
   };
   async function verify() {
     if(checking||!availableVerifier||!consent||!validSecret)return;
@@ -100,7 +105,7 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
     if(!validReview)return;
     onSave({
       title:title.trim(),category:'api',account:project.trim(),accountName:accountName.trim(),
-      service:service.trim(),project:project.trim(),favorite,secret:secret.trim(),url:'',notes:notes.trim(),
+      service:service.trim(),project:project.trim(),email:email?normalizeEmail(email):undefined,favorite,secret:secret.trim(),url:'',notes:notes.trim(),
       ...(verification?verificationMeta(verification):{}),
     });
   };
@@ -147,6 +152,8 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
         {step===3&&<>
           <label className="field"><span>Nome da conta *</span><input autoFocus value={accountName} maxLength={60} onChange={e=>{setAccountName(e.target.value);suggestedAccount.current=null;}} autoComplete="off" placeholder="Ex.: Conta pessoal" required/></label>
           <p className="muted smallText">{verification?.accountSuggestion?'O serviço sugeriu uma conta. Confirme ou altere antes de salvar.':'Informe um apelido para a conta. A identidade não pode ser deduzida de qualquer chave.'}</p>
+          <EmailField value={email} onChange={setEmail} options={emailOptions} onRegister={onRegisterEmail} disabled={busy||checking}
+            hint="Escolha um endereço já cadastrado ou informe outro; a verificação do serviço não garante conhecer o e-mail do titular."/>
           <label className="field"><span>Projeto (opcional)</span><input list="api-wizard-projects" value={project} maxLength={60} onChange={e=>setProject(e.target.value)} autoComplete="off" placeholder="Ex.: Vigia IA"/>
             <datalist id="api-wizard-projects">{existingProjects.map(name=><option key={name} value={name}/>)}</datalist></label>
           <label className="inlineCheck"><input type="checkbox" checked={favorite} onChange={e=>setFavorite(e.target.checked)}/>★ Favorito</label>
@@ -155,7 +162,7 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
         {step===4&&<>
           <p className="muted smallText">Confira os dados. A chave permanece oculta e será criptografada no navegador antes de salvar.</p>
           <dl className="apiWizardReview"><div><dt>Serviço</dt><dd>{service}</dd></div><div><dt>Registro</dt><dd>{title}</dd></div>
-            <div><dt>Conta</dt><dd>{accountName}</dd></div><div><dt>Projeto</dt><dd>{project.trim()||'Sem projeto'}</dd></div>
+            <div><dt>Conta</dt><dd>{accountName}</dd></div><div><dt>E-mail</dt><dd>{email||'Não informado'}</dd></div><div><dt>Projeto</dt><dd>{project.trim()||'Sem projeto'}</dd></div>
             <div><dt>Verificação</dt><dd>{verification?resultLabel[verification.status]:'Não verificada'}</dd></div>
             {verification?.scopes?.length&&<div><dt>Escopos</dt><dd>{verification.scopes.join(', ')}</dd></div>}
             {verification?.expiresAt&&<div><dt>Expiração</dt><dd>{verification.expiresAt.slice(0,10)}</dd></div>}
@@ -171,7 +178,7 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
         <div className="modalActions apiWizardActions">
           {step>1&&<button type="button" className="secondary" disabled={busy||checking} onClick={()=>setStep(n=>n-1)}>Voltar</button>}
           {step===1&&<button type="button" className="secondary" disabled={busy} onClick={onManual}>Cadastro manual</button>}
-          <button type="submit" className="primary" disabled={busy||checking||(step===1&&!validSecret)||(step===2&&(!validService||!validTitle))||(step===3&&!validAccount)||(step===4&&!validReview)}>
+          <button type="submit" className="primary" disabled={busy||checking||(step===1&&!validSecret)||(step===2&&(!validService||!validTitle))||(step===3&&(!validAccount||(email&&!isValidEmail(email))))||(step===4&&!validReview)}>
             {busy?'Salvando…':step===4?'Confirmar e salvar criptografado':'Próximo'}</button>
         </div>
       </form>

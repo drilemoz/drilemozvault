@@ -1,3 +1,4 @@
+import {isValidEmail,normalizeEmail} from './email-catalog.ts';
 /** Grupos ENV opcionais, cifrados como um único registro VaultItem.
  * O servidor vê somente AES-GCM; não materializar estas variáveis fora do navegador desbloqueado.
  */
@@ -5,7 +6,7 @@ import type { VaultItem } from './types';
 import type { EnvCategory, ParsedEnvEntry } from './env-import';
 
 export const BUNDLE_KIND = 'drilemoz-env-bundle-v1';
-export type EnvBundleEntry = {name:string;value:string;category:EnvCategory};
+export type EnvBundleEntry = {name:string;value:string;category:EnvCategory;email?:string};
 export type EnvBundle = {kind:typeof BUNDLE_KIND; entries:EnvBundleEntry[]};
 export type ImportMode = 'individual'|'grouped';
 export type ImportOperation = {type:'create'|'update';item:VaultItem};
@@ -25,7 +26,7 @@ export function decodeEnvBundle(secret:string):EnvBundle|null {
     const names=new Set<string>();
     for(const e of data.entries){
       if(!e||typeof e!=='object'||typeof e.name!=='string'||!/^[A-Za-z_][A-Za-z0-9_]*$/.test(e.name)||
-         typeof e.value!=='string'||!e.value||e.value.length>8000||!categories.includes(e.category))return null;
+         typeof e.value!=='string'||!e.value||e.value.length>8000||!categories.includes(e.category)||(e.email!==undefined&&(!e.email||!isValidEmail(e.email))))return null;
       if(names.has(normalize(e.name)))return null;
       names.add(normalize(e.name));
     }
@@ -68,6 +69,7 @@ export function planEnvImport(entries:readonly ParsedEnvEntry[],project:string,e
     if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.name)||!entry.value.trim()||entry.value.length>8000||!categories.includes(entry.category)||!service||service.length>60){
       throw new Error('Variável inválida: revise nome, tipo, serviço ou valor.');
     }
+    if(entry.email&&!isValidEmail(entry.email))throw new Error('E-mail associado inválido na importação ENV.');
     if(names.has(n)){skipped++;continue;}
     names.add(n);
     const duplicate=findEnvDuplicate(entry.name,normalizedProject,[...existing,...creates,...changes.values()]);
@@ -76,20 +78,20 @@ export function planEnvImport(entries:readonly ParsedEnvEntry[],project:string,e
       const current=changes.get(duplicate.id)||duplicate;
       const bundle=decodeEnvBundle(current.secret);
       if(bundle){
-        const next=bundle.entries.map(old=>normalize(old.name)===n?{name:old.name,value:entry.value,category:entry.category}:old);
+        const next=bundle.entries.map(old=>normalize(old.name)===n?{name:old.name,value:entry.value,category:entry.category,email:entry.email?normalizeEmail(entry.email):old.email}:old);
         changes.set(current.id,{...current,secret:encodeEnvBundle(next),updatedAt:now});
       }else{
-        changes.set(current.id,{...current,secret:entry.value,category:entry.category,service,updatedAt:now});
+        changes.set(current.id,{...current,secret:entry.value,category:entry.category,service,email:entry.email?normalizeEmail(entry.email):current.email,updatedAt:now});
       }
       included++;replaced++;continue;
     }
     included++;
     if(mode==='individual'){
       creates.push({id:crypto.randomUUID(),title:entry.name,category:entry.category,account:normalizedProject,project:normalizedProject,
-        service,secret:entry.value,url:'',notes:'',updatedAt:now});
+        service,email:entry.email?normalizeEmail(entry.email):undefined,secret:entry.value,url:'',notes:'',updatedAt:now});
     }else{
       const k=normalize(service);const group=grouped.get(k)??{service,entries:[]};
-      group.entries.push({name:entry.name,value:entry.value,category:entry.category});grouped.set(k,group);
+      group.entries.push({name:entry.name,value:entry.value,category:entry.category,...(entry.email?{email:normalizeEmail(entry.email)}:{})});grouped.set(k,group);
     }
   }
   for(const {service,entries:members} of grouped.values()){

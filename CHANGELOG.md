@@ -1,3 +1,13 @@
+## 0.16.0 — CSV de navegadores e catálogo de e-mails associados (04/11/2026)
+
+- Importador CSV local para formatos com cabeçalhos compatíveis com Chrome/Google, Edge, Firefox e Safari/Senhas da Apple. Parser com aspas escapadas, CRLF, multiline, BOM, separador alternativo e limites; prévia sem senhas, seleção, atribuição de e-mails, duplicatas conservadoras e substituição explicitamente confirmada.
+- Nova seção **Meus e-mails**, com endereços cadastrados, rótulos, contagem e consulta de registros vinculados; preferências criptografadas preservam os dados antigos.
+- Novo campo opcional `email` em registros cifrados e `loginUsername` separado; e-mail selecionável no editor manual e assistente de APIs; importação ENV permite associação por variável inclusive dentro de grupo cifrado e edição individual posterior.
+- Busca por e-mail/usuário, detalhes exibem vínculos; backups v1, AES-GCM, recuperação, endpoints e as três coleções MongoDB preservados. O CSV original deve ser excluído separadamente pelo usuário.
+- Testes com CSV fictício, parser seguro, duplicatas, catálogo e regressões; compilação Next.js completa depende do CI.
+
+---
+
 ## 0.15.0 — Identificação e verificação inteligente de chaves (04/11/2026)
 
 - O assistente de cadastro permite verificação remota **opcional** e consentida por provedor confirmado, sem consulta automática ao colar a chave. Provedores: GitHub, GitLab.com, OpenAI, OpenRouter, Cloudflare API Token e Hugging Face; o resto continua manual.

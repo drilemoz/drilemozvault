@@ -1,3 +1,19 @@
+# Meu Cofre — 0.16.0
+
+## Importar senhas dos navegadores
+
+Com o cofre desbloqueado, clique **Importar senhas CSV** e selecione um CSV exportado pelo navegador. Reconhece os cabeçalhos comuns de **Chrome/Gerenciador de Senhas do Google, Microsoft Edge, Firefox e Safari/Senhas da Apple**, inclusive variações de maiúsculas/minúsculas, separadores e campos entre aspas. Mostra serviço, URL e usuário, nunca as senhas na prévia. Selecione os logins desejados, revise os e-mails associados (detectados do campo de usuário apenas quando for um endereço válido), confirme e salve cifrado. Registros duplicados por site e usuário são ignorados por padrão; substituição exige escolha e confirmação. Limites: arquivo 2 MiB, até 2.500 linhas de dados, até 500 registros no cofre, 12 KiB por registro.
+
+**Aviso de segurança:** o CSV exportado contém senhas em texto puro no seu aparelho. Ele é lido localmente e não é enviado ao servidor em texto puro: apenas os registros AES-GCM cifrados pelo navegador são enviados ao cofre. O arquivo original deve ser apagado com segurança pelo usuário depois de conferir os registros. A importação CSV não restaura passkeys, códigos 2FA ou outros dados não exportados.
+
+## Meus e-mails
+
+Em **Meus e-mails**, cadastre endereços e rótulos (por exemplo, Pessoal e Trabalho) e veja quais registros estão vinculados a cada um. O sistema também lista endereços associados a registros importados, mesmo se ainda não cadastrados no catálogo. O campo **E-mail associado** está disponível no cadastro manual, assistente de chaves de API, importação ENV, importação de senhas CSV e edição de grupos ENV. O nome de usuário de login continua independente do e-mail, assim como apelido da conta e projeto. O e-mail é opcional e fica protegido por AES-GCM. Remover do catálogo não remove vínculos de registros.
+
+**Compatibilidade:** catálogo em `OnlineSettings.emails` opcional e campos `VaultItem.email`, `VaultItem.loginUsername`, `EnvBundleEntry.email` também opcionais; o backup v1 e a estrutura MongoDB não mudam. Durante uma verificação opcional de API, a chave ainda poderá passar temporariamente pelo servidor do Meu Cofre, sob consentimento, conforme documentação anterior.
+
+---
+
 # Meu Cofre — 0.15.0
 
 **Nova verificação inteligente de APIs:** após colar a chave, confira o serviço sugerido localmente. Na etapa Serviço, marque o consentimento e clique **Verificar chave agora** para realizar uma consulta HTTPS ao endpoint oficial daquele provedor. A verificação nunca ocorre automaticamente, e você pode prosseguir sem realizá-la. Serviços inicialmente disponíveis: GitHub, GitLab.com, OpenAI, OpenRouter, Cloudflare API Token e Hugging Face. O reconhecimento por prefixo não comprova autenticidade.

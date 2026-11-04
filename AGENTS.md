@@ -1,3 +1,16 @@
+# Meu Cofre — regras da versão 0.16.0
+
+- Versão atual **0.16.0**. Atualizar interface, testes, documentos e SemVer a cada alteração; preservar histórico e regras anteriores.
+- Importar senhas somente de arquivos `.csv` escolhidos explicitamente pelo usuário no navegador desbloqueado. Nenhuma rota, analytics ou log recebe o CSV ou seu conteúdo em texto claro. As senhas importadas são cifradas antes do POST/PUT. Nunca exibir valores na prévia; preservar espaços em senhas.
+- Reconhecer formatos CSV de Chrome/Google, Edge, Firefox e Safari/Senhas da Apple por cabeçalhos, não pela extensão do navegador. Validar CSV, UTF-8, tamanho 2 MiB, até 2.500 linhas, URL http(s), campos, limite de 12 KiB por registro e teto de 500 registros.
+- Duplicatas de login identificadas conservadoramente por URL/usuário; preservar por padrão. Substituir apenas após seleção e confirmação explícitas. Falhas parciais exigem recarga e revisão, sem repetição automática.
+- O e-mail é um campo opcional cifrado `VaultItem.email`, distinto do usuário `loginUsername`, da conta `accountName` e do projeto `project/account`. O catálogo `OnlineSettings.emails` também é cifrado no navegador e deve preservar compatibilidade com preferências/backup v1 antigos.
+- Exibir seletor de e-mails no formulário manual, cadastro de APIs, importação ENV e importação CSV; grupos ENV permitem associação por variável (`EnvBundleEntry.email`), não apenas por grupo. Não inferir titular de API nem e-mail a partir de chave ou nome arbitrário. Não apagar associação existente ao mesclar grupo.
+- Recolher informação na tela Meus e-mails também a partir dos vínculos nos registros; retirar um endereço do catálogo jamais apaga os registros. Não alterar o backup criptografado, recuperação, reinício da instalação ou as três coleções MongoDB.
+- CSV original é inseguro após exportação: avisar para exclusão segura após importação. Não prometer exclusão automática do arquivo original nem garantia de compatibilidade com todas as variações de exportação.
+
+---
+
 # Meu Cofre — regras da versão 0.15.0
 
 - Versão atual **0.15.0**. A próxima alteração deve incrementar SemVer e sincronizar interface, testes e documentação.

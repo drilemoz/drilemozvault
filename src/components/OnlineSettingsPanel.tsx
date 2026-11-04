@@ -23,7 +23,7 @@ export default function OnlineSettingsPanel({current, onSave, saving}: Props) {
     setForm({...form,projects:[...form.projects,name]});setProject('');setError('');
   }
   async function save() {
-    try {setError('');await onSave(validateOnlineSettings(form));}
+    try {setError('');await onSave(validateOnlineSettings({...form,emails:current.emails}));}
     catch(e) {setError(e instanceof Error ? e.message : 'Não foi possível salvar.');}
   }
   return <div className="settingsGrid">

@@ -1,0 +1,139 @@
+import {isValidEmail,normalizeEmail} from './email-catalog.ts';
+import type {VaultItem} from './types.ts';
+
+/** Importação CSV de gerenciadores de senhas. Dados lidos apenas no cliente, sem rede. */
+export const MAX_CSV_BYTES = 2 * 1024 * 1024;
+export const MAX_CSV_ROWS = 2500;
+export type BrowserLogin = { sourceRow:number; title:string; url:string; loginUsername:string; email:string; password:string; notes:string; service:string };
+export type BrowserParseResult = { rows:BrowserLogin[]; ignored:number; columns:string[] };
+export type BrowserImportOperation = { type:'create'|'update'; item:VaultItem };
+const norm=(value:string)=>value.trim().toLocaleLowerCase('pt-BR');
+const normalizeHead=(text:string)=>text.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s_-]+/g,'');
+
+/** CSV RFC 4180: vírgulas, ponto e vírgula, CRLF, aspas duplicadas e campos multilinha. */
+export function readCsv(text:string,delimiter= ','):string[][] {
+  if(text.includes('\0'))throw new Error('Arquivo CSV inválido (caractere NUL).');
+  const matrix:string[][]=[];
+  let cells:string[]=[],field='',quoted=false,afterQuote=false;
+  const value=text.replace(/^\uFEFF/,'');
+  for(let i=0;i<value.length;i++){
+    const c=value[i];
+    if(quoted){
+      if(c==='"'){
+        if(value[i+1]==='"'){field+='"';i++;}
+        else{quoted=false;afterQuote=true;}
+      }else field+=c;
+      continue;
+    }
+    if(afterQuote){
+      if(c===delimiter){cells.push(field);field='';afterQuote=false;continue;}
+      if(c==='\n'||c==='\r'){
+        cells.push(field);field='';matrix.push(cells);cells=[];afterQuote=false;
+        if(c==='\r'&&value[i+1]==='\n')i++;
+        if(matrix.length>MAX_CSV_ROWS+1)throw new Error(`CSV excede ${MAX_CSV_ROWS} linhas de dados.`);
+        continue;
+      }
+      if(c===' '||c==='\t')continue;
+      throw new Error('CSV malformado: conteúdo após fechar aspas.');
+    }
+    if(c==='"'){
+      if(field.trim())throw new Error('CSV malformado: aspas inesperadas.');
+      field='';quoted=true;
+    }else if(c===delimiter){cells.push(field);field='';}
+    else if(c==='\n'||c==='\r'){
+      cells.push(field);field='';matrix.push(cells);cells=[];
+      if(c==='\r'&&value[i+1]==='\n')i++;
+      if(matrix.length>MAX_CSV_ROWS+1)throw new Error(`CSV excede ${MAX_CSV_ROWS} linhas de dados.`);
+    }else field+=c;
+    if(field.length>12000)throw new Error('Campo CSV excede o limite de tamanho.');
+  }
+  if(quoted)throw new Error('CSV malformado: aspas não fechadas.');
+  if(cells.length||field||afterQuote){cells.push(field);matrix.push(cells);}
+  return matrix;
+}
+const aliases = {
+  title:['name','title','nome','site','sitename','hostname'],
+  url:['url','website','origin','siteurl','hostname','loginuri'],
+  username:['username','user','login','usuario','userid','loginusername'],
+  password:['password','pass','senha','loginpassword'],
+  notes:['note','notes','observacoes','comments','comment'],
+} as const;
+function pick(names:string[], options: readonly string[]):number {return names.findIndex(n=>options.includes(n));}
+function siteName(url:string):string {
+  try { const host=new URL(url).hostname.replace(/^www\./i,'');return host.slice(0,60); }
+  catch {return '';}
+}
+export function parseBrowserPasswords(text:string):BrowserParseResult{
+  if(new TextEncoder().encode(text).length>MAX_CSV_BYTES)throw new Error('Arquivo CSV maior que 2 MiB.');
+  if(text.includes('\0'))throw new Error('Arquivo CSV inválido.');
+  // Detecta separador no cabeçalho; dados do conteúdo não influenciam a decisão.
+  const headerLine=text.replace(/^\uFEFF/,'').split(/\r?\n/,1)[0];
+  const commas=readCsv(headerLine,',')[0]?.length||0;
+  const semis=readCsv(headerLine,';')[0]?.length||0;
+  const delimiter=semis>commas?';':',';
+  const matrix=readCsv(text,delimiter);
+  if(matrix.length<2)throw new Error('CSV não contém cabeçalho e credenciais.');
+  const heads=matrix[0].map(normalizeHead);
+  const indexes={title:pick(heads,aliases.title),url:pick(heads,aliases.url),username:pick(heads,aliases.username),password:pick(heads,aliases.password),notes:pick(heads,aliases.notes)};
+  if(indexes.password<0 || (indexes.username<0 && indexes.url<0)){
+    throw new Error('Formato CSV não reconhecido: esperado password e username ou url. Exporte as senhas do navegador.');
+  }
+  const rows:BrowserLogin[]=[];let ignored=0;
+  for(let idx=1;idx<matrix.length;idx++){
+    const cells=matrix[idx];
+    if(cells.every(c=>!c.trim()))continue;
+    if(cells.length!==heads.length){ignored++;continue;}
+    const get=(at:number)=>at<0?'':(cells[at]||'').trim();
+    const password=indexes.password<0?'':(cells[indexes.password]||''); // preservar espaços da senha
+    const username=get(indexes.username),url=get(indexes.url);
+    const title=get(indexes.title),notes=get(indexes.notes);
+    if(!password.length||password.length>8000||username.length>254||url.length>1500||notes.length>1500||
+      (!title&&!url)||(/\0/.test(password))){ignored++;continue;}
+    if(url){
+      try {const u=new URL(url);if(!['http:','https:'].includes(u.protocol)){ignored++;continue;}}
+      catch {ignored++;continue;}
+    }
+    const service=(siteName(url)||title||'Outros').slice(0,60);
+    rows.push({sourceRow:idx+1,title:(title||service).slice(0,120),url,loginUsername:username,
+      email:isValidEmail(username)?normalizeEmail(username):'',password,notes,service});
+  }
+  if(!rows.length)throw new Error('Nenhuma senha válida encontrada no arquivo.');
+  return {rows,ignored,columns:matrix[0]};
+}
+/** Mesma combinação site + usuário. Nunca compara ou mostra senhas na prévia. */
+export function findBrowserDuplicate(entry:Pick<BrowserLogin,'url'|'loginUsername'|'title'>,existing:readonly VaultItem[]):VaultItem|null{
+  const url=entry.url.trim().toLowerCase().replace(/\/$/,'');
+  const username=norm(entry.loginUsername);
+  for(const item of existing){
+    if(item.category!=='login')continue;
+    const oldUrl=(item.url||'').trim().toLowerCase().replace(/\/$/,'');
+    const oldUser=norm(item.loginUsername||item.email||item.accountName||'');
+    if(url && oldUrl===url && username===oldUser)return item;
+    if(!url&&!oldUrl&&norm(item.title)===norm(entry.title)&&username===oldUser)return item;
+  }
+  return null;
+}
+export function planBrowserImport(rows:readonly BrowserLogin[],existing:readonly VaultItem[],replace:boolean){
+  const operations:BrowserImportOperation[]=[];
+  const now=new Date().toISOString();
+  let skipped=0,replaced=0;
+  for(const row of rows){
+    if(!row.password||row.password.length>8000||row.title.trim().length>120||
+      row.loginUsername.length>254||row.url.length>1500||row.notes.length>1500||
+      (row.email&&!isValidEmail(row.email)))throw new Error('Registro CSV inválido.');
+    const duplicate=findBrowserDuplicate(row,[...existing,...operations.map(op=>op.item)]);
+    if(duplicate&&!replace){skipped++;continue;}
+    if(duplicate&&operations.some(op=>op.item.id===duplicate.id)){skipped++;continue;}
+    const item:VaultItem=duplicate?{...duplicate,secret:row.password,loginUsername:row.loginUsername,
+      email:row.email||duplicate.email,url:row.url||duplicate.url,updatedAt:now}:
+      {id:crypto.randomUUID(),title:row.title,category:'login',account:'',project:'',
+        service:row.service,email:row.email||undefined,loginUsername:row.loginUsername,
+        secret:row.password,url:row.url,notes:row.notes,updatedAt:now};
+    if(new TextEncoder().encode(JSON.stringify(item)).length>12000)throw new Error('Registro excede 12 KiB.');
+    operations.push({type:duplicate?'update':'create',item});
+    if(duplicate)replaced++;
+  }
+  const created=operations.filter(op=>op.type==='create').length;
+  if(existing.length+created>500)throw new Error(`Capacidade insuficiente: ${500-existing.length} vagas disponíveis.`);
+  return {operations,created,replaced,skipped};
+}

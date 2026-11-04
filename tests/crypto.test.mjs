@@ -6,7 +6,7 @@ const root=process.cwd();
 const dir=root+'/.tmp-crypto-test';
 mkdirSync(dir,{recursive:true});
 try{
-  execFileSync('tsc',['src/lib/crypto-client.ts','--target','ES2022','--module','ESNext','--moduleResolution','bundler','--lib','ES2022,DOM','--skipLibCheck','--outDir',dir],{stdio:'pipe'});
+  execFileSync('tsc',['src/lib/crypto-client.ts','--target','ES2022','--module','ESNext','--moduleResolution','bundler','--lib','ES2022,DOM','--skipLibCheck','--rewriteRelativeImportExtensions','--outDir',dir],{stdio:'pipe'});
   const generated=readFileSync(dir+'/crypto-client.js','utf8');
   writeFileSync(dir+'/crypto-client.mjs',generated);
 }catch(e){console.error(e.stdout?.toString()||'',e.stderr?.toString()||'');throw e;}
@@ -118,4 +118,25 @@ test('0.14.0: conta nomeada e projeto legado permanecem separados dentro do regi
   assert.ok(!JSON.stringify(sealed).includes(item.project));
   assert.ok(!JSON.stringify(sealed).includes(item.secret));
   assert.deepEqual(await decryptItem(key,sealed),item);
+});
+
+
+test('0.16.0: e-mail, usuário e catálogo ficam cifrados e backup v1 permanece legível',async()=>{
+  const code=generateRecoveryCode();
+  const {key}=await createVault('SenhaDeTeste123',code);
+  const item={id:'a0cfb15e-22fd-4b94-856a-445ea2746faf',title:'Conta fictícia',category:'login',account:'',
+    email:'teste@exemplo.com',loginUsername:'apelido99',secret:'SENHA-SOMENTE-TESTE',url:'https://exemplo.com',notes:'',updatedAt:'2026-11-04T00:00:00Z'};
+  const encrypted=await encryptItem(key,item);
+  assert.equal(JSON.stringify(encrypted).includes(item.email),false);
+  assert.equal(JSON.stringify(encrypted).includes(item.loginUsername),false);
+  assert.deepEqual(await decryptItem(key,encrypted),item);
+  const next={...defaultOnlineSettings,emails:[{email:'teste@exemplo.com',label:'Pessoal'}]};
+  const settings=await encryptOnlineSettings(key,next);
+  assert.equal(JSON.stringify(settings).includes('teste@exemplo.com'),false);
+  assert.deepEqual(await decryptOnlineSettings(key,settings),next);
+  const backupV1={format:'drilemoz-vault-backup',version:1,items:[encrypted],settings};
+  assert.equal(backupV1.version,1);
+  assert.deepEqual(await decryptItem(key,backupV1.items[0]),item);
+  assert.throws(()=>validateOnlineSettings({...next,emails:[{email:'não-email',label:'Inválido'}]}),/inválido/);
+  assert.deepEqual(validateOnlineSettings({...defaultOnlineSettings,emails:undefined}).emails,[]);
 });
