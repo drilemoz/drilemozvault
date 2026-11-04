@@ -11,7 +11,7 @@ test('cadastro usa uma senha e não bloqueia a igualdade de senhas',()=>{
   assert.doesNotMatch(setup,/label="Senha do cofre"/);
   assert.doesNotMatch(setup,/Token de ativação \(VAULT_SETUP_TOKEN\)/);
   assert.doesNotMatch(page,/loginPassword===vaultPassword/);
-  assert.match(page,/createVault\(loginPassword,recoveryCode\)/);
+  assert.match(page,/createVault\(loginPassword,code\)/);
 });
 test('login usa senha digitada para a chave local e mantém contas legadas',()=>{
   assert.match(page,/unlockVault\(data.envelope,loginPassword\)/);

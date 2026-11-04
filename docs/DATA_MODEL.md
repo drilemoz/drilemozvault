@@ -1,3 +1,7 @@
+## 0.5.0 — preparação automática na criação da primeira conta
+
+A API `POST /api/auth/setup` prepara `users`, `entries` e `vault_settings`, com índices, imediatamente antes de inserir o único administrador (`_id: "owner"`). Não oferece opção de apagar dados nem de alterar bancos pelo navegador. A configuração de conexão é recuperada exclusivamente das variáveis da hospedagem. A estrutura anterior e os backups existentes permanecem compatíveis.
+
 # Drilemoz Vault 0.4.0 — coleções do MongoDB
 
 No MongoDB, dados são organizados em *coleções* e *documentos*, não tabelas e linhas de SQL. Na instalação guiada 0.4.0, estas coleções são criadas explicitamente no banco escolhido (sem documentos) e os índices `entries(ownerId, updatedAt)` e `vault_settings(ownerId)` são configurados. Não são criadas tabelas SQL nem são excluídos bancos ou coleções existentes.

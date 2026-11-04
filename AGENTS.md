@@ -1,6 +1,16 @@
+# Regras atuais 0.5.0
+
+- O cadastro inicial é uma tela: usuário + senha única, banco já configurado em ENV. Nenhum token Vercel/VAULT_SETUP_TOKEN no fluxo.
+- Rejeitar um segundo administrador e qualquer banco com documentos preexistentes em coleções do Vault; preparar coleções/índices antes de inserir o usuário.
+- Não mostrar código de recuperação antes da confirmação da criação da conta.
+- O primeiro acesso público a um banco vazio é capaz de tomar a instalação. Restringir o site durante a primeira ativação, sem prometer autenticação que não existe.
+- Preservar compatibilidade com dados, login e backup v1; atualizar verificadores/testes/documentação a cada versão.
+
+## Histórico de regras anteriores
+
 # Regras de evolução do Drilemoz Vault
 
-- Versão atual: 0.4.4; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
+- Versão atual: 0.5.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
 - Nunca introduzir credenciais reais em código, fixtures, documentação, logs ou ZIP; usar somente placeholders.
 - Proteger as ENV Vercel e dados no MongoDB; senha única é enviada por HTTPS para autenticação com hash no servidor e usada localmente para derivar a chave; o código de recuperação permanece apenas com o usuário (servidor recebe verificador).
 - Preservar login sem e-mail/SMS e recuperação offline como requisitos de arquitetura.

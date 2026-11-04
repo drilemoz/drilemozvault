@@ -1,4 +1,16 @@
-# Drilemoz Vault — 0.4.4 (ativação sem segundo token)
+# Drilemoz Vault — 0.5.0 (instalação em uma tela)
+
+**Primeira instalação:** informe somente usuário e uma senha única (10 a 256 caracteres) e toque em **Instalar e criar conta**. O site usa a conexão `MONGODB_URI` / `MONGODB_DB` já disponibilizada ao servidor pela Vercel, prepara automaticamente `users`, `entries`, `vault_settings` e índices, cria a conta e **só então** mostra o código de recuperação. Não existe token Vercel nem `VAULT_SETUP_TOKEN` no cadastro; não é necessário passar por cinco etapas ou solicitar deploy durante a criação da conta. A ação **Entrar no cofre** aparece após guardar o código. Bancos com documentos preexistentes nas coleções do Vault não são substituídos. Contas existentes são preservadas; a instalação só pode ocorrer se `users/owner` não existir.
+
+**Configuração única do servidor:** `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET` precisam existir nas variáveis de Produção do projeto. A URL e a senha do banco não são gravadas no próprio MongoDB nem no navegador. Caso o site não conecte, a página mostra quais nomes de variáveis conferir, sem coletar token por outra tela. Alterações de ENV na Vercel só valem para novos deploys.
+
+**Limitação importante da instalação simplificada:** sem autenticação de instalação, o primeiro visitante de um site público ainda vazio pode criar a conta administradora. Instale imediatamente após publicar, mantendo o endereço restrito por controles da hospedagem enquanto não houver usuário; depois que o documento único `users/owner` existir, a criação de novos administradores é bloqueada. Não permita dados reais num site vazio público. Para implantação pública segura, é necessário proteger a instalação por uma medida externa ou opção de ativação autenticada. Senhas, hash e registros não se tornam públicos por isso, mas a primeira reivindicação é sensível.
+
+**Validação:** os testes locais e a verificação estrutural são relatados em `docs/VALIDATION.md`; a execução `npm run typecheck`, `npm run build` e o teste em Vercel/Atlas continuam exigidos antes de considerar a implantação validada.
+
+---
+
+# Histórico — Drilemoz Vault 0.4.4 (fluxo anterior)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 

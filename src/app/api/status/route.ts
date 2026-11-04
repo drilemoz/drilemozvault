@@ -5,9 +5,12 @@ import { classifyStatusFailure } from '@/lib/status-diagnostics';
 
 export const runtime = 'nodejs';
 export async function GET() {
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+    return json({error:'SESSION_SECRET não configurado na hospedagem (mínimo de 32 caracteres).'},503);
+  }
   try {
     const initialized = !!(await (await users()).findOne({ _id: 'owner' }, { projection: { _id: 1 } }));
-    return json({ initialized });
+    return json({ initialized, databaseName: process.env.MONGODB_DB });
   } catch (cause) {
     const reference = randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
     const category = classifyStatusFailure(cause, {

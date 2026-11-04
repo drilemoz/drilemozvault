@@ -1,3 +1,12 @@
+## 0.5.0 — instalação única e direta (04/11/2026)
+
+- Substituído o assistente de infraestrutura de cinco etapas por cadastro inicial único: nome de usuário, senha única e confirmação do banco configurado.
+- Preparação automática e não destrutiva das três coleções e índices ao criar a primeira conta.
+- Código de recuperação exibido apenas depois que a conta foi persistida com sucesso.
+- Excluídos endpoints e componentes legados de bootstrap remoto e token de autorização da Vercel; URI, nome do banco e segredo de sessão continuam na hospedagem.
+- Instalação só aceita o primeiro documento `users/owner`; em site público ainda vazio, o primeiro visitante pode criar a conta. Restringir acesso à implantação antes de instalar.
+- Login, cifragem e backups v1 existentes mantidos. Typecheck e build completo pendentes no CI.
+
 ## 0.4.4 — instalação sem segundo token (04/11/2026)
 
 - Removido o campo `VAULT_SETUP_TOKEN` do cadastro e a dependência dessa ENV na API.

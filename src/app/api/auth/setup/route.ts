@@ -1,23 +1,26 @@
 import { NextRequest } from 'next/server';
-import { users } from '@/lib/mongo';
+import { database, users } from '@/lib/mongo';
 import { body, json, error } from '@/lib/http';
 import { goodPassword, goodUsername, newSalt, passwordDigest, setSession, sha256, validVerifier } from '@/lib/auth';
 import { isEnvelope } from '@/lib/validation';
-import { clearSetupAccess, hasSetupAccess } from '@/lib/setup-access';
 import type { UserRecord } from '@/lib/types';
+import { prepareVaultSchema } from '@/lib/bootstrap-schema';
 export const runtime = 'nodejs';
-export async function GET(req: NextRequest) {
-  return json({ authorized: hasSetupAccess(req) });
-}
 export async function POST(req: NextRequest) {
   try {
     const data = await body(req);
-    if (!hasSetupAccess(req)) return json({ error: 'Autorize a criação da conta com o token temporário da Vercel.' }, 403);
+    // A aplicação precisa estar pronta para emitir uma sessão ANTES de persistir o usuário.
+    if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+      return json({error:'Configure SESSION_SECRET (mínimo de 32 caracteres) antes de instalar.'},503);
+    }
     if (!goodUsername(data.username) || !goodPassword(data.loginPassword) || !isEnvelope(data.envelope) || !validVerifier(data.recoveryVerifier)) {
       return json({ error: 'Confira nome, senha e informações criptográficas.' }, 400);
     }
     const coll = await users();
     if (await coll.findOne({ _id: 'owner' }, { projection: { _id: 1 } })) return json({ error: 'Cofre já configurado.' }, 409);
+    try { await prepareVaultSchema(await database()); } catch {
+      return json({error:'Não foi possível preparar as coleções. Use um banco vazio e confirme as permissões readWrite.'},409);
+    }
     const salt = newSalt();
     const user: UserRecord = {
       _id: 'owner', username: data.username,
@@ -31,7 +34,6 @@ export async function POST(req: NextRequest) {
     }
     const response = json({ username: user.username, envelope: user.envelope }, 201);
     setSession(response, user);
-    clearSetupAccess(response);
     return response;
   } catch (e) { return error(e); }
 }

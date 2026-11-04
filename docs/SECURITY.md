@@ -1,3 +1,9 @@
+## 0.5.0 — primeira instalação simplificada
+
+O sistema não pede token na ativação. Assim que o banco estiver acessível e não existir `users/owner`, um visitante que conseguir fazer requisições de mesma origem poderá cadastrar a primeira conta. Essa escolha **não protege uma implantação pública ainda vazia contra apropriação**. Mantenha a implantação privada/restrita até o registro do administrador, não divulgue o link antes de concluir a ativação e considere uma opção de proteção externa na hospedagem. A unicidade do `_id` impede a criação de uma segunda conta, mas não autentica quem foi o primeiro usuário.
+
+As ENV de infraestrutura continuam no servidor, separadas do MongoDB. A tela pública não expõe a URI. `SESSION_SECRET` deve ter pelo menos 32 caracteres antes da instalação. O código de recuperação só é mostrado após o retorno positivo do servidor, e deve ser guardado pelo proprietário. A sessão e o banco não são alterados em um resultado de erro de validação.
+
 # Segurança e modelo de ameaças — Drilemoz Vault
 
 ## 0.4.4 — autorização temporária para criar a primeira conta

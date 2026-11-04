@@ -53,13 +53,3 @@ test('lista apenas bancos autorizados e permite entrada manual em erro de permis
   assert.deepEqual(await authorizedDatabases(denied),{databases:[],listingAvailable:false});
 });
 
-test('endpoint exige token Vercel e projeto atual antes de operações perigosas', async () => {
-  const {readFileSync}=await import('node:fs');
-  const route=readFileSync(new URL('../src/app/api/bootstrap/route.ts',import.meta.url),'utf8');
-  assert.match(route, /verifyProjectAccess\(token, projectId, scope\)/);
-  assert.match(route, /await alreadyHasOwner\(\)/);
-  assert.match(route, /await prepareVaultSchema\(db\)/);
-  assert.match(route, /!VAULT_COLLECTIONS\.every/);
-  assert.match(route, /state: typeof result\.readyState/);
-  assert.doesNotMatch(route,/console\.(log|warn|error)/);
-});

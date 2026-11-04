@@ -1,3 +1,11 @@
+## 0.5.0 — instalação em uma tela (04/11/2026)
+
+- Instalação usa exclusivamente os dados `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET` já disponíveis no backend.
+- Preparação automática das coleções, inicialização atômica do proprietário por `_id` único e bloqueio a bancos já ocupados.
+- Testes locais Node de contrato, preparação de coleções, criptografia e diagnóstico: **22/22 aprovados**. Verificador estrutural Python: **aprovado**. Análise sintática TS/TSX: **23 arquivos sem erros**. Essas verificações não equivalem ao typecheck Next.js completo.
+- Não houve chamada real de API à Vercel, MongoDB Atlas ou alteração de coleção de produção. `npm run typecheck`, `npm audit`, `npm run build` e teste real dependem da execução CI.
+- Risco de primeira reivindicação sem autenticação: não expor a página de cadastro antes de criar o usuário em um acesso restrito.
+
 # Registro de validação — v0.4.4 (04/11/2026)
 
 - Removida exigência de `VAULT_SETUP_TOKEN` em cadastro; token Vercel continua conferido com projeto real antes de emitir autorização.
