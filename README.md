@@ -1,3 +1,13 @@
+# Meu Cofre — 0.14.0
+
+**Novo cadastro guiado de chaves de API:** em **＋ Novo**, o assistente oferece quatro etapas: **1. Colar a chave**, **2. Conferir serviço e nome do registro**, **3. Definir nome da conta e projeto opcional**, **4. Revisar e salvar cifrado**. Para logins, notas e outras credenciais, use **Cadastro manual** na primeira etapa; editar registros existentes continua com o formulário anterior.
+
+A identificação usa somente **prefixos de formatos conhecidos**, localmente no navegador; não existe validação remota, telemetria ou envio de chave antes da gravação cifrada. Chaves genéricas ou semelhantes às de vários serviços (por exemplo `sk-` e `AIza`) exigem escolha manual. **Não é possível descobrir com segurança o dono de uma conta apenas pelo valor da chave.** O nome da conta é um apelido fornecido pelo usuário, independente de Serviço e Projeto.
+
+O campo novo `accountName` é opcional e faz parte do registro cifrado. O campo antigo `account` continua representando o projeto legado; isso mantém backups v1, pesquisas, movimentação de projetos e registros antigos. Nenhuma rota de API, coleção, Secret ou formato de backup foi alterado. A chave fica oculta na revisão e o conteúdo digitado não é salvo no armazenamento local. O usuário pode corrigir todos os dados antes de confirmar.
+
+---
+
 # Meu Cofre — 0.13.1
 
 **Correção do workflow 19:** a consulta transacional à conta administradora usa `db.collection<UserRecord>('users')`. O `_id` existente é a string `owner`, não um `ObjectId`; sem esse tipo explícito, o driver MongoDB 7 causa erro TS2769 no `npm run typecheck`. A lógica de exclusão, confirmação manual, transação e compatibilidade dos dados não foi modificada.

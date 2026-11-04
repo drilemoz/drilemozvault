@@ -105,3 +105,17 @@ test('registros v1 continuam legíveis; serviço/projeto são opcionais dentro d
   assert.deepEqual(await decryptItem(key,await encryptItem(key,modern)),modern);
   assert.equal((await decryptItem(key,await encryptItem(key,old))).url,'https://example.invalid');
 });
+
+test('0.14.0: conta nomeada e projeto legado permanecem separados dentro do registro cifrado',async()=>{
+  const code=generateRecoveryCode();
+  const {key}=await createVault('SenhaFicticia1234',code);
+  const item={id:'0c7e42d3-d7a0-4b2c-b99a-fd2e8e317abc',title:'Exemplo de API',
+    category:'api',service:'GitHub',accountName:'Conta fictícia privada',
+    account:'Projeto de teste',project:'Projeto de teste',favorite:false,
+    secret:'CHAVE-FICTICIA-APENAS-TESTE',url:'',notes:'',updatedAt:'2026-11-04T00:00:00Z'};
+  const sealed=await encryptItem(key,item);
+  assert.ok(!JSON.stringify(sealed).includes(item.accountName));
+  assert.ok(!JSON.stringify(sealed).includes(item.project));
+  assert.ok(!JSON.stringify(sealed).includes(item.secret));
+  assert.deepEqual(await decryptItem(key,sealed),item);
+});

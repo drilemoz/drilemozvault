@@ -1,194 +1,334 @@
-## 0.13.1 — Correção de tipagem MongoDB no workflow 19 (04/11/2026)
+## 0.14.0 — Cadastro guiado de APIs e reconhecimento local (04/11/2026)
 
-- Corrigida falha TS2769 do `npm run typecheck`: a busca transacional `users/owner` agora declara `UserRecord`, com `_id: string`, em vez de `Document` com `ObjectId` implícito.
-- Preservados confirmação HTTP, transação atômica, sessão administrativa, coleções e formato de backup; nenhuma operação destrutiva é executada pelo build ou pelos testes.
-- Acrescentado teste de regressão do tipo explícito e sincronizados metadados e documentação.
-- Workflow 19 original interrompeu antes de executar testes, verificação de arquivos, auditoria ou build; o novo pacote precisa ser validado pelo CI.
+- Assistente de cadastro com quatro telas (colar chave, confirmar serviço e nome, identificar conta/projeto, revisão com segredo oculto). Mantém alternativa de cadastro manual.
+- Reconhecimento conservador por prefixos conhecidos. Formatos compartilhados ou opacos exigem serviço manual; não transmite credenciais para descoberta ou validação.
+- `accountName` opcional dentro do registro já cifrado; separa apelido da conta do projeto legado (`account`), sem novas coleções ou conversão de backups.
+- Busca e painel rápido incluem apelido de conta; editor tradicional permite atualizar conta e mantém os metadados legados.
+- Novos testes de reconhecimento, ambiguidade, privacidade e integração estática, além das verificações existentes. Build completo depende das dependências disponíveis no CI.
 
-## 0.13.0 — Reinício completo da instalação na mesma hospedagem (04/11/2026)
+# Meu Cofre — 0.14.0
 
-- Configurações → Avançado → Reiniciar instalação: opção visível apenas com cofre desbloqueado.
-- Confirmação no modal com **Cancelar** ou **Sim, apagar e reiniciar**, sem palavra digitada nem novo token.
-- Aviso de perda definitiva dos registros, conta, preferências, personalização e recuperação; backup recomendado antes do reset.
-- Rota `POST /api/installation/reset` com sessão administrativa válida, verificação de Origin/JSON e confirmação explícita.
-- Exclusão transacional dos documentos nas três coleções próprias, sem apagar o projeto Vercel, ENV, banco MongoDB ou coleções não relacionadas.
-- Limpeza da sessão no servidor e reload completo após êxito, retornando ao primeiro cadastro.
-- Testes locais simulados de confirmação, autorização, transação completa e rollback; não há reinício automático nem limpeza de dados em CI.
+**Novo cadastro guiado de chaves de API:** em **＋ Novo**, o assistente oferece quatro etapas: **1. Colar a chave**, **2. Conferir serviço e nome do registro**, **3. Definir nome da conta e projeto opcional**, **4. Revisar e salvar cifrado**. Para logins, notas e outras credenciais, use **Cadastro manual** na primeira etapa; editar registros existentes continua com o formulário anterior.
 
-## 0.12.0 — Busca recolhível, filtros compactos e roteiro para instalação de teste (04/11/2026)
+A identificação usa somente **prefixos de formatos conhecidos**, localmente no navegador; não existe validação remota, telemetria ou envio de chave antes da gravação cifrada. Chaves genéricas ou semelhantes às de vários serviços (por exemplo `sk-` e `AIza`) exigem escolha manual. **Não é possível descobrir com segurança o dono de uma conta apenas pelo valor da chave.** O nome da conta é um apelido fornecido pelo usuário, independente de Serviço e Projeto.
 
-- Ícone de lupa antes de "Pesquisar credenciais" expande o campo com foco imediato; ao fechar, limpa o texto e o filtro de pesquisa. `Escape` também fecha a busca.
-- Removida a faixa horizontal de categorias. Botão "Filtros" abre seletores Tipo, Serviço e Projeto; contador de filtros ativos e ação para limpar esses filtros.
-- Painel recolhido por padrão e otimizado para telas estreitas. Mantidos favoritos, seleção múltipla, categorias e busca por variável em grupos ENV.
-- Criados `.env.teste.example` e `docs/TESTE_INSTALACAO_ZERO.md` para orientar uma segunda implantação e banco separados, sem dados reais nem exclusão de registros de produção.
-- Nenhuma alteração em endpoints, MongoDB, algoritmo de criptografia ou formato de backup.
+O campo novo `accountName` é opcional e faz parte do registro cifrado. O campo antigo `account` continua representando o projeto legado; isso mantém backups v1, pesquisas, movimentação de projetos e registros antigos. Nenhuma rota de API, coleção, Secret ou formato de backup foi alterado. A chave fica oculta na revisão e o conteúdo digitado não é salvo no armazenamento local. O usuário pode corrigir todos os dados antes de confirmar.
 
-## 0.11.0 — tema claro inicial e identidade visual editável (04/11/2026)
+---
 
-- Tema **Claro** aplicado desde a resposta HTML inicial, no login, instalação e na ausência de preferências online; preferências antigas em Preto/Sistema continuam válidas após desbloqueio.
-- Configurações → Nome e aparência: cor principal com seletor/paleta e uploads de logotipo e ícone da aba. PNG/JPG/WebP são convertidos no navegador para PNG ou WebP pequenos; SVG não é aceito.
-- Novos campos públicos opcionais `accentColor`, `logoImage`, `iconImage` em `users/owner`. Imagens entregues por rota dedicada, sem cache, com MIME controlado; escrita exige sessão autenticada, validação de assinatura e tamanho.
-- Sem nova coleção, sem migração obrigatória e sem mudanças no protocolo de criptografia, backup v1 ou recuperação.
-- Limitações: cache da aba pode atrasar favicon; build completo e testes de navegador/Atlas/produção exigem validação externa.
+# Meu Cofre — 0.13.1
 
-## 0.10.0 — Meu Cofre, identidade personalizável (04/11/2026)
+**Correção do workflow 19:** a consulta transacional à conta administradora usa `db.collection<UserRecord>('users')`. O `_id` existente é a string `owner`, não um `ObjectId`; sem esse tipo explícito, o driver MongoDB 7 causa erro TS2769 no `npm run typecheck`. A lógica de exclusão, confirmação manual, transação e compatibilidade dos dados não foi modificada.
 
-- Nome público padrão alterado de Drilemoz Vault para **Meu Cofre**; pacote de aplicação e arquivos distribuíveis renomeados.
-- Cadastro inicial agora aceita nome e descrição da instalação, além de usuário e senha única.
-- Configurações permitem mudar nome e descrição a qualquer momento. O título aparece inclusive no login de outros aparelhos, pois os dois campos não são segredos.
-- A alteração é autorizada somente para a conta administradora autenticada; não habilita registro público ou acesso entre instalações.
-- Nome e descrição armazenados no documento de usuário já existente; sem nova coleção, ENV ou migração.
-- Código de recuperação DV1, identidade criptográfica, nomes internos legados do backup e registros permanecem compatíveis.
-- Testes de validação da marca, acesso autenticado e recuperação existentes; build Next.js completo ainda sujeito ao CI.
+---
 
-## 0.9.0 — importação ENV revisada e grupos protegidos (04/11/2026)
+# Meu Cofre — 0.13.0
 
-- Adicionados dois formatos de importação: registros individuais ou grupos criptografados por serviço.
-- Revisão de duplicatas individuais e agrupadas, sem substituição por padrão; substituição requer seleção explícita e confirmação.
-- Pacotes ENV com edição e ações Mostrar/Ocultar/Copiar para cada variável, além de mesclagem não destrutiva de novos nomes.
-- Reconhecimento ampliado de serviços e pesquisa/filtro por nomes de variáveis agrupadas (nunca por valores secretos).
-- Limite de 12 KiB verificado antes da gravação; sem nova coleção MongoDB e sem migração do backup v1.
-- Testes e documentação sincronizados; typecheck completo e build dependem do GitHub Actions.
+**Reinício completo na mesma instalação (ambiente de desenvolvimento):** com o cofre desbloqueado, acesse **Configurações → Avançado → Reiniciar instalação**. Clique em **Reiniciar do zero** para abrir o alerta, e escolha **Cancelar** ou **Sim, apagar e reiniciar**. Não há senha, palavra ou código extra para digitar neste passo. Somente a confirmação afirmativa envia uma operação destrutiva ao servidor.
 
-## 0.8.0 — Favoritos, projetos e ações em lote (04/11/2026)
+Se confirmado, o sistema remove em uma transação todos os documentos das coleções próprias do cofre (`users`, `entries`, `vault_settings`), limpa a sessão e retorna ao cadastro inicial. **Todos os registros, usuário, configurações, identidade visual e informações de recuperação serão perdidos.** O projeto na Vercel, sua conexão MongoDB e as variáveis de ambiente permanecem. Para preservar dados, exporte um backup criptografado antes; não o armazene junto da senha.
 
-- Favoritos por registro, filtro e ordenação priorizando os favoritos.
-- Filtro por projeto com compatibilidade do campo legado `account`, e suporte a registros sem projeto.
-- Seleção múltipla com mover ou excluir registros, confirmação e tratamento de falhas parciais.
-- Categoria `config` para variáveis ENV não secretas, sem remover `note` dos registros existentes.
-- Sem novas coleções, rotas API ou alteração do formato criptográfico ou backup v1.
-- Build Next.js e testes no Android ainda pendentes.
+**Segurança:** só o administrador autenticado na sessão do site pode acessar a rota destrutiva; a interface só oferece a opção com cofre desbloqueado. Origem e confirmação explícita são conferidas no servidor. Nenhum reset é executado durante atualização/deploy. A transação é necessária: se não estiver disponível na implantação, o reset falha sem exclusão parcial. **Não utilize essa opção numa instalação que contenha dados a preservar sem realizar backup.**
 
-## 0.7.0 — lista compacta e detalhes rápidos (04/11/2026)
+---
 
-- Novo modo Compacta com serviços recolhíveis e linhas de menor altura, sem truncar nomes longos em uma única linha.
-- Primeira seção aberta por padrão; pesquisa/filtros expandem grupos pertinentes. Cartões e Tabela permanecem disponíveis.
-- No celular, preferências legadas de cartões usam Compacta até o usuário salvar escolha explícita; modo salvo de Tabela permanece.
-- Novo painel rápido de valores, com Mostrar/Ocultar, Copiar, Editar e Excluir. Valores ocultos por padrão no painel.
-- Preferências cifradas aceitam `compact` e marcador opcional de escolha explícita sem migração das coleções ou backup v1.
-- Testes de grupos e preferências, documentação e verificador estrutural atualizados. Build completo Next.js permanece pendente de CI.
+# Meu Cofre — 0.12.0
 
-## 0.6.0 — tela compacta e importador inteligente de ENV (04/11/2026)
+**Pesquisa compacta no celular:** toque no ícone da lupa à esquerda de **Pesquisar credenciais** para expandir o campo. Ao recolher, a pesquisa é limpa. O antigo conjunto de botões roláveis (Todos/APIs/Logins/Tokens/Config/Notas) foi substituído pelo botão **Filtros**, que abre uma lista compacta de tipo, serviço e projeto. Um contador indica filtros ativos mesmo depois de fechar o painel. Favoritos e seleção múltipla continuam disponíveis.
 
-- Cabeçalho compacto; engrenagem ao lado de Bloquear. Removidos selo Cofre pessoal, frase promocional longa e painéis redundantes da página inicial.
-- Botões Novo e Importar ENV na tela de registros, com busca, filtro e agrupamento por serviço.
-- Cadastro: serviço e projeto separados, URL removida do formulário sem perder URLs antigas, valor protegido com Mostrar/Ocultar e Copiar integrados.
-- Importação de arquivo ENV/texto: reconhecimento de serviços por prefixos, prévia por grupos com seleção, correção de serviço/tipo/projeto e proteção contra duplicatas.
-- Parser somente no navegador, até 128 KiB/150 variáveis, sem incluir valores na prévia. Registros criptografados individualmente antes da persistência.
-- Configurações preservadas; backup/restauração e estrutura MongoDB movidos para Configurações/Avançado. Backup v1 compatível.
-- Testes unitários para parser, classificação de serviços, duplicatas, limites, formulário e compatibilidade de dados.
-- Typecheck completo/compilação Next.js e teste real no navegador continuam dependentes do CI/ambiente implantado.
+**Nota histórica da 0.12.0:** o teste isolado era a alternativa recomendada antes da opção administrativa de reinício da 0.13.0. Agora a instalação de desenvolvimento atual pode ser reiniciada voluntariamente, após aviso de perda de dados.
 
-## 0.5.0 — instalação única e direta (04/11/2026)
+---
 
-- Substituído o assistente de infraestrutura de cinco etapas por cadastro inicial único: nome de usuário, senha única e confirmação do banco configurado.
-- Preparação automática e não destrutiva das três coleções e índices ao criar a primeira conta.
-- Código de recuperação exibido apenas depois que a conta foi persistida com sucesso.
-- Excluídos endpoints e componentes legados de bootstrap remoto e token de autorização da Vercel; URI, nome do banco e segredo de sessão continuam na hospedagem.
-- Instalação só aceita o primeiro documento `users/owner`; em site público ainda vazio, o primeiro visitante pode criar a conta. Restringir acesso à implantação antes de instalar.
-- Login, cifragem e backups v1 existentes mantidos. Typecheck e build completo pendentes no CI.
+# Meu Cofre — 0.11.0
 
-## 0.4.4 — instalação sem segundo token (04/11/2026)
+O Meu Cofre pode ser apresentado com **nome, descrição, cor principal, logotipo e ícone próprios**. Em **Configurações → Nome e aparência**, o administrador escolhe cores e imagens locais, que são convertidas em PNG/WebP de até 64 KB cada antes de salvar. A aparência fica pública para permitir mostrar a marca no login; **não use uma imagem com credenciais**. As alterações aparecem sem novo deploy.
 
-- Removido o campo `VAULT_SETUP_TOKEN` do cadastro e a dependência dessa ENV na API.
-- Após validar o token Vercel na instalação, o servidor emite cookie temporário `HttpOnly`, `SameSite=Strict`, assinado com `SESSION_SECRET`, restrito ao projeto e com duração de até 48 horas. Cookie não contém tokens da Vercel nem credenciais Atlas.
-- Cadastro só gera a chave de recuperação depois de confirmar autorização no servidor.
-- Instalações iniciadas em versões anteriores podem reautorizar a criação com um token Vercel, sem recriar banco ou coleções.
-- Ao criar a conta, o cookie temporário é apagado e outras tentativas são bloqueadas pela existência do administrador.
-- Mantidos login com uma senha, recuperação offline, criptografia, backup e configurações online; CI completo e teste real Vercel/Atlas continuam pendentes.
+**Tema inicial padrão: Claro** em todas as telas, inclusive antes de fazer login e instalar. Depois de desbloquear, preferências de tema (Claro, Preto ou Sistema) previamente salvas e cifradas continuam respeitadas. Instalações antigas sem cor ou imagens usam a identidade padrão. Imagens e cor ficam no documento `users/owner`, sem novos Secrets ou coleções. Ícone antigo no navegador pode exigir atualizar a aba por cache do browser.
 
-## 0.4.3 — senha única para acesso e cofre (04/11/2026)
+**Segurança das imagens:** não aceita upload SVG/HTML ou URL externa. O servidor revalida as imagens PNG/WebP, formato, limites e dimensões; a mudança de aparência exige uma sessão válida. O formato de backup v1 e os registros criptografados não foram alterados.
 
-- Cadastro exige apenas token de ativação, usuário e uma senha de 10 a 256 caracteres, com contador e Mostrar/Ocultar.
-- Login bem-sucedido usa a mesma senha para autenticar e desbloquear localmente os registros, sem segunda solicitação para novas contas.
-- O backend armazena apenas hash scrypt, enquanto o navegador usa PBKDF2 com salt diferente para proteger a chave AES-GCM.
-- Recuperação pelo código offline reembrulha a chave com a nova senha; hash de login e envelope são atualizados juntos.
-- Contas anteriores com duas senhas continuam aceitas pelo desbloqueio legado; o esquema, os registros e o backup v1 permanecem compatíveis.
-- Testes criptográficos e de contratos adicionados; build Next.js completo ainda requer o CI.
+---
 
-## 0.4.2 — campos de ativação e senhas (04/11/2026)
+# Meu Cofre — versão 0.10.0
 
-- Token de ativação, senha de login e senha do cofre com contagem de caracteres e ação Mostrar/Ocultar independente.
-- Exigência mínima de ambas as senhas ajustada para 10 caracteres; máximo de cadastro 256, sem impor teto de 10.
-- Política alinhada na interface, validação do backend, criação da chave cifrada e recuperação de login.
-- Novos testes criptográficos para mínimo de 10, rejeição de 9 e 257, e preservação de recuperação offline.
-- Sem migração de chaves, alteração no banco, credenciais incorporadas ou nova dependência.
-- Testes Next.js completos e revisão de segurança ainda pendentes do CI.
+Cofre pessoal web reutilizável. Esta versão substitui o nome exibido **Drilemoz Vault** por **Meu Cofre**, mas permite que cada pessoa configure o título e a descrição de sua própria instalação.
 
-## 0.4.1 — importação ENV e ações de campos protegidos (04/11/2026)
+## Instalação por outras pessoas
 
-- Etapa Token Vercel: botões Colar, Limpar, Mostrar e Ocultar, com leitura de clipboard mediante permissão e fallback manual.
-- Etapa MongoDB: os mesmos controles para `MONGODB_URI` e novo botão Importar ENV (`.env`, `.env.txt`, `.txt`), usando apenas `MONGODB_URI` e `MONGODB_DB`.
-- Importação inteiramente local, limitada a 128 KiB, sem enviar arquivo/segredos ao servidor; confirmação antes de sobrescrever campos preenchidos.
-- Novos testes para formato de arquivo Atlas, segurança, duplicatas e interface; esquema MongoDB, endpoints, backups e criptografia preservados.
-- Typecheck completo, build Next.js e verificação visual/mobile reais ainda dependem do CI/ambiente.
+Cada instalador cria sua própria implantação e um banco MongoDB separado, configura `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET` na hospedagem, publica o código e acessa o site. Na tela única de instalação, informa **Nome do cofre**, **Descrição curta**, **Usuário** e **Senha de acesso**. Após criar a conta, guarda o código de recuperação. Não precisa de token Vercel adicional.
 
-## 0.4.0 — instalação com ajuda, banco selecionável e coleções automáticas (04/11/2026)
+Esta é uma aplicação **de uma conta administradora por instalação**. Não há cadastro público ou compartilhamento multiusuário dentro da mesma implantação. Se desejar distribuir o projeto, cada pessoa poderá publicar sua própria cópia; habilitar múltiplas contas será uma evolução separada.
 
-- Assistente com 5 etapas, ajuda contextual e links oficiais para obter o token Vercel e a URI MongoDB Atlas.
-- Teste da conexão e listagem restrita a bancos autorizados, com entrada manual quando a listagem não é permitida.
-- Criação não destrutiva das coleções `users`, `entries`, `vault_settings` e seus índices; recusa banco com registros nas coleções do cofre.
-- Gravação de ENV na Vercel, token de ativação exibido uma vez e opção de solicitar um novo deploy de Produção.
-- Pedido de deploy não é confundido com READY; opção de redeploy manual sempre disponível.
-- Compatibilidade do formato cifrado e dos backups preservada; nenhum segredo real incluído.
-- Typecheck completo, build Next.js, integração Vercel/Atlas e auditoria de segurança continuam pendentes no CI/produção.
+Em **Configurações → Nome e apresentação**, o dono pode renomear a instalação e mudar a descrição. A identidade pública (não secreta) é lida do documento `users/owner`; não há nova coleção, nova ENV ou alteração nos segredos criptografados. Bancos anteriores sem esses campos exibem **Meu Cofre** como padrão.
 
-## 0.3.0 — instalação guiada pela web (03/11/2026)
+**Compatibilidade:** para permitir abrir backups anteriores, os identificadores internos `drilemoz-vault-backup`, `DV1-` e as informações criptográficas legadas foram preservados. O novo nome não altera o URL, domínio ou nome do repositório GitHub — essas operações são independentes.
 
-- Assistente de infraestrutura acessível quando a conexão MongoDB ainda não está configurada; orientações também disponíveis quando o serviço está indisponível ou antes de criar a conta.
-- Autorização temporária pelo token Vercel verificado para o ID **da própria implantação**, sem salvar PAT no navegador, banco ou código.
-- Entrada da URI Atlas SRV e nome de banco, teste de conexão, verificação de ausência de administrador e gravação das ENV na Vercel com Secret/Config e Production.
-- Geração de token único de ativação, exibido uma vez; `SESSION_SECRET` é gerado somente quando ausente, para não invalidar sessões existentes.
-- Após salvar ENV, exige redeploy de Produção. Conta e recuperação offline permanecem no fluxo original após o redeploy.
-- O MongoDB continua guardando dados e preferências cifrados, mas **não sua própria URI**; essa configuração de infraestrutura é um segredo externo de bootstrap.
-- Regras contra destinos arbitrários de conexão e registro de dados secretos no ZIP; testes unitários adicionais.
-- Testes Next.js completos, API real Vercel/Atlas e auditoria de segurança ainda pendentes.
+**Instalação pública:** sem bloqueio de ativação na 0.10.0, um site ainda vazio pode ser reivindicado pelo primeiro visitante. Restrinja o acesso durante a instalação inicial e conclua a criação da conta antes de divulgar o endereço.
 
-## 0.2.2 — diagnóstico seguro de inicialização (03/11/2026)
+---
 
-- `/api/status` agora emite referência aleatória e registra apenas categoria sanitizada em logs Vercel, sem URI, mensagens, stack ou credenciais.
-- A tela de indisponibilidade exibe orientações de configuração, rede e logs, sem afirmar uma causa que a captura não comprova.
-- Incluídos testes de classificação de erro, privacidade e ausência de exposição da categoria na resposta pública.
-- Preservados login, código de recuperação, coleções, criptografia, backups, formatos e Secrets.
-- Diagnóstico real da Vercel/Atlas permanece pendente de acesso aos logs de produção; build e typecheck precisam de execução no CI.
+## Novidades 0.9.0 — importador ENV com revisão inteligente (04/11/2026)
 
-## 0.2.1 — correção da integração online (03/11/2026)
+- **Dois modos de importação:** salvar cada variável como um registro independente ou criar um **grupo ENV por serviço**. Um grupo contém as variáveis do serviço no mesmo registro AES-GCM; na visualização, cada variável possui Mostrar/Ocultar e Copiar próprios.
+- **Duplicatas visíveis na prévia:** nomes já cadastrados no mesmo projeto, tanto individualmente quanto dentro de um grupo, são identificados e preservados por padrão. Para substituir um valor é preciso habilitar explicitamente a revisão, marcar a variável e confirmar a operação. Nada é sobrescrito automaticamente.
+- **Agrupamento incremental:** novos nomes podem ser acrescentados a um pacote ENV existente, mantendo chaves antigas; uma substituição autorizada altera somente o valor correspondente. Alterações em grupos podem ser editadas posteriormente, com valores ocultos por padrão.
+- **Serviços adicionais:** suporte a mais prefixos (GitLab, Hugging Face, Stripe, Neon, Upstash, Twilio, Resend etc.), incluindo prefixos de frontend como `VITE_` e `NEXT_PUBLIC_`. Os serviços detectados permanecem editáveis na prévia.
+- **Pesquisa e filtros:** encontram nomes e categorias das variáveis guardadas em grupos, sem pesquisar os valores secretos. Se o pacote ultrapassar 12 KiB, a importação é rejeitada antes de qualquer gravação e recomenda usar modo individual.
+- **Compatibilidade:** banco, API, documentos cifrados, login, recuperação e backups v1 preservados. Um grupo é um registro normal com `secret` em formato JSON marcado, cifrado inteiro. Versões antigas exibem esse JSON como texto protegido, sem interface de itens do grupo; faça backup antes de rollback.
+- **Testes:** validados localmente parser, agrupamento, substituição explícita, criptografia e filtros; build Next.js ainda depende do CI.
 
-- Corrigidos os dois erros TS2552 do workflow 3 em `src/app/page.tsx`: definições ausentes de `loadSettings` e `saveSettings`.
-- Carregamento faz GET `/api/settings` e descriptografa preferências com a chave local; ausência de configurações usa padrão sem escrita.
-- Salvamento cifra no navegador, faz PUT `/api/settings` e só atualiza o estado após resposta de sucesso.
-- Bloqueia sobrescrita de preferências se a carga falhar, até um novo desbloqueio.
-- Preservados `users`, `entries`, `vault_settings`, esquema de backups, autenticação e variáveis da Vercel.
-- Testes completos de TypeScript e build ainda dependem do CI.
+## Novidades 0.8.0 — Organização inteligente (04/11/2026)
 
-## 0.2.0 — configurações online criptografadas (03/11/2026)
+- **Favoritos:** marcar/desmarcar registros, filtrar somente favoritos e destacar no topo. A preferência de favorito é parte do registro cifrado (campo `favorite` opcional); registros antigos continuam compatíveis.
+- **Projetos:** filtro por projeto cadastrado ou legado (`account`), incluindo "Sem projeto". O nome nunca sai do navegador em texto simples.
+- **Ações em lote:** seleção explícita, selecionar registros filtrados, mover para outro projeto ou remover o projeto, e excluir em lote mediante confirmação. Operações gravadas individualmente pela API existente; se uma falhar, o restante é preservado e o erro é informado.
+- **Configuração:** categoria própria para parâmetros ENV como nomes de banco, cache e toggles; categoria "Nota segura" continua válida em registros antigos. O importador classifica novos parâmetros, sem reclassificar registros existentes sem consentimento.
+- **Compatibilidade:** MongoDB, API, criptografia AES-GCM, backup v1 e preferências de visualização permanecem inalterados. Novos campos ficam dentro dos registros cifrados.
+- **Validação:** ver `docs/VALIDATION.md`; compilação Next.js completa pendente do CI.
 
-- O Drilemoz Vault passa da fase de demonstração para desenvolvimento contínuo. Não significa aprovação para dados reais.
-- Implementada a coleção `vault_settings` (um documento por dono) contendo somente configuração cifrada no navegador por AES-GCM.
-- Novo painel de administração com tema Claro/Preto/Sistema, cartões ou tabela, bloqueio por inatividade e nomes de projetos.
-- Preferências protegidas no servidor por sessão autorizada, escrita JSON de mesma origem e validação conservadora do envelope cifrado.
-- `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET` e `VAULT_SETUP_TOKEN` continuam obrigatoriamente nas variáveis da Vercel.
-- Exportação inclui as preferências cifradas no JSON de backup; importação pergunta antes de substituí-las.
-- Novos testes de criptografia de configurações, validação, adulteração e recuperação offline da chave.
-- Nenhum segredo de MongoDB, Vercel ou GitHub incluído no código-fonte.
-- Compilação Next.js, teste autenticado da API e auditoria de infraestrutura ainda pendentes no CI.
+# Drilemoz Vault 0.7.0 — registros compactos e painel rápido
 
-# Histórico
+A versão 0.7.0 reduz o espaço dos registros no celular: **linhas compactas por serviço**, seções que expandem/recolhem e nomes longos que podem quebrar linha em vez de serem cortados com reticências. Inicialmente, o primeiro serviço fica aberto; na busca ou após aplicar filtros, os serviços correspondentes se abrem, exceto os recolhidos explicitamente pelo usuário.
 
-## 0.1.1 — 03/11/2026
+Toque em qualquer registro para abrir um **painel rápido** com valor oculto por padrão e ações **Mostrar, Copiar, Editar e Excluir**. O editor completo só aparece ao escolher Editar. Cartões e Tabela continuam disponíveis em **Configurações → Visualização dos registros**, com a opção **Compacta**. Preferências permanecem cifradas e salvas em `vault_settings`; novos cofres usam Compacta, e no celular cartões salvos antes da 0.7.0 serão apresentados em Compacta até uma escolha explícita do usuário. Uma escolha explícita por Cartões/Tabela prevalece também no celular.
 
-- Corrigidos os sete erros TS2345/TS2322/TS2554 do workflow 1 em autenticação e scrypt.
-- As verificações de tipos agora estreitam `unknown` para `string` após validação efetiva.
-- `passwordDigest` conserva os parâmetros scrypt existentes sem usar o overload incompatível de `promisify`.
-- Sem alteração de estrutura do MongoDB, formato dos envelopes cifrados, backup, tokens ou Secrets.
-- Validação completa `npm run typecheck`, `npm test`, `npm audit` e `npm run build` pendente do CI.
+**Compatibilidade:** não há migração de coleções, contas, registros ou backup. A preferência v1 suporta `view: compact` e um `viewSelection: explicit` opcional. Backups antigos com Cartões ou Tabela continuam válidos; versões anteriores a 0.7.0 não conseguem validar a preferência `compact` se você voltar para um deploy antigo, embora os registros cifrados não sejam alterados. A recuperação e a importação ENV continuam funcionando.
 
-## 0.1.0 — 03/11/2026
+Validações locais e pendências em `docs/VALIDATION.md`. O projeto ainda depende do typecheck, build Next.js e teste em dispositivo real no CI.
 
-- Interface responsiva, dashboard, filtros, categorias e gestão de registros cifrados.
-- Configuração inicial de conta única sem e-mail/SMS, login com scrypt e bloqueio básico de tentativas.
-- Criptografia no navegador com PBKDF2-HMAC-SHA256 e AES-256-GCM; recuperação por código offline via HKDF.
-- Banco MongoDB Atlas, APIs Next.js, cookies HTTP-only e políticas de segurança de browser.
-- Exportação/restauração de backup criptografado na mesma conta e recuperador HTML independente.
-- Testes unitários de criptografia, verificação estrutural e workflow CI.
-- Build Next.js e testes de deploy pendentes; uso limitado a credenciais fictícias.
+---
+
+## Histórico anterior
+
+# Drilemoz Vault 0.6.0 — interface compacta e importação inteligente
+
+A tela inicial agora privilegia **Meus registros**, busca e filtros. Há botões **Novo** e **Importar ENV**; a engrenagem no cabeçalho abre **Configurações**, ao lado de **Bloquear**. A frase promocional, o selo “Cofre pessoal” e o painel extenso de navegação foram removidos. Backup/restauração e informações das coleções agora estão em **Configurações**, sendo a estrutura exibida na seção Avançado.
+
+**Novo registro** mantém título/categoria, serviço e projeto opcionais, valor protegido com botões **Mostrar/Ocultar** e **Copiar** no próprio campo e observações recolhidas. A URL não aparece para novos registros, mas URLs de registros antigos são preservadas. Registros existentes continuam decifráveis sem migração do banco.
+
+**Importar ENV** (na tela principal) aceita arquivo de texto ou texto colado, com `NOME=valor`, aspas, comentários e `export`. O parser reconhece grupos conhecidos como MongoDB, GitHub, Cloudflare/R2, **Cloudinary** (separado de Cloudflare), Vercel, Gemini, OpenRouter, Render, API Ninjas e API Football. Chaves desconhecidas ficam em “Outros”, com serviço e categoria editáveis. Uma variável selecionada vira **um registro cifrado**; a prévia mostra nomes/grupos e nunca valores. Um nome repetido no mesmo projeto é ignorado, sem sobrescrever. O projeto pode ser sugerido pelo cabeçalho `# Projeto:` ou `# Nome — backup ...` e corrigido pelo usuário.
+
+O arquivo é lido **exclusivamente no navegador**, limitado a **128 KiB e 150 variáveis**; não há upload do arquivo original. Os valores selecionados são cifrados individualmente pelo código já existente, antes da API gravar no MongoDB. O limite geral continua em **500 registros por cofre**. O banco usa as coleções atuais e o backup JSON v1 permanece compatível.
+
+**Instalação inicial:** permanece uma tela com usuário/senha única, usando `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET` configuradas previamente na Vercel. Não é necessário outro token para criar a conta. O cofre não é um gerenciador de senhas auditado: valide a infraestrutura e mantenha backups independentes antes de usar credenciais reais.
+
+**Validação:** testes locais e verificações de código estão em `docs/VALIDATION.md`; o typecheck completo e `npm run build` ainda precisam passar pelo CI se dependências não estiverem disponíveis localmente.
+
+---
+
+## Histórico de versões anteriores
+
+### 0.5.0 — instalação em uma tela
+
+**Primeira instalação:** informe somente usuário e uma senha única (10 a 256 caracteres) e toque em **Instalar e criar conta**. O site usa a conexão `MONGODB_URI` / `MONGODB_DB` já disponibilizada ao servidor pela Vercel, prepara automaticamente `users`, `entries`, `vault_settings` e índices, cria a conta e **só então** mostra o código de recuperação. Não existe token Vercel nem `VAULT_SETUP_TOKEN` no cadastro; não é necessário passar por cinco etapas ou solicitar deploy durante a criação da conta. A ação **Entrar no cofre** aparece após guardar o código. Bancos com documentos preexistentes nas coleções do Vault não são substituídos. Contas existentes são preservadas; a instalação só pode ocorrer se `users/owner` não existir.
+
+**Configuração única do servidor:** `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET` precisam existir nas variáveis de Produção do projeto. A URL e a senha do banco não são gravadas no próprio MongoDB nem no navegador. Caso o site não conecte, a página mostra quais nomes de variáveis conferir, sem coletar token por outra tela. Alterações de ENV na Vercel só valem para novos deploys.
+
+**Limitação importante da instalação simplificada:** sem autenticação de instalação, o primeiro visitante de um site público ainda vazio pode criar a conta administradora. Instale imediatamente após publicar, mantendo o endereço restrito por controles da hospedagem enquanto não houver usuário; depois que o documento único `users/owner` existir, a criação de novos administradores é bloqueada. Não permita dados reais num site vazio público. Para implantação pública segura, é necessário proteger a instalação por uma medida externa ou opção de ativação autenticada. Senhas, hash e registros não se tornam públicos por isso, mas a primeira reivindicação é sensível.
+
+**Validação:** os testes locais e a verificação estrutural são relatados em `docs/VALIDATION.md`; a execução `npm run typecheck`, `npm run build` e o teste em Vercel/Atlas continuam exigidos antes de considerar a implantação validada.
+
+---
+
+# Histórico — Drilemoz Vault 0.4.4 (fluxo anterior)
+
+Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
+
+> ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## 0.4.4 — ativação simplificada (04/11/2026)
+
+O cadastro exige **usuário + uma senha** e o código de recuperação offline. O segundo token `VAULT_SETUP_TOKEN` não é mais necessário para novas instalações. A instalação guiada valida seu acesso ao projeto por meio do token temporário da Vercel e grava uma autorização de curta duração em cookie HttpOnly, SameSite Strict, protegido por HMAC com `SESSION_SECRET` e limitado ao projeto; o cookie **não contém o token da Vercel**. Após o redeploy, o mesmo navegador reconhece a autorização por até 48 horas. Após criar a conta, a autorização de instalação é invalidada pelo encerramento do fluxo e o cookie é apagado.
+
+**Quem iniciou pela 0.4.3:** depois de instalar a atualização, informe apenas o **token temporário da Vercel** na seção de autorização do cadastro. Não refaça o cluster, as coleções nem a instalação. Se o servidor ainda não recebeu `SESSION_SECRET`, a própria autorização tenta cadastrá-lo na Vercel, e então exige novo deploy. O código de recuperação só é gerado **após** o servidor confirmar a autorização. Se o cookie expirar ou o navegador mudar, reautorize com o token Vercel. Tokens de versões anteriores que ainda existam em `VAULT_SETUP_TOKEN` ficam sem uso e podem ser removidos manualmente após confirmar a instalação.
+
+## 0.4.3 — senha única, cadastro e acesso simplificados (04/11/2026)
+
+Desde a 0.4.4, o cadastro pede **uma só senha**, de 10 a 256 caracteres, além do usuário (o token de ativação separado foi eliminado). A senha permite fazer login e desbloquear automaticamente o cofre; ela é enviada por HTTPS para autenticação no servidor (que guarda somente um hash com scrypt) e também usada no navegador com PBKDF2 e salt distinto para abrir a chave criptográfica. A criptografia AES-256-GCM dos dados e o backup v1 continuam iguais.
+
+Na recuperação, o código offline permite trocar essa única senha sem recifrar os registros: o navegador reembrulha a chave localmente, e a API altera o hash e o envelope na mesma atualização. Contas antigas com duas senhas distintas continuam usando o desbloqueio legado e podem ser unificadas pelo fluxo de recuperação. A senha nunca é escrita em ENV, banco de dados em claro, localStorage ou logs. O código de recuperação continua necessário para recuperar uma senha esquecida, sem e-mail ou telefone.
+
+## 0.4.2 — criação da conta mais clara (04/11/2026)
+
+Na etapa **Criar conta**, a **senha única de acesso** mostra contador de caracteres e botão **Mostrar/Ocultar**. Os campos continuam ocultos por padrão, sem gravação em armazenamento local, logs ou URL. Mostrar um segredo o torna visível na tela; evite capturas e use o recurso somente em lugar privado.
+
+As duas senhas agora aceitam **10 caracteres como mínimo**, em vez de 12 (login) e 14 (cofre). **Dez não é um limite máximo**: o limite superior de cadastro é 256 caracteres, para não proibir senhas mais fortes. A regra foi alinhada no formulário, no backend (`goodPassword`), na criptografia (`createVault`) e na recuperação da senha de login. Contagens refletem o comprimento utilizado na validação JavaScript. Senhas já existentes, hashes, chaves e backups mantêm compatibilidade; nenhuma migração é necessária. Prefira uma senha longa, única e não reutilizada; esta redução de mínimo é uma escolha de usabilidade e não substitui auditoria.
+
+## 0.4.1 — importação ENV e preenchimento facilitado (04/11/2026)
+
+Na **etapa 1 — Token Vercel**, o campo possui botões **Colar**, **Limpar** e **Mostrar/Ocultar**. O token fica oculto por padrão; mostrar o valor expõe o conteúdo na tela enquanto a ação estiver ativa. O botão Colar usa a API de área de transferência do navegador (HTTPS). Se a permissão for negada, toque e segure no campo para colar manualmente. A limpeza altera somente o formulário atual, sem revogar o token na Vercel.
+
+Na **etapa 2 — MongoDB**, o campo `MONGODB_URI` possui as mesmas ações e o botão **Importar ENV**. O importador aceita `.env`, `.env.txt` e arquivos de texto equivalentes, limitado a **128 KiB**. Lê comentários, pares `NOME=valor`, aspas e prefixo `export`. Aproveita **somente** `MONGODB_URI` e, quando presente, `MONGODB_DB`; ignora `MONGODB_USERNAME` e `MONGODB_PASSWORD` separados porque a URI já contém as credenciais. Não envia o arquivo ao servidor, não registra conteúdo em logs e não apresenta valores secretos no aviso. Pergunta antes de substituir campos já preenchidos e exige testar a conexão antes de continuar.
+
+Exemplo de arquivo **fictício**, sem senha real:
+
+```dotenv
+MONGODB_URI="mongodb+srv://USUARIO_EXEMPLO:SENHA_FICTICIA@cluster.exemplo.mongodb.net/?retryWrites=true&w=majority"
+MONGODB_DB="drilemoz_vault"
+```
+
+Para salvar de fato a configuração, o usuário ainda precisa concluir o assistente e autorizar o envio das variáveis à Vercel. **Não publique arquivos `.env` no GitHub nem compartilhe capturas com valores mostrados.** A mudança não altera as coleções, o formato dos backups ou a criptografia dos registros.
+
+## 0.4.0 — configuração pelo próprio portal (04/11/2026)
+
+A instalação é dividida em **cinco etapas** e cada tela contém ajuda acessível pelo navegador:
+
+1. **Vercel:** obtenha um token em [vercel.com/account/tokens](https://vercel.com/account/tokens) → **Create Token**. Nome sugerido: `Drilemoz Vault - instalação`. Selecione o escopo que inclui o projeto, escolha expiração curta quando oferecida, copie uma única vez e cole no portal. **Este NÃO é um token GitHub.** Revogue-o no painel depois de terminar. O servidor verifica o acesso ao **VERCEL_PROJECT_ID da implantação atual** antes de iniciar qualquer alteração.
+2. **MongoDB Atlas:** entre em [cloud.mongodb.com](https://cloud.mongodb.com), abra o cluster → **Connect → Drivers → Node.js** e obtenha `mongodb+srv://...`. O usuário deve ter `readWrite` no banco escolhido (configuração em **Database Access**). Em **Network Access**, autorize apenas origens apropriadas — não abra acesso amplo para resolver erro. Troque senhas expostas anteriormente.
+3. **Banco:** após testar a URI, o assistente tenta listar **somente bases de dados autorizadas**. Se o Atlas não permitir a listagem, continua possível informar `drilemoz_vault` manualmente. O nome `admin`, `config`, `local` e `test` é recusado. O assistente só cria no banco escolhido as coleções `users`, `entries`, `vault_settings`; cria índices úteis e **nunca exclui coleções ou dados**. Recusa coleções do Vault já preenchidas.
+4. **Salvar infraestrutura:** a Vercel recebe `MONGODB_URI` como Secret, `MONGODB_DB` como Config e `SESSION_SECRET` quando ausente. São valores **exclusivos de Production** e a URI não é armazenada no MongoDB. O navegador recebe uma autorização temporária de instalação, sem outro token visível.
+5. **Publicar e ativar:** o portal permite **solicitar** um novo deploy de Produção, mas é preciso conferir `READY`. Se falhar, use **Deployments → Redeploy**. Depois, no mesmo navegador, crie o usuário, a senha única e o código de recuperação. Não é preciso digitar outro token; se a autorização tiver expirado, reautorize com um token da Vercel.
+
+**Importante:** a ativação automática não consegue criar ou pagar pelo cluster Atlas, editar as regras de IP ou garantir que a Vercel aplicou as novas ENV. O pedido de deploy não comprova funcionamento. Se o deploy falhar, nenhuma credencial será inserida no GitHub e os dados existentes no Atlas não serão apagados. Não reutilize o mesmo token de Vercel para operação contínua.
+
+**Segurança:** o formulário de configuração é exposto publicamente até a criação do administrador, mas exige autorização do proprietário do projeto para operações de bootstrap. É necessário WAF/limitação de abuso, revisão de frontend e auditoria antes de guardar dados reais.
+
+## 0.3.0 — Instalação guiada pelo próprio site
+
+Agora é possível configurar a conexão **pelo navegador**, em um assistente para a primeira instalação e para o caso de falha de conexão anterior. Nenhum arquivo `.env` é salvo no repositório nem no MongoDB.
+
+1. Publique o Next.js em um **projeto Vercel pessoal**. Nas configurações de ENV, ative **Automatically expose System Environment Variables**, de modo que a função receba `VERCEL_PROJECT_ID`; gere um novo deploy de Produção. Sem essa variável, o assistente apenas orienta como habilitá-la. Se estiver usando equipe Vercel, o backend também consulta `VERCEL_ORG_ID` quando disponível.
+2. No portal, abra **Configurar conexão pelo site**. Informe um **Access Token Vercel de curta duração** com permissão sobre o projeto implantado. O token é utilizado somente para a chamada atual à API e não é gravado em cookies, banco, navegador ou ZIP. Revogue-o após a instalação.
+3. Informe `MONGODB_URI` obtida em Atlas → Connect → Drivers e `MONGODB_DB`. Por segurança, o assistente aceita somente `mongodb+srv://...@*.mongodb.net/` com credenciais válidas, TLS não desabilitado e banco lógico com nome validado. O backend testa conexão e recusa sobrescrever uma base que já possui administrador.
+4. Em **Gravar na Vercel**, a API cadastra `MONGODB_URI` (Secret), `MONGODB_DB` (Config) e `SESSION_SECRET` se faltar, somente em **Production**. A URI permanece **fora do MongoDB** para evitar a dependência circular.
+5. O navegador recebe uma autorização temporária (cookie HttpOnly). Faça **Redeploy Production** e aguarde `READY`. Não existe mais um token de ativação separado para copiar.
+6. Reabra o site **no mesmo navegador**: após a conexão, crie usuário, uma senha de acesso e o código de recuperação offline. Caso a autorização tenha expirado, use novamente apenas um token temporário da Vercel. As configurações comuns (tema, projetos, visualização) permanecem no MongoDB em `vault_settings`, cifradas no navegador.
+
+**Limites:** este assistente não configura automaticamente a lista de IPs permitidos no Atlas, não descobre senhas, não cria o cluster e não torna a hospedagem gratuita imune a ataques. Vercel Hobby tem saída de rede sem IP estável garantido. Se o Atlas não permitir a conexão, o teste falhará; não libere `0.0.0.0/0` como solução permanente para um cofre de credenciais. Se o cofre já contém um administrador, a reinstalação é bloqueada; mudanças de infraestrutura devem ser feitas pelos controles administrativos da Vercel.
+
+**Segurança:** só digite tokens e credenciais no endereço HTTPS exato do seu projeto e em um dispositivo confiável. Um site ou JavaScript comprometido pode roubar um token Vercel digitado na interface. Nenhuma credencial fornecida como exemplo foi embutida no projeto.
+
+## 0.2.2 — diagnóstico seguro de falhas do Atlas (03/11/2026)
+
+- A tela **Serviço indisponível** agora mostra um identificador de diagnóstico quando `/api/status` retorna 503, junto a um checklist de configuração da Vercel/Atlas.
+- Os logs das funções da Vercel registram apenas `[vault-status] reference=... category=...`. Não são registradas URI, credenciais, hostnames, mensagens nem stacks do MongoDB.
+- Categorias internas: `MONGODB_ENV_MISSING`, `MONGODB_URI_FORMAT`, `MONGODB_AUTH`, `MONGODB_CONNECTIVITY` e `MONGODB_UNCLASSIFIED`. **Conectividade não prova que o IP seja a causa**; inclui DNS, firewall, cluster offline e outras falhas.
+- A API pública devolve somente a mensagem genérica e um código aleatório para correlação com logs. A classificação é restrita aos logs do servidor.
+- Nenhuma alteração na conexão criptográfica, coleções ou valores de Secrets. A correção **não libera IPs nem corrige credenciais automaticamente**; o administrador deve investigar e ajustar o ambiente.
+- A validação final requer `npm run typecheck`, `npm test`, `npm audit` e `npm run build` no CI, além da conexão real na Vercel.
+
+### Como resolver a tela Serviço indisponível
+
+1. No **Meu Vercel → Projeto → Variáveis de ambiente**, confira se `MONGODB_URI` (Secret) e `MONGODB_DB` (Config) existem em **Production**. Sem essas duas variáveis, `/api/status` não consegue consultar a coleção `users`. `SESSION_SECRET` continua necessário para login e autorização, mas não é a primeira consulta da tela. `VAULT_SETUP_TOKEN` é legado e não é mais exigido.
+2. Após cadastrar ou editar as ENV, execute **um novo deploy** de produção; alterações não são aplicadas retroativamente ao deploy já em execução.
+3. No Atlas, confirme que o cluster está ativo, que o usuário de banco tem permissão no banco escolhido, que a senha na URI é a atual e que o servidor tem acesso de rede permitido. **Não** autorize `0.0.0.0/0` como atalho permanente para um cofre.
+4. No painel Vercel, abra **Logs** do deploy de produção e procure o identificador exibido na tela em linhas que começam com `[vault-status]`. A categoria ajuda a separar ENV, formato, autenticação e conectividade sem expor credenciais.
+5. Teste novamente. Se o erro persistir, compartilhe somente a **categoria e referência** do log, nunca a URI ou a senha.
+
+## Correção 0.2.1 — integração das configurações online (workflow 3)
+
+- Corrigidas as referências a `loadSettings` e `saveSettings` na página principal: a API `/api/settings` passa a ser chamada para carregar e salvar as preferências cifradas.
+- Na ausência de um documento `vault_settings`, o painel usa os valores padrão **sem sobrescrever o banco**. Ao salvar, a interface aguarda a confirmação da API antes de alterar o estado local.
+- Se a leitura ou descriptografia falhar, o salvamento fica desabilitado até um novo desbloqueio, evitando substituir preferências antigas por valores padrão.
+- Não muda MongoDB, formato dos registros, envelopamento da chave, recuperação ou variáveis da Vercel. Nenhuma migração necessária.
+- Os logs do workflow 3 confirmam `npm install` e dois erros TS2552 no `typecheck`; as etapas posteriores não foram executadas. Esta correção precisa ser validada pelo próximo GitHub Actions.
+
+## Novo na 0.2.0 — painel de administração online
+
+O projeto agora tem três áreas dentro do cofre desbloqueado: **Registros**, **Configurações** e **Estrutura dos dados**. A área Configurações permite salvar no MongoDB, sem redeploy, as preferências de tema (preto/claro/sistema), modo de exibição (cartões/tabela), bloqueio por inatividade (1, 5, 10, 15 ou 30 minutos) e lista de nomes de projetos.
+
+- As configurações são cifradas com AES-256-GCM no navegador antes da escrita em `vault_settings`; não são legíveis nem pesquisáveis no MongoDB. O backend guarda apenas IV, texto cifrado, ID e data de alteração.
+- Os projetos de organização são sugeridos no editor de registros, mas todos os nomes e dados do item continuam cifrados em `entries`.
+- A nova aba Estrutura dos dados documenta `users`, `entries` e `vault_settings`. **Não** oferece terminal MongoDB ou acesso irrestrito ao banco.
+- O backup JSON v1 passa a trazer opcionalmente o documento cifrado de configuração. Na restauração, o sistema pergunta separadamente se deseja substituir as preferências online. Backups antigos sem essa informação continuam válidos.
+- Para instalar em outro aparelho, faça login e desbloqueie o cofre; as configurações online são carregadas após a abertura da chave. Não usamos `localStorage` para senhas nem para dados secretos.
+
+**Limite técnico:** não é possível guardar **tudo** dentro do MongoDB sem um segredo de inicialização. `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET` permanecem no backend da Vercel. `VAULT_SETUP_TOKEN` não é exigido nas novas instalações. Não existe uma tela que revele essas chaves.
+
+## Correção 0.1.1 (workflow 1)
+
+- Os validadores `goodPassword`, `goodUsername` e `validVerifier` agora usam *type predicates* e validam dados desconhecidos antes de serem tratados como `string` nas rotas de cadastro, login e recuperação.
+- `scrypt` usa o callback tipado do Node.js, mantendo os parâmetros `N=32768`, `r=8`, `p=3` e `maxmem=256 MiB`; não há mudança deliberada de formato de senha armazenada.
+- Corrigidos os 7 erros de TypeScript identificados no workflow 1; a correção ainda aguarda confirmação de `npm run typecheck` completo no CI.
+
+## Recursos implementados
+
+- Instalação atual em uma tela, com usuário e senha única; versões antigas usavam token temporário da Vercel.
+- Login por nome/senha sem depender de e-mail/telefone. Senha de autenticação armazenada no servidor com `scrypt` e salt; cookies de sessão HTTP-only, SameSite Strict, assinatura HMAC e expiração de 8 horas.
+- A senha única é enviada por HTTPS para autenticação; o servidor guarda apenas hash scrypt e salt. Separadamente, o navegador deriva a chave via PBKDF2-HMAC-SHA256 (600.000 iterações e salt distinto), e cifra registros com AES-256-GCM e IV novo em cada alteração.
+- Código de recuperação de 256 bits criado no navegador, guardado fora do celular. Pode redefinir a senha **de login** e desbloquear o cofre com a chave de recuperação, sem transmitir o código em claro ao servidor (envia apenas verificador derivado).
+- Cadastro, pesquisa, edição e exclusão de APIs, logins, tokens e notas — título, categoria, URL, conta e texto também ficam cifrados no MongoDB.
+- Backups JSON cifrados, restauração na mesma conta/chave e arquivo `tools/recuperar-offline.html` que abre o backup **sem servidor** usando sua senha de acesso ou código de recuperação.
+- Interface mobile-first com temas preto/claro/sistema, painel de configurações online cifradas e nenhuma telemetria própria.
+- No máximo 500 registros no limite de aplicação atual, independente do espaço total do plano Atlas.
+
+## Preparar o GitHub e a Vercel
+
+1. Extraia o ZIP no computador ou no Termux e **envie os arquivos internos à raiz** do repositório GitHub privado já ligado à Vercel. Não publique o ZIP inteiro como arquivo do repositório. Não sobrescreva trabalho existente sem conferir o estado atual.
+2. Na Vercel, selecione **Next.js**, Node.js 22, Root Directory na raiz do repositório. O Vercel deve instalar as dependências com `npm install` e executar `npm run build`.
+3. No **Meu Vercel → Projeto → Variáveis de ambiente**, cadastre as três entradas abaixo para **Produção** se não usar a instalação guiada. Seus valores reais não pertencem ao repositório:
+
+| Variável | Tipo | Como obter |
+|---|---|---|
+| `MONGODB_URI` | **Secret** | MongoDB Atlas → Cluster → Connect → Drivers → Node.js; substitua a senha do usuário da base na URI. |
+| `MONGODB_DB` | Config | `drilemoz_vault` |
+| `SESSION_SECRET` | **Secret** | Gere uma string aleatória forte de 32+ caracteres; exclusiva do projeto. |
+
+Você pode gerar um valor aleatório de 32 bytes com **Node.js/Termux**:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+Execute apenas para gerar `SESSION_SECRET`, quando a instalação guiada não o cadastrar automaticamente. Não publique o resultado aqui ou no GitHub.
+
+4. Em **MongoDB Atlas**, use usuário dedicado com permissão `readWrite` somente no banco `drilemoz_vault`. A conexão utiliza TLS. Configure o acesso de rede conforme sua arquitetura e não suponha que liberar o banco para qualquer IP é isolamento.
+5. Faça um deploy. Na primeira criação da conta, autorize com o token da Vercel se necessário, escolha usuário e senha de acesso e guarde o código de recuperação antes de ativar. O segundo token de ativação não existe mais.
+6. Cadastre somente exemplos falsos. Exporte um backup, feche a sessão e teste a recuperação usando outra janela do navegador e o arquivo offline.
+
+### Testar localmente
+
+```bash
+cp .env.example .env.local
+# edite .env.local com valores de DESENVOLVIMENTO (nunca envie ao GitHub)
+npm install
+npm run dev
+# Abra http://localhost:3000
+```
+
+O sistema não oferece um modo "banco falso": ele requer um MongoDB configurado. A inicialização mostra um erro controlado se o servidor não conseguir conectar ao banco.
+
+### Repositório Git
+
+A estrutura foi pensada para o projeto `drilemozvault` já citado na conversa. Não criei nem alterei um repositório remoto ou projeto Vercel. O campo **Framework** do Meu Vercel deve ser **Next.js**; a opção **Diretório raiz** normalmente fica em branco se a pasta `src/` estiver na raiz da cópia enviada.
+
+## Como recuperar com zero celular e zero e-mail
+
+- Para abrir o site em outro aparelho, lembre seu nome de usuário e sua senha de acesso.
+- Se esquecer sua senha de acesso, use o **código de recuperação impresso** para redefini-la; a nova senha permitirá login e desbloqueio.
+- Se Vercel, GitHub ou MongoDB estiverem indisponíveis, abra **`tools/recuperar-offline.html`** em outro dispositivo confiável e selecione o arquivo `*.vault-backup.json`, junto da senha de acesso **ou** do código de recuperação. O HTML não faz chamadas de rede.
+- Se perder simultaneamente o backup e acesso às contas de hospedagem, ou se perder senha de acesso **e** código de recuperação, não há garantia de recuperação. Guardar o código em papel não substitui backups cifrados.
+
+## Segurança e limites antes da produção
+
+- **Ainda não use senhas reais sem auditoria independente.** A Vercel Hobby pode ter IPs de saída dinâmicos, e o Atlas Free depende de lista de IPs para acesso. Abrir `0.0.0.0/0` pode facilitar testes, mas **não é isolamento de rede** e não é uma configuração adequada para um cofre de produção. Decidir a infraestrutura vem antes do uso real.
+- Uma invasão no código frontend ou na Vercel pode trocar o JavaScript servido e capturar segredos ao serem digitados. Criptografia de dados no banco não impede isso.
+- A senha única é transmitida por HTTPS para autenticação; a mesma senha é processada separadamente no navegador para derivar a chave de descriptografia. O servidor guarda apenas hash scrypt e um envelope cifrado.
+- O backup é criptografado, porém o arquivo pode ser apagado/perdido; mantenha cópias em mídias diferentes e teste a recuperação.
+- A redefinição da senha pelo código de recuperação atualiza o hash de autenticação e o envelope do cofre no mesmo registro, sem alterar os dados cifrados. Uma troca de senha sem código de recuperação ainda não está disponível.
+- WAF, restrição IP de produção, auditoria externa, lockfile e testes de infraestrutura ainda faltam. Veja [docs/SECURITY.md](docs/SECURITY.md).
+
+## Verificação
+
+```bash
+npm run typecheck
+npm test
+npm run verify:files
+npm run build
+npm audit --audit-level=high
+```
+
+O ambiente de geração da entrega tinha Node.js/TypeScript, mas sem acesso ao registro npm. Assim, foi possível validar a implementação de criptografia com testes automatizados e a integridade dos arquivos, **não** instalar dependências, executar o build Next.js, ou provar o funcionamento real do MongoDB e da Vercel. O workflow de CI inclui esses passos. Veja [docs/VALIDATION.md](docs/VALIDATION.md).
+
+## Versão
+
+**0.2.2** — diagnóstico seguro de falhas na inicialização; preserva a administração online e o protocolo de criptografia anterior. Aumentar o versionamento a cada entrega. O projeto é separado do aplicativo Android Meu Vercel. Não há relação oficial com a MongoDB ou Vercel.
+
+## Organização do MongoDB
+
+- `users`: um documento de identificação, autenticação e envelope de recuperação; senha de login nunca armazenada diretamente.
+- `entries`: um documento cifrado por credencial; o servidor não vê títulos, URLs nem valores.
+- `vault_settings`: um documento cifrado com preferências e projetos pessoais.
+
+Consulte [docs/DATA_MODEL.md](docs/DATA_MODEL.md) para os tipos e limites exatos. No plano gratuito, essas coleções são criadas automaticamente na primeira escrita; o painel não tenta administrar usuários ou alterar a infraestrutura do Atlas.

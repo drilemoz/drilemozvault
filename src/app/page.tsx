@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { VaultEnvelope, VaultItem, SealedRecord, OnlineSettings, SealedSettings } from '@/lib/types';
 import OnlineSettingsPanel from '@/components/OnlineSettingsPanel';
 import EnvImportDialog from '@/components/EnvImportDialog';
+import ApiKeyWizard from '@/components/ApiKeyWizard';
 import type { ParsedEnvEntry } from '@/lib/env-import';
 import { decodeEnvBundle, encodeEnvBundle, planEnvImport } from '@/lib/env-bundles';
 import type { EnvBundleEntry, ImportMode } from '@/lib/env-bundles';
@@ -68,6 +69,7 @@ export default function Page(){
   const [filtersExpanded,setFiltersExpanded]=useState(false);
   const searchInputRef=useRef<HTMLInputElement|null>(null);
   const [editor,setEditor]=useState<VaultItem|null>(null);
+  const [showApiWizard,setShowApiWizard]=useState(false);
   const [selectedRecord,setSelectedRecord]=useState<VaultItem|null>(null);
   const [revealSelected,setRevealSelected]=useState(false);
   const [revealedGroupKeys,setRevealedGroupKeys]=useState<string[]>([]);
@@ -149,7 +151,7 @@ export default function Page(){
     const interval = window.setInterval(()=>{
       if(Date.now()-lastActivity >= settings.autoLockMinutes*60_000){
         // Trava ao sair ou ao voltar após longo período sem atividade.
-        setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
+        setKey(null);setItems([]);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
       }
     },5_000);
     return ()=>{events.forEach(ev=>window.removeEventListener(ev,touch));window.clearInterval(interval);};
@@ -284,7 +286,7 @@ export default function Page(){
     const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
     await openWithKey(vaultKey);
   });}
-  function lock(){setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
+  function lock(){setKey(null);setItems([]);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
   async function confirmResetInstallation(){
     if(resetBusy || !resetDialogOpen || mode!=='open')return;
     setResetBusy(true);setError('');
@@ -298,15 +300,15 @@ export default function Page(){
       setResetDialogOpen(false);
     } finally {setResetBusy(false);}
   }
-  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
-  async function save(item:VaultItem){await perform(async()=>{
+  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
+  async function save(item:VaultItem,onSaved?:()=>void){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
     if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
     const exists=items.some(it=>it.id===item.id);
     const record={...item,updatedAt:new Date().toISOString()};
     await call(exists?`/api/items/${item.id}`:'/api/items', exists?'PUT':'POST',await encryptItem(key,record));
     setItems(prev=>exists?prev.map(it=>it.id===item.id?record:it):[record,...prev]);
-    setEditor(null);setSelectedRecord(null);
+    setEditor(null);setSelectedRecord(null);onSaved?.();
   });}
   async function remove(item:VaultItem){
     if(!confirm(`Excluir “${item.title}”? Esta ação não pode ser desfeita.`))return;
@@ -425,10 +427,14 @@ export default function Page(){
     });
   }
 
+  const openApiWizard=()=>{setError('');setShowApiWizard(true);};
+  const saveWizard=(draft:Omit<VaultItem,'id'|'updatedAt'>)=>{
+    void save({...draft,id:crypto.randomUUID(),updatedAt:new Date().toISOString()},()=>setShowApiWizard(false));
+  };
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.13.1</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.14.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -489,7 +495,7 @@ export default function Page(){
       {section==='records'&&<section className="compactIntro">
         <div><span className="eyebrow">COFRE / {username}</span><h1>Meus registros</h1><p className="muted">{items.length} {items.length===1?'registro protegido':'registros protegidos'} no seu cofre</p></div>
         <div className="compactActions">
-          <button className="primary" type="button" onClick={()=>openEditor()}>＋ Novo</button>
+          <button className="primary" type="button" onClick={openApiWizard}>＋ Novo</button>
           <button className="secondary" type="button" onClick={()=>setShowEnvImport(true)}>↥ Importar ENV</button>
         </div>
       </section>}
@@ -586,7 +592,7 @@ export default function Page(){
             {filtered.map(item=><tr key={item.id}><td>{itemCheckbox(item)}{itemFavorite(item)}</td><td>{item.title}</td><td>{catLabel[item.category]}</td><td>{item.service||'—'}</td><td>{getRecordProject(item)||'—'}</td><td>{item.updatedAt.slice(0,10)}</td>
               <td><button type="button" className="secondary tiny" disabled={busy} onClick={()=>viewRecord(item)}>{selectionMode?'Selecionar':'Abrir'}</button></td></tr>)}
           </tbody></table></div>
-          :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Adicione uma chave ou importe um arquivo ENV.'}</p><button className="secondary" onClick={()=>openEditor()}>Criar registro</button></div>}
+          :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Adicione uma chave ou importe um arquivo ENV.'}</p><button className="secondary" onClick={openApiWizard}>Criar registro</button></div>}
       </section>
       </>}
       {section==='settings'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">PREFERÊNCIAS</span><h2>Configurações</h2></div><button className="secondary tiny" type="button" onClick={()=>setSection('records')}>← Registros</button></div>
@@ -632,7 +638,8 @@ export default function Page(){
         <div className="modalTop"><div><span className="eyebrow">REGISTRO PROTEGIDO</span><h2 className="quickRecordTitle">{selectedRecord.title}</h2></div>
           <button type="button" className="ghost tiny" autoFocus onClick={()=>setSelectedRecord(null)} aria-label="Fechar detalhes">✕</button></div>
         <div className="quickRecordTags"><span>{selectedRecord.service||'Sem serviço'}</span><span>{decodeEnvBundle(selectedRecord.secret)?'Grupo ENV':catLabel[selectedRecord.category]}</span>
-          {(selectedRecord.project||selectedRecord.account)&&<span>{selectedRecord.project||selectedRecord.account}</span>}</div>
+          {selectedRecord.accountName&&<span>Conta: {selectedRecord.accountName}</span>}
+          {getRecordProject(selectedRecord)&&<span>Projeto: {getRecordProject(selectedRecord)}</span>}</div>
         <button type="button" className="secondary tiny quickFavoriteAction" aria-pressed={!!selectedRecord.favorite}
           onClick={()=>void toggleFavorite(selectedRecord)} disabled={busy}>
           {selectedRecord.favorite?'★ Remover dos favoritos':'☆ Adicionar aos favoritos'}
@@ -677,6 +684,7 @@ export default function Page(){
         <Field label="Título" value={editor.title} onChange={v=>setEditor({...editor,title:v})} placeholder="Ex.: API de mapas"/>
         <label className="inlineCheck"><input type="checkbox" checked={!!editor.favorite} onChange={e=>setEditor({...editor,favorite:e.target.checked})}/>★ Favorito</label>
         <label className="field"><span>Categoria</span><select value={editor.category} onChange={e=>setEditor({...editor,category:e.target.value as Category})}>{Object.entries(catLabel).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
+        <label className="field"><span>Conta (opcional)</span><input value={editor.accountName||''} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,accountName:e.target.value})} placeholder="Ex.: Conta pessoal"/></label>
         <div className="editorColumns"><label className="field"><span>Serviço (opcional)</span><input list="service-list" value={editor.service||''} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,service:e.target.value})} placeholder="Ex.: GitHub"/><datalist id="service-list">{[...new Set(['GitHub','Cloudflare / R2','MongoDB','Cloudinary','Vercel','OpenRouter',...items.map(it=>it.service).filter((it):it is string=>Boolean(it))])].map(name=><option value={name} key={name}/>)}</datalist></label>
         <label className="field"><span>Projeto (opcional)</span><input list="online-project-list" value={editor.project??editor.account} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,project:e.target.value,account:e.target.value})} placeholder="Ex.: Vigia IA"/><datalist id="online-project-list">{[...new Set([...settings.projects,...items.map(it=>it.project||it.account).filter(Boolean)])].map(name=><option value={name} key={name}/>)}</datalist></label></div>
         <div className="field"><label htmlFor="record-secret">Valor protegido</label><div className="recordSecretInput">
@@ -688,6 +696,8 @@ export default function Page(){
         <div className="modalActions"><button className="primary" disabled={busy}>{busy?'Salvando…':'Salvar criptografado'}</button>{items.some(it=>it.id===editor.id)&&<button type="button" className="danger" disabled={busy} onClick={()=>void remove(editor)}>Excluir</button>}</div>
       </form>
     </div></div>}
+    {showApiWizard&&mode==='open'&&<ApiKeyWizard existingServices={services.filter(s=>s!=='Sem serviço')} existingProjects={availableProjects}
+      busy={busy} error={error} onClose={()=>setShowApiWizard(false)} onManual={()=>{setShowApiWizard(false);openEditor();}} onSave={saveWizard}/>}
     {showEnvImport&&mode==='open'&&<EnvImportDialog existing={items} onClose={()=>setShowEnvImport(false)} onImport={importEnvEntries}/>}
   </div>;
 }

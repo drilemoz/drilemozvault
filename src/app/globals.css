@@ -353,3 +353,23 @@ html[data-theme='light'] .recordSelectCheck{accent-color:var(--brand-accent)}
 .resetConfirmActions{justify-content:flex-end;margin-top:22px}
 .resetConfirmActions .danger{margin-top:0}
 @media(max-width:600px){.resetDangerZone{padding:15px}.resetDangerZone .danger{width:100%}.resetConfirmActions{display:grid;grid-template-columns:1fr;gap:10px}.resetConfirmActions button{width:100%}}
+
+/* 0.14.0 — cadastro local guiado de chaves de API, responsivo e sem exibir segredos na prévia. */
+.apiWizardModal{max-width:560px;max-height:min(92dvh,900px);overflow-y:auto;overscroll-behavior:contain}
+.apiWizardSteps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0;margin:12px 0 22px}
+.apiWizardSteps li{min-width:0;display:grid;gap:5px;justify-items:center;text-align:center;color:var(--muted);font-size:12px}
+.apiWizardSteps li span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);font-weight:750}
+.apiWizardSteps li.active span{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+.apiWizardSteps li.complete span{border-color:var(--teal);color:var(--teal)}
+.apiWizardSteps li small{font-size:11px;overflow-wrap:anywhere}
+.apiWizardDetection{padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);line-height:1.5}
+.apiWizardDetection b{font-size:13px;color:var(--ink)}
+.apiWizardDetection p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.apiWizardWarning{padding:11px 13px;border:1px solid #ab5963;border-radius:9px;color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+.apiWizardReview{display:grid;gap:0;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.apiWizardReview>div{display:grid;grid-template-columns:95px minmax(0,1fr);gap:9px;padding:11px 13px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.apiWizardReview>div:last-child{border:0}
+.apiWizardReview dt{color:var(--muted);font-size:12px}
+.apiWizardReview dd{margin:0;font-size:13px;overflow-wrap:anywhere}
+.apiWizardActions{justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:460px){.apiWizardModal{max-height:94dvh}.apiWizardActions{display:grid;grid-template-columns:1fr}.apiWizardActions button{width:100%}.apiWizardReview>div{grid-template-columns:75px minmax(0,1fr)}}

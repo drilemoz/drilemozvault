@@ -1,6 +1,8 @@
-# Meu Cofre — regras da versão 0.13.1
+# Meu Cofre — regras da versão 0.14.0
 
-- Versão atual: **0.13.1**. Próxima alteração deve incrementar SemVer e sincronizar código, documentação, validadores e testes.
+- Versão atual: **0.14.0**. Próxima alteração deve incrementar SemVer e sincronizar código, documentação, validadores e testes.
+- Cadastro de API: abrir assistente de 4 etapas (chave, serviço e nome, conta/projeto, revisão); oferecer edição manual e permitir correção do reconhecimento. Não enviar a chave a nenhum provedor apenas para detectar, não prometer detectar formatos opacos.
+- Preservar o campo legado `account` como projeto; `accountName` é um campo **opcional e cifrado**, separado, sem migração do MongoDB ou do backup v1. Limpar estado sensível ao fechar o assistente ou bloquear o cofre.
 - No MongoDB 7, tipar explicitamente `db.collection<UserRecord>('users')` nas consultas diretas à coleção `users` para manter o identificador textual `owner`; não converter IDs antigos para ObjectId.
 - Barra de pesquisa oculta inicialmente; lupa junto de "Pesquisar credenciais" revela campo com foco. Ao fechar, limpar o filtro textual para não esconder registros involuntariamente.
 - Tipos, serviços e projetos ficam em um único painel recolhível. Mostrar contador quando houver filtros aplicados, mesmo recolhido. Nunca restaurar barra horizontal de categorias no celular.

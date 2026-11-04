@@ -1,3 +1,13 @@
+# 0.14.0 — Cadastro guiado de APIs (04/11/2026)
+
+- `npm test`: **73/73 aprovados** localmente (68 anteriores + 5 novos). Testes novos: formatos específicos, ambiguidade, desconhecidos, privacidade/integração estática e roundtrip criptografado de `accountName` separado de `project`/`account` legado.
+- `npm run verify:files`: **aprovado**; versionamento, integração, rotas e documentação sincronizados.
+- Análise sintática TypeScript/TSX: **34 arquivos analisados, nenhum erro sintático** com parser TypeScript global; não equivale a compilação com dependências ou teste de UI.
+- `npm run typecheck`: **não concluído** (dependências Next/React/MongoDB e definições Node ausentes no ambiente, TS2307/TS2580). `npm run build` e testes reais dependem de instalar as dependências. Não considerar o CI aprovado até novo workflow executar.
+- Novo componente inteiramente no navegador e sem chamadas para serviços externos. Os dados só são enviados ao backend pela API normal depois da criptografia. Sem migração, sem novas rotas e com backup v1 preservado.
+
+---
+
 # 0.13.1 — Correção do CI 19 (04/11/2026)
 
 - O log `Validar Meu Cofre #19` (commit `9695b104906fdb2df97f0bbde9eeb8a2da917799`) comprova `TS2769` em `src/lib/reset-installation.ts:14` após `npm install`: o driver MongoDB inferiu `ObjectId` para `_id`, mas o cofre usa a string `owner`.

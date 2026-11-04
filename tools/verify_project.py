@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.13.1'
+assert p['name']=='meu-cofre' and p['version']=='0.14.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -163,3 +163,15 @@ assert 'resetDialogOpen' in page and 'Sim, apagar e reiniciar' in page and 'Canc
 assert (ROOT/'docs/REINICIAR_INSTALACAO.md').is_file()
 assert not (ROOT/'.env.teste.example').exists()
 print('0.13.0: fluxo destrutivo exige confirmação e transação e preserva infraestrutura.')
+
+# 0.14.0: assistente só em memória e novos metadados dentro do registro cifrado.
+assert (ROOT/'src/components/ApiKeyWizard.tsx').is_file()
+assert (ROOT/'src/lib/api-key-detection.ts').is_file()
+assert (ROOT/'tests/api-key-detection.test.mjs').is_file()
+page=(ROOT/'src/app/page.tsx').read_text()
+assert 'showApiWizard' in page and 'ApiKeyWizard' in page and 'saveWizard' in page
+assert 'accountName?: string' in (ROOT/'src/lib/types.ts').read_text()
+assert 'account:project.trim()' in (ROOT/'src/components/ApiKeyWizard.tsx').read_text()
+assert 'await encryptItem(key,record)' in page
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==13
+print('0.14.0: assistente local cifrado preserva registros, backup e API existentes.')

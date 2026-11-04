@@ -10,6 +10,7 @@ export type VaultItem = {
   category: 'api' | 'login' | 'token' | 'note' | 'config';
   account: string; // legado: conta/projeto dos registros v1
   service?: string; // fornecedor, opcional para preservar backups v1
+  accountName?: string; // apelido da conta: cifrado e distinto do campo legado account/projeto
   project?: string; // nome do projeto, diferente do serviço
   favorite?: boolean; // opcional e cifrado: registros antigos continuam válidos
   secret: string;
