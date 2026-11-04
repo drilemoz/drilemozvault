@@ -10,7 +10,7 @@ A v0.2.0 adiciona preferências e projetos cifrados com a mesma chave do cofre. 
 4. Mesma origem exigida para métodos de escrita e JSON; CSP com nonce por página, `frame-ancestors none`, `connect-src self`, sem CDN/scripts externos.
 5. Navegador gera uma chave de dados de 256 bits; armazena-a embrulhada separadamente por senha mestra PBKDF2-HMAC-SHA256 600k e código de recuperação HKDF-SHA256. Não há DEK em claro no servidor.
 6. Cada registro ou documento de configurações usa AES-256-GCM com IV aleatório de 96 bits. Nenhum título, URL, senha, categoria ou nota é armazenado como texto puro. O backend conhece usuário, número de registros, timestamps, IDs e tamanho das mensagens.
-7. A recuperação de login exige prova derivada de um código de 256 bits. Não substitui a chave de descriptografia nem coloca a DEK no servidor.
+7. A recuperação da senha única exige prova derivada de um código de 256 bits. Reembrulha a mesma chave de descriptografia no navegador e troca o hash e o envelope juntos, sem colocar a DEK no servidor.
 
 ## Limitações antes do uso com senhas reais
 
@@ -78,3 +78,11 @@ Categorias de conectividade não identificam automaticamente bloqueio por IP; va
 - A criação de novas credenciais de login e cofre passa a aceitar 10 a 256 caracteres; a senha de login também segue a regra na recuperação. Permitir 10 caracteres reduz a margem contra ataques por tentativa, especialmente para senhas previsíveis; prefira frases-senha únicas e longas. O bloqueio de tentativas existente não deve ser removido.
 - Nenhum valor secreto é salvo em `localStorage`, cookies do cliente, logs ou atributos de URL. O token de ativação ainda precisa coincidir com o Secret da Vercel.
 - Envelopes criptográficos anteriores continuam válidos; não reescrever envelopes/backup ao alterar a interface. A versão segue em desenvolvimento e não está auditada para credenciais reais.
+
+## Senha única 0.4.3 — compromisso escolhido pelo usuário
+
+- Há somente **uma senha de acesso** no cadastro e no login. Ela é enviada por HTTPS ao backend de autenticação, que armazena um hash `scrypt` com salt. A mesma senha é utilizada no navegador para derivação PBKDF2 com salt **independente**; os registros continuam criptografados antes de serem enviados ao banco. Não é correto afirmar que a senha agora é exclusivamente local ao navegador.
+- O login tenta desbloquear o envelope com a senha que o usuário já digitou. Se uma conta antiga tiver duas senhas distintas, o fluxo de desbloqueio antigo continua disponível, inclusive pela chave de recuperação.
+- Recuperação: o cliente primeiro obtém o envelope após verificar o código derivado, reembrulha a chave localmente e então confirma senha/hash+envelope numa atualização de documento com `sessionVersion` como verificação de concorrência. Senhas antigas não são armazenadas em claro ou reutilizadas.
+- Essa simplificação vincula a autenticação e a proteção dos dados ao mesmo segredo. Um comprometimento da senha de login agora também pode permitir abrir os registros cifrados. A escolha reduz atrito, mas não é equivalente a ter senhas independentes.
+- O código de recuperação preserva o formato `DV1-` e a compatibilidade de backups existentes. Não foi criada migração automática de envelopes legados.

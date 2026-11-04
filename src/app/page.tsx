@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { VaultEnvelope, VaultItem, SealedRecord, OnlineSettings, SealedSettings } from '@/lib/types';
 import OnlineSettingsPanel from '@/components/OnlineSettingsPanel';
 import { parseAtlasEnv } from '@/lib/bootstrap-env';
-import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault, decryptOnlineSettings, encryptOnlineSettings, defaultOnlineSettings } from '@/lib/crypto-client';
+import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault, decryptOnlineSettings, encryptOnlineSettings, defaultOnlineSettings, rewrapVaultWithRecovery } from '@/lib/crypto-client';
 
 type Mode = 'loading'|'bootstrap'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
 type Category = VaultItem['category'];
@@ -51,7 +51,7 @@ export default function Page(){
   const [bootstrapPrepared,setBootstrapPrepared]=useState(false);
   const [bootstrapDeployRequested,setBootstrapDeployRequested]=useState(false);
   const [loginPassword,setLoginPassword]=useState('');
-  const [vaultPassword,setVaultPassword]=useState('');
+  const [vaultPassword,setVaultPassword]=useState(''); // compatibilidade com cofres antigos e bloqueio da sessão
   const [recoveryCode,setRecoveryCode]=useState('');
   const [ack,setAck]=useState(false);
   const [unlockWithRecovery,setUnlockWithRecovery]=useState(false);
@@ -209,13 +209,15 @@ export default function Page(){
     });
   }
   async function setupPrepare(){await perform(async()=>{
-    if(loginPassword.length<10||loginPassword.length>256||vaultPassword.length<10||vaultPassword.length>256||username.length<3||setupToken.length<32){throw new Error('Confira os campos. Token: 32+ caracteres; login e cofre: mínimo 10, máximo 256.');}
-    if(loginPassword===vaultPassword)throw new Error('A senha de login e a senha do cofre precisam ser diferentes.');
+    if(loginPassword.length<10||loginPassword.length>256||username.length<3||setupToken.length<32){
+      throw new Error('Confira os campos. Token: 32+ caracteres; senha: mínimo 10 e máximo 256.');
+    }
     const code=generateRecoveryCode();setRecoveryCode(code);setAck(false);setMode('recovery-display');
   });}
   async function finishSetup(){await perform(async()=>{
     if(!ack)throw new Error('Confirme que guardou o código de recuperação fora do celular.');
-    const result=await createVault(vaultPassword,recoveryCode);
+    // Uma única senha, com salt e KDF distintos para login e para a chave do cofre.
+    const result=await createVault(loginPassword,recoveryCode);
     const verifier=await recoveryVerifier(recoveryCode);
     const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/setup','POST',{
       username,setupToken,loginPassword,envelope:result.envelope,recoveryVerifier:verifier,
@@ -225,12 +227,31 @@ export default function Page(){
   });}
   async function login(){await perform(async()=>{
     const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/login','POST',{username,loginPassword});
-    fromData(data,setUsername,setEnvelope);setLoginPassword('');setMode('locked');
+    fromData(data,setUsername,setEnvelope);
+    let vaultKey:CryptoKey|null=null;
+    try { vaultKey=await unlockVault(data.envelope,loginPassword); } catch { /* cofre de versão anterior com senha separada */ }
+    setLoginPassword('');
+    if (!vaultKey) {
+      setMode('locked');
+      setError('Conta anterior com senhas separadas? Desbloqueie com a antiga senha do cofre ou use o código de recuperação.');
+      return;
+    }
+    setMode('locked');
+    await openWithKey(vaultKey);
   });}
   async function recoverLogin(){await perform(async()=>{
+    if(loginPassword.length<10||loginPassword.length>256)throw new Error('A nova senha deve ter entre 10 e 256 caracteres.');
     const verifier=await recoveryVerifier(recoveryCode);
-    await call('/api/auth/recover','POST',{recoveryVerifier:verifier,newLoginPassword:loginPassword});
-    setLoginPassword('');setError('Senha de acesso redefinida. Entre novamente e desbloqueie com seu código de recuperação.');
+    const prepared=await call<{envelope:VaultEnvelope}>('/api/auth/recover','POST',{
+      action:'prepare',recoveryVerifier:verifier,
+    });
+    // Primeiro reembrulha a chave localmente; só depois redefine o login no servidor.
+    const newEnvelope=await rewrapVaultWithRecovery(prepared.envelope,recoveryCode,loginPassword);
+    await call('/api/auth/recover','POST',{
+      action:'commit',recoveryVerifier:verifier,newLoginPassword:loginPassword,newEnvelope,
+    });
+    setRecoveryCode('');setLoginPassword('');
+    setError('Senha de acesso redefinida. Agora ela também desbloqueia o cofre. Entre novamente.');
     setMode('login');
   });}
   async function loadItems(cryptoKey:CryptoKey){
@@ -263,12 +284,15 @@ export default function Page(){
       setSettingsBusy(false);
     }
   }
-  async function unlock(){await perform(async()=>{
-    if(!envelope) throw new Error('Não há informações de criptografia.');
-    const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
+  async function openWithKey(vaultKey:CryptoKey){
     await loadItems(vaultKey);
     try {await loadSettings(vaultKey);} catch {setSettingsReadFailed(true);setError('Configurações online indisponíveis ou inválidas; registros preservados. O salvamento de preferências ficará bloqueado até um novo desbloqueio.');}
     setKey(vaultKey);setVaultPassword('');setRecoveryCode('');setSection('records');setMode('open');
+  }
+  async function unlock(){await perform(async()=>{
+    if(!envelope) throw new Error('Não há informações de criptografia.');
+    const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
+    await openWithKey(vaultKey);
   });}
   function lock(){setKey(null);setItems([]);setEditor(null);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
   async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
@@ -325,7 +349,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.2</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.3</small></span></div>
       <div className="headerRight"><span className="statusPill"><span className="statusDot"/> EM DESENVOLVIMENTO</span>
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
     </header>
@@ -450,33 +474,32 @@ export default function Page(){
         <Field label="Usuário" value={username} onChange={setUsername} placeholder="usuario" autoComplete="username"/>
         <AccountSecretField label="Token de ativação (VAULT_SETUP_TOKEN)" value={setupToken} onChange={setSetupToken} minimum={32} maximum={512} autoComplete="off"/>
         <details className="setupHelp"><summary>Onde conseguir o token de ativação?</summary><p>Ele aparece uma única vez na última tela da instalação guiada, depois de salvar as variáveis na Vercel. É diferente do token de acesso Vercel. Se perdeu o token, a recuperação exige o proprietário da hospedagem; não cole a chave em chats ou imagens.</p></details>
-        <AccountSecretField label="Senha de login" value={loginPassword} onChange={setLoginPassword} minimum={10} maximum={256} autoComplete="new-password"/>
-        <AccountSecretField label="Senha do cofre" value={vaultPassword} onChange={setVaultPassword} minimum={10} maximum={256} autoComplete="new-password"/>
-        <div className="info">Agora é possível usar senhas com 10 caracteres. Não há limite de apenas 10: senhas longas e únicas são mais seguras. A senha do cofre fica no navegador; a senha de login é verificada pelo servidor por hash. Não reutilize as duas.</div>
+        <AccountSecretField label="Senha de acesso" value={loginPassword} onChange={setLoginPassword} minimum={10} maximum={256} autoComplete="new-password"/>
+        <div className="info">Uma senha para entrar e abrir o cofre. Mínimo 10 caracteres. O servidor valida um hash e o navegador usa a senha para desbloquear os dados criptografados.</div>
         <button className="primary" disabled={busy}>{busy?'Preparando…':'Gerar chave de recuperação'}</button>
       </form><button className="linkButton" type="button" onClick={()=>void startBootstrap()}>Reconfigurar conexão antes de criar a conta</button></div></main>}
     {mode==='recovery-display'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CÓDIGO DE EMERGÊNCIA</span><h1>Guarde fora do celular.</h1><p className="muted">Anote em papel e guarde em local seguro. Se perder o aparelho e o e-mail, este código permite recuperar o acesso e os registros.</p>
       <div className="recoveryCode">{recoveryCode}</div><button className="secondary" onClick={()=>void copySecret(recoveryCode)}>Copiar código</button>
-      <label className="checkrow"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/><span>Guardei o código em outro lugar e entendo que sem ele e sem a senha do cofre não existe recuperação.</span></label>
+      <label className="checkrow"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/><span>Guardei o código em outro lugar e entendo que sem ele e sem a senha de acesso não existe recuperação.</span></label>
       <button className="primary full" disabled={!ack||busy} onClick={()=>void finishSetup()}>{busy?'Criando…':'Ativar cofre'}</button>
       <button className="linkButton" onClick={()=>setMode('setup')}>Voltar e alterar os dados</button></div></main>}
     {mode==='login'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">ACESSO PRIVADO</span><h1>Bem-vindo de volta.</h1><p className="muted">Entre sem depender de e-mail ou autenticação no celular.</p>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void login();}}>
         <Field label="Usuário" value={username} onChange={setUsername} autoComplete="username" placeholder="Seu usuário"/>
-        <Field label="Senha de login" value={loginPassword} onChange={setLoginPassword} type={showLoginPassword?'text':'password'} autoComplete="current-password"/>
+        <Field label="Senha de acesso" value={loginPassword} onChange={setLoginPassword} type={showLoginPassword?'text':'password'} autoComplete="current-password"/>
         <label className="inlineCheck"><input type="checkbox" checked={showLoginPassword} onChange={e=>setShowLoginPassword(e.target.checked)}/>Mostrar senha</label>
         <button className="primary" disabled={busy}>{busy?'Entrando…':'Entrar no cofre'}</button>
-      </form><button className="linkButton" onClick={()=>{setError('');setMode('recover');}}>Perdi a senha de login</button></div></main>}
-    {mode==='recover'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">RECUPERAÇÃO OFFLINE</span><h1>Recuperar acesso.</h1><p className="muted">Informe seu código físico de 256 bits para redefinir a senha de login. O código em si não será enviado ao servidor.</p>
+      </form><button className="linkButton" onClick={()=>{setError('');setMode('recover');}}>Esqueci minha senha</button></div></main>}
+    {mode==='recover'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">RECUPERAÇÃO OFFLINE</span><h1>Recuperar acesso.</h1><p className="muted">Use o código de recuperação para definir uma nova senha única de acesso. O código em si não será enviado ao servidor.</p>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void recoverLogin();}}>
         <Field label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} type="password" autoComplete="off"/>
-        <Field label="Nova senha de login (10+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
+        <Field label="Nova senha de acesso (10+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
         <button className="primary" disabled={busy}>{busy?'Validando…':'Redefinir acesso'}</button>
       </form><button className="linkButton" onClick={()=>setMode('login')}>Voltar ao login</button></div></main>}
     {mode==='locked'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">COFRE TRANCADO</span><h1>Desbloquear registros.</h1><p className="muted">Olá, <b>{username}</b>. A chave que descriptografa seus registros não está armazenada no servidor.</p>
-      <div className="tabline"><button className={!unlockWithRecovery?'chosen':''} onClick={()=>setUnlockWithRecovery(false)}>Senha mestra</button><button className={unlockWithRecovery?'chosen':''} onClick={()=>setUnlockWithRecovery(true)}>Código de emergência</button></div>
+      <div className="tabline"><button className={!unlockWithRecovery?'chosen':''} onClick={()=>setUnlockWithRecovery(false)}>Senha</button><button className={unlockWithRecovery?'chosen':''} onClick={()=>setUnlockWithRecovery(true)}>Código de emergência</button></div>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void unlock();}}>
-        {unlockWithRecovery?<Field label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} type="password" autoComplete="off"/>:<Field label="Senha do cofre" value={vaultPassword} onChange={setVaultPassword} type="password" autoComplete="off"/>}
+        {unlockWithRecovery?<Field label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} type="password" autoComplete="off"/>:<Field label="Senha de acesso" value={vaultPassword} onChange={setVaultPassword} type="password" autoComplete="off"/>}
         <button className="primary" disabled={busy}>{busy?'Descriptografando…':'Desbloquear cofre'}</button>
       </form><button className="linkButton" onClick={()=>void logout()}>Sair da conta</button></div></main>}
     {mode==='open'&&<main className="dashboard">

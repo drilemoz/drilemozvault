@@ -1,3 +1,12 @@
+## 0.4.3 — senha única para acesso e cofre (04/11/2026)
+
+- Cadastro exige apenas token de ativação, usuário e uma senha de 10 a 256 caracteres, com contador e Mostrar/Ocultar.
+- Login bem-sucedido usa a mesma senha para autenticar e desbloquear localmente os registros, sem segunda solicitação para novas contas.
+- O backend armazena apenas hash scrypt, enquanto o navegador usa PBKDF2 com salt diferente para proteger a chave AES-GCM.
+- Recuperação pelo código offline reembrulha a chave com a nova senha; hash de login e envelope são atualizados juntos.
+- Contas anteriores com duas senhas continuam aceitas pelo desbloqueio legado; o esquema, os registros e o backup v1 permanecem compatíveis.
+- Testes criptográficos e de contratos adicionados; build Next.js completo ainda requer o CI.
+
 ## 0.4.2 — campos de ativação e senhas (04/11/2026)
 
 - Token de ativação, senha de login e senha do cofre com contagem de caracteres e ação Mostrar/Ocultar independente.

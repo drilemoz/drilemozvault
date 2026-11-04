@@ -11,7 +11,7 @@ try{
   writeFileSync(dir+'/crypto-client.mjs',generated);
 }catch(e){console.error(e.stdout?.toString()||'',e.stderr?.toString()||'');throw e;}
 const cryptoModule=await import('file://'+dir+'/crypto-client.mjs');
-const {createVault,unlockVault,unlockRecovery,generateRecoveryCode,recoveryVerifier,encryptItem,decryptItem,defaultOnlineSettings,validateOnlineSettings,encryptOnlineSettings,decryptOnlineSettings}=cryptoModule;
+const {createVault,unlockVault,unlockRecovery,generateRecoveryCode,recoveryVerifier,encryptItem,decryptItem,defaultOnlineSettings,validateOnlineSettings,encryptOnlineSettings,decryptOnlineSettings,rewrapVaultWithRecovery}=cryptoModule;
 
 test('cifra/descriptografa registros com PBKDF2 e AES-GCM',async()=>{
   const code=generateRecoveryCode();
@@ -40,6 +40,33 @@ test('senha de cofre de 10 caracteres é aceita, com recuperação preservada',a
   assert.ok(await unlockVault(envelope,password));
   assert.ok(await unlockRecovery(envelope,recovery));
   await assert.rejects(createVault('X'.repeat(257),recovery), /10 e 256/);
+});
+
+test('recuperação troca a senha única sem alterar registros e mantém backup v1',async()=>{
+  const oldPassword='AntigaSenha1234';
+  const newPassword='NovaSenha123';
+  const recovery=generateRecoveryCode();
+  const {key,envelope}=await createVault(oldPassword,recovery);
+  const item={id:'1f2af42d-9776-4c0f-91cb-a5b304001735',title:'Exemplo',category:'note',account:'teste',secret:'VALOR-DE-TESTE',url:'',notes:'',updatedAt:'2026-11-04T00:00:00Z'};
+  const sealed=await encryptItem(key,item);
+  const updated=await rewrapVaultWithRecovery(envelope,recovery,newPassword);
+  assert.deepEqual(updated.recovery,envelope.recovery);
+  assert.equal(updated.version,1);
+  assert.notDeepEqual(updated.password,envelope.password);
+  assert.deepEqual(await decryptItem(await unlockVault(updated,newPassword),sealed),item);
+  assert.deepEqual(await decryptItem(await unlockRecovery(updated,recovery),sealed),item);
+  await assert.rejects(unlockVault(updated,oldPassword));
+  await assert.rejects(rewrapVaultWithRecovery(envelope,generateRecoveryCode(),newPassword));
+  await assert.rejects(rewrapVaultWithRecovery(envelope,recovery,'123456789'));
+});
+
+test('cadastro com senha única de dez caracteres preserva recuperação offline',async()=>{
+  const password='Teste10ABC';
+  const recovery=generateRecoveryCode();
+  const {key,envelope}=await createVault(password,recovery);
+  const item={id:'9c2af42d-9776-4c0f-91cb-a5b304001735',title:'Fictício',category:'token',account:'',secret:'DEMO',url:'',notes:'',updatedAt:'2026-11-04T00:00:00Z'};
+  assert.deepEqual(await decryptItem(await unlockVault(envelope,password),await encryptItem(key,item)),item);
+  assert.ok(await unlockRecovery(envelope,recovery));
 });
 
 test('códigos de recuperação diferentes têm verificadores diferentes',async()=>{

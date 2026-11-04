@@ -74,6 +74,26 @@ export async function unlockRecovery(envelope: VaultEnvelope, code: string) {
     return key;
   } catch { throw new Error('Código de recuperação incorreto ou dados danificados.'); }
 }
+/** Atualiza apenas o embrulho da chave do cofre usando o código de recuperação.
+ * Mantém a chave de dados e o embrulho de recuperação existentes (backup v1 compatível).
+ */
+export async function rewrapVaultWithRecovery(envelope: VaultEnvelope, code: string, newPassword: string): Promise<VaultEnvelope> {
+  if (newPassword.length < 10 || newPassword.length > 256) throw new Error('A senha deve ter entre 10 e 256 caracteres.');
+  let raw: Uint8Array;
+  try {
+    raw = await unwrapRaw(envelope.recovery, await recoveryKey(code, envelope.recovery.salt));
+  } catch {
+    throw new Error('Código de recuperação incorreto ou dados danificados.');
+  }
+  try {
+    const salt = b64(random(16));
+    const password = await wrapRaw(raw, await passwordKey(newPassword, salt), salt);
+    return { version: 1, password, recovery: envelope.recovery };
+  } finally {
+    raw.fill(0);
+  }
+}
+
 export async function encryptItem(key: CryptoKey, item: VaultItem): Promise<SealedRecord> {
   const iv = random(12);
   const plaintext = encoder.encode(JSON.stringify(item));

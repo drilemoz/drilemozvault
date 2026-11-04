@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.4.2'
+assert p['name']=='drilemoz-vault' and p['version']=='0.4.3'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -73,16 +73,21 @@ assert "<BootstrapSecretField label=\"MONGODB_URI\"" in page
 assert 'Importar ENV' in page and 'navigator.clipboard.readText()' in page
 print('Importador ENV e ações protegidas 0.4.1: presentes (verificação textual).')
 
-# Conta inicial: interface, backend e cofre devem aceitar 10 caracteres.
+# Conta 0.4.3: um único campo de senha para cadastro e uso criptográfico.
 page = (ROOT/'src/app/page.tsx').read_text()
 auth = (ROOT/'src/lib/auth.ts').read_text()
 crypto = (ROOT/'src/lib/crypto-client.ts').read_text()
-assert page.count('<AccountSecretField label=') == 3, 'Token e duas senhas devem ter campos protegidos'
+setup = page.split("{mode==='setup'")[1].split("{mode==='recovery-display'")[0]
+assert setup.count('<AccountSecretField label=') == 2, 'Somente token de ativação e uma senha no cadastro'
 assert 'accountSecretCount' in page and 'accountSecretReveal' in page
-assert 'minimum={32}' in page and page.count('minimum={10}') == 2
-assert 'loginPassword.length<10' in page and 'vaultPassword.length<10' in page
-assert "s.length >= 10 && s.length <= 256" in auth, 'Backend deve validar mínimo de 10'
-assert "passphrase.length < 10 || passphrase.length > 256" in crypto, 'Criptografia deve validar mínimo de 10'
-assert 'Nova senha de login (10+ caracteres)' in page, 'Recuperação também deve seguir a regra de login'
-assert 'VAULT / v0.4.2' in page
-print('Campos da conta e mínimo de senha: coerentes (inspeção textual).')
+assert 'minimum={32}' in setup and setup.count('minimum={10}') == 1
+assert "loginPassword===vaultPassword" not in page
+assert "createVault(loginPassword,recoveryCode)" in page
+assert "unlockVault(data.envelope,loginPassword)" in page
+assert 'rewrapVaultWithRecovery' in page and 'rewrapVaultWithRecovery' in crypto
+assert "action:'prepare'" in page and "action:'commit'" in page
+assert 'envelope: data.newEnvelope' in (ROOT/'src/app/api/auth/recover/route.ts').read_text()
+assert "s.length >= 10 && s.length <= 256" in auth
+assert "passphrase.length < 10 || passphrase.length > 256" in crypto
+assert 'VAULT / v0.4.3' in page
+print('Senha única de acesso, desbloqueio e recuperação: contratos verificados (inspeção textual).')

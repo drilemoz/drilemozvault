@@ -4,7 +4,7 @@ No MongoDB, dados são organizados em *coleções* e *documentos*, não tabelas 
 
 | Coleção | Chave | Conteúdo | Visibilidade do servidor |
 |---|---|---|---|
-| `users` | `_id: "owner"` | usuário, hash scrypt+salt de senha de login, verificador do código de recuperação, envelope de chave, contadores e versão da sessão | Metadados e hashes, não a senha mestra |
+| `users` | `_id: "owner"` | usuário, hash scrypt+salt da senha única de acesso, verificador do código de recuperação, envelope de chave, contadores e versão da sessão | Metadados, hash e envelope cifrado; nunca a senha em claro |
 | `entries` | `_id` UUID | `ownerId`, IV, texto cifrado, timestamps | IDs, datas, tamanho e bytes cifrados; não títulos/segredos |
 | `vault_settings` | `_id: "owner"` | `ownerId`, IV, texto cifrado de preferências, `updatedAt` | IDs, datas, tamanho e bytes cifrados |
 
@@ -47,3 +47,7 @@ O assistente coleta a URI apenas transitoriamente, testa o Atlas e envia Secret/
 ## Instalação guiada 0.4.0
 
 A URI fica na Vercel. O assistente testa a conexão, lista os bancos autorizados quando permitido, aceita um nome novo e cria apenas as três coleções do Vault com índices. Se qualquer uma dessas coleções já possuir documentos, ele recusa a preparação para preservar dados; não há conversão automática de banco antigo. Após preparação, as ENV são salvas, um novo deploy é necessário e o token de ativação permite criar a conta.
+
+## Atualização 0.4.3 — senha única
+
+Não há migração das coleções nem dos registros. O documento `users` ainda guarda hash da senha de autenticação com salt independente e o mesmo envelope v1 da chave cifrada; o navegador deriva a chave com a senha de acesso e outro salt. A recuperação troca o embrulho da chave sem mudar os registros ou o formato de backup.

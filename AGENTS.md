@@ -1,8 +1,8 @@
 # Regras de evolução do Drilemoz Vault
 
-- Versão atual: 0.4.2; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
+- Versão atual: 0.4.3; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
 - Nunca introduzir credenciais reais em código, fixtures, documentação, logs ou ZIP; usar somente placeholders.
-- Proteger as ENV Vercel e dados no MongoDB; senha mestra e recuperação devem ficar exclusivamente no navegador.
+- Proteger as ENV Vercel e dados no MongoDB; senha única é enviada por HTTPS para autenticação com hash no servidor e usada localmente para derivar a chave; o código de recuperação permanece apenas com o usuário (servidor recebe verificador).
 - Preservar login sem e-mail/SMS e recuperação offline como requisitos de arquitetura.
 - Verificações estáticas e testes de criptografia não substituem `npm run build`, testes reais nem revisão independente de segurança.
 - Alterar protocolo criptográfico somente com migração explícita e compatibilidade de backups.
@@ -17,3 +17,5 @@
 - Bootstrap 0.4.1: importador de arquivo ENV exclusivamente no navegador, com tamanho limitado, sem persistir valores; campos token e URI com ações Colar/Limpar/Mostrar/Ocultar, sem imprimir segredos.
 
 - Conta 0.4.2: contadores e alternância Mostrar/Ocultar no token de ativação e nas duas senhas; mínimo de 10 caracteres para login e cofre, sem teto inseguro de 10 (limite superior 256). Aplicar a mesma política na recuperação, no backend e na criação criptográfica.
+
+- Conta 0.4.3: um único campo de senha (10 a 256 caracteres) no cadastro, autenticação e desbloqueio automático. Contas antigas com senhas distintas continuam acessíveis pelo desbloqueio legado/código de recuperação. Recuperação reembrulha a mesma chave e atualiza hash+envelope em uma operação; preservar backup v1 e salt/KDF distintos.

@@ -1,8 +1,14 @@
-# Drilemoz Vault — 0.4.2 (campos de conta acessíveis e contador de caracteres)
+# Drilemoz Vault — 0.4.3 (acesso com senha única)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## 0.4.3 — senha única, cadastro e acesso simplificados (04/11/2026)
+
+O cadastro pede **uma só senha**, de 10 a 256 caracteres, além do usuário e token de ativação. A senha permite fazer login e desbloquear automaticamente o cofre; ela é enviada por HTTPS para autenticação no servidor (que guarda somente um hash com scrypt) e também usada no navegador com PBKDF2 e salt distinto para abrir a chave criptográfica. A criptografia AES-256-GCM dos dados e o backup v1 continuam iguais.
+
+Na recuperação, o código offline permite trocar essa única senha sem recifrar os registros: o navegador reembrulha a chave localmente, e a API altera o hash e o envelope na mesma atualização. Contas antigas com duas senhas distintas continuam usando o desbloqueio legado e podem ser unificadas pelo fluxo de recuperação. A senha nunca é escrita em ENV, banco de dados em claro, localStorage ou logs. O código de recuperação continua necessário para recuperar uma senha esquecida, sem e-mail ou telefone.
 
 ## 0.4.2 — criação da conta mais clara (04/11/2026)
 
@@ -48,7 +54,7 @@ Agora é possível configurar a conexão **pelo navegador**, em um assistente pa
 3. Informe `MONGODB_URI` obtida em Atlas → Connect → Drivers e `MONGODB_DB`. Por segurança, o assistente aceita somente `mongodb+srv://...@*.mongodb.net/` com credenciais válidas, TLS não desabilitado e banco lógico com nome validado. O backend testa conexão e recusa sobrescrever uma base que já possui administrador.
 4. Em **Gravar na Vercel**, a API cria/atualiza em **Production**: `MONGODB_URI` (Secret), `MONGODB_DB` (Config), `VAULT_SETUP_TOKEN` (Secret) e `SESSION_SECRET` (Secret, apenas se ainda faltar no deployment). A URI permanece **fora do MongoDB** para evitar o problema da dependência circular.
 5. Copie/anote o **token de ativação gerado uma única vez**, preferencialmente no papel. Ele será necessário depois do redeploy; a tela não o armazena. Na Vercel, faça **Redeploy Production**. Sem novo deploy, o servidor continuará com a configuração antiga.
-6. Reabra o site: após a conexão, informe o token de ativação, crie usuário, senha de login, senha do cofre e código de recuperação offline. As configurações comuns (tema, projetos, visualização) permanecem no MongoDB em `vault_settings`, cifradas no navegador.
+6. Reabra o site: após a conexão, informe o token de ativação, crie usuário, uma senha de acesso e código de recuperação offline. As configurações comuns (tema, projetos, visualização) permanecem no MongoDB em `vault_settings`, cifradas no navegador.
 
 **Limites:** este assistente não configura automaticamente a lista de IPs permitidos no Atlas, não descobre senhas, não cria o cluster e não torna a hospedagem gratuita imune a ataques. Vercel Hobby tem saída de rede sem IP estável garantido. Se o Atlas não permitir a conexão, o teste falhará; não libere `0.0.0.0/0` como solução permanente para um cofre de credenciais. Se o cofre já contém um administrador, a reinstalação é bloqueada; mudanças de infraestrutura devem ser feitas pelos controles administrativos da Vercel.
 
@@ -99,12 +105,12 @@ O projeto agora tem três áreas dentro do cofre desbloqueado: **Registros**, **
 
 ## Recursos implementados
 
-- Primeira ativação com token do servidor `VAULT_SETUP_TOKEN`, usuário e duas senhas distintas (login e cofre).
+- Primeira ativação com token do servidor `VAULT_SETUP_TOKEN`, usuário e senha única para login e cofre.
 - Login por nome/senha sem depender de e-mail/telefone. Senha de autenticação armazenada no servidor com `scrypt` e salt; cookies de sessão HTTP-only, SameSite Strict, assinatura HMAC e expiração de 8 horas.
-- Senha **do cofre** nunca enviada ao servidor. O navegador deriva a chave de acesso via PBKDF2-HMAC-SHA256 (600.000 iterações), e os registros são criptografados com AES-256-GCM usando IV novo em cada alteração.
+- A senha única é enviada por HTTPS para autenticação; o servidor guarda apenas hash scrypt e salt. Separadamente, o navegador deriva a chave via PBKDF2-HMAC-SHA256 (600.000 iterações e salt distinto), e cifra registros com AES-256-GCM e IV novo em cada alteração.
 - Código de recuperação de 256 bits criado no navegador, guardado fora do celular. Pode redefinir a senha **de login** e desbloquear o cofre com a chave de recuperação, sem transmitir o código em claro ao servidor (envia apenas verificador derivado).
 - Cadastro, pesquisa, edição e exclusão de APIs, logins, tokens e notas — título, categoria, URL, conta e texto também ficam cifrados no MongoDB.
-- Backups JSON cifrados, restauração na mesma conta/chave e arquivo `tools/recuperar-offline.html` que abre o backup **sem servidor** usando sua senha do cofre ou código de recuperação.
+- Backups JSON cifrados, restauração na mesma conta/chave e arquivo `tools/recuperar-offline.html` que abre o backup **sem servidor** usando sua senha de acesso ou código de recuperação.
 - Interface mobile-first com temas preto/claro/sistema, painel de configurações online cifradas e nenhuma telemetria própria.
 - No máximo 500 registros no limite de aplicação atual, independente do espaço total do plano Atlas.
 
@@ -130,7 +136,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 Execute **duas vezes**, uma para cada Secret. Não publique os resultados, não use a mesma chave para ambos, e não cole valores reais aqui no chat.
 
 4. Em **MongoDB Atlas**, use usuário dedicado com permissão `readWrite` somente no banco `drilemoz_vault`. A conexão utiliza TLS. Configure o acesso de rede conforme sua arquitetura e não suponha que liberar o banco para qualquer IP é isolamento.
-5. Faça um deploy. Quando o app abrir pela primeira vez, informe o usuário desejado e o `VAULT_SETUP_TOKEN`, crie a senha de login e uma senha de cofre **diferente**. Anote o código de recuperação em papel **antes** de ativar.
+5. Faça um deploy. Quando o app abrir pela primeira vez, informe o usuário desejado e o `VAULT_SETUP_TOKEN`, crie sua senha de acesso única. Anote o código de recuperação em papel **antes** de ativar.
 6. Cadastre somente exemplos falsos. Exporte um backup, feche a sessão e teste a recuperação usando outra janela do navegador e o arquivo offline.
 
 ### Testar localmente
@@ -151,18 +157,18 @@ A estrutura foi pensada para o projeto `drilemozvault` já citado na conversa. N
 
 ## Como recuperar com zero celular e zero e-mail
 
-- Para abrir o site em outro aparelho, lembre seu nome de usuário e sua senha de login.
-- Se perder a senha de login, use o **código de recuperação impresso** para redefini-la; depois entre e desbloqueie o cofre pelo mesmo código.
-- Se Vercel, GitHub ou MongoDB estiverem indisponíveis, abra **`tools/recuperar-offline.html`** em outro dispositivo confiável e selecione o arquivo `*.vault-backup.json`, junto da senha do cofre **ou** do código de recuperação. O HTML não faz chamadas de rede.
-- Se perder simultaneamente o backup e acesso às contas de hospedagem, ou se perder senha mestra **e** código de recuperação, não há garantia de recuperação. Guardar o código em papel não substitui backups cifrados.
+- Para abrir o site em outro aparelho, lembre seu nome de usuário e sua senha de acesso.
+- Se esquecer sua senha de acesso, use o **código de recuperação impresso** para redefini-la; a nova senha permitirá login e desbloqueio.
+- Se Vercel, GitHub ou MongoDB estiverem indisponíveis, abra **`tools/recuperar-offline.html`** em outro dispositivo confiável e selecione o arquivo `*.vault-backup.json`, junto da senha de acesso **ou** do código de recuperação. O HTML não faz chamadas de rede.
+- Se perder simultaneamente o backup e acesso às contas de hospedagem, ou se perder senha de acesso **e** código de recuperação, não há garantia de recuperação. Guardar o código em papel não substitui backups cifrados.
 
 ## Segurança e limites antes da produção
 
 - **Ainda não use senhas reais sem auditoria independente.** A Vercel Hobby pode ter IPs de saída dinâmicos, e o Atlas Free depende de lista de IPs para acesso. Abrir `0.0.0.0/0` pode facilitar testes, mas **não é isolamento de rede** e não é uma configuração adequada para um cofre de produção. Decidir a infraestrutura vem antes do uso real.
 - Uma invasão no código frontend ou na Vercel pode trocar o JavaScript servido e capturar segredos ao serem digitados. Criptografia de dados no banco não impede isso.
-- A senha de login é transmitida ao backend por HTTPS para autenticação; a senha mestra de desbloqueio permanece no navegador. Não as reutilize.
+- A senha única é transmitida por HTTPS para autenticação; a mesma senha é processada separadamente no navegador para derivar a chave de descriptografia. O servidor guarda apenas hash scrypt e um envelope cifrado.
 - O backup é criptografado, porém o arquivo pode ser apagado/perdido; mantenha cópias em mídias diferentes e teste a recuperação.
-- A troca da senha mestra ainda não está disponível. A opção de redefinir a senha de login não altera a senha do cofre.
+- A redefinição da senha pelo código de recuperação atualiza o hash de autenticação e o envelope do cofre no mesmo registro, sem alterar os dados cifrados. Uma troca de senha sem código de recuperação ainda não está disponível.
 - WAF, restrição IP de produção, auditoria externa, lockfile e testes de infraestrutura ainda faltam. Veja [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Verificação

@@ -1,3 +1,11 @@
+# Registro de validação — v0.4.3 (04/11/2026)
+
+- Cadastro com uma senha, login com desbloqueio automático, compatibilidade com contas legadas e recuperação em duas fases incluídos no código.
+- Testes criptográficos da troca de senha preservando dados e backup v1: **32/32 aprovados** com `npm test`, incluindo testes de contrato da tela e da API de recuperação.
+- `python3 tools/verify_project.py`: **aprovado**. Análise sintática: **27 arquivos TypeScript/TSX** sem erros de parsing pelo TypeScript global. `npm run typecheck`, `npm run build`, auditoria de dependências e integração MongoDB/Vercel: **pendentes do CI** (dependências do projeto não instaladas aqui).
+
+---
+
 # Registro de validação — v0.4.2 (04/11/2026)
 
 - Modificações: contador de caracteres e Mostrar/Ocultar na criação da conta; mínimo de login e cofre reduzido para 10, mantendo máximo de 256; backend e criptografia sincronizados.
