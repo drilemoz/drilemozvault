@@ -1,3 +1,9 @@
+# 0.12.0 — Controles compactos e instalação de teste
+
+A interface de busca/filtros mudou apenas no frontend; filtros continuam locais sobre registros já descriptografados. Não são criadas coleções, permissões novas ou endpoints para pesquisa. Roteiro de segunda implantação segura em `docs/TESTE_INSTALACAO_ZERO.md`; `MONGODB_DB` precisa apontar exclusivamente para o banco vazio de teste.
+
+---
+
 ## Identidade visual opcional — 0.11.0
 
 `users/owner` possui os campos públicos opcionais `vaultName`, `vaultDescription`, `accentColor` (hex `#RRGGBB`), `logoImage` e `iconImage` (data URI PNG/WebP com tamanho máximo de 64 KB cada). A rota `/api/status` retorna nome, descrição, cor e flags `hasLogo`/`hasIcon`, **não retorna Base64**. A rota `/api/brand/logo` ou `/api/brand/icon` devolve bytes públicos de imagem; a rota `/api/instance` fornece os dados completos somente em sessão autenticada. Nada disso fica dentro dos registros secretos, e essas imagens não fazem parte do backup criptografado v1. Ausência de campos equivale a padrão, sem migração obrigatória.

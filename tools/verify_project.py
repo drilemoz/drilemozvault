@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.11.0'
+assert p['name']=='meu-cofre' and p['version']=='0.12.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -139,3 +139,16 @@ assert "getSession()" in (ROOT/'src/app/api/instance/route.ts').read_text()
 assert "validateBrandImages(values)" in (ROOT/'src/app/api/instance/route.ts').read_text()
 assert 'drilemoz-vault-backup' in (ROOT/'src/app/page.tsx').read_text()
 print('0.11.0: identidade visual pública, escrita autenticada, tema inicial claro e backup preservado.')
+
+# 0.12.0: os filtros só aparecem quando solicitados; sem chips horizontais.
+assert 'searchExpanded' in page and 'filtersExpanded' in page
+assert 'aria-controls="vault-search-field"' in page
+assert 'aria-controls="vault-filter-panel"' in page
+assert 'activeFiltersCount' in page and 'clearFacets' in page
+assert 'className="filters"' not in page
+assert '.compactFiltersPanel' in css and '.searchIconButton' in css
+assert (ROOT/'docs/TESTE_INSTALACAO_ZERO.md').is_file()
+assert (ROOT/'.env.teste.example').is_file()
+print('0.12.0: pesquisa e filtros recolhíveis e roteiro de instalação isolada presentes.')
+
+assert "!.env.teste.example" in (ROOT/".gitignore").read_text(), "Modelo ENV de teste deve entrar no GitHub"

@@ -1,3 +1,11 @@
+# Meu Cofre — 0.12.0
+
+**Pesquisa compacta no celular:** toque no ícone da lupa à esquerda de **Pesquisar credenciais** para expandir o campo. Ao recolher, a pesquisa é limpa. O antigo conjunto de botões roláveis (Todos/APIs/Logins/Tokens/Config/Notas) foi substituído pelo botão **Filtros**, que abre uma lista compacta de tipo, serviço e projeto. Um contador indica filtros ativos mesmo depois de fechar o painel. Favoritos e seleção múltipla continuam disponíveis.
+
+**Instalação de teste do zero:** veja `docs/TESTE_INSTALACAO_ZERO.md` e `.env.teste.example`. Use uma implantação separada e um banco `meu_cofre_teste` vazio para não perder os registros já guardados. A versão 0.12.0 não cria projetos na hospedagem automaticamente.
+
+---
+
 # Meu Cofre — 0.11.0
 
 O Meu Cofre pode ser apresentado com **nome, descrição, cor principal, logotipo e ícone próprios**. Em **Configurações → Nome e aparência**, o administrador escolhe cores e imagens locais, que são convertidas em PNG/WebP de até 64 KB cada antes de salvar. A aparência fica pública para permitir mostrar a marca no login; **não use uma imagem com credenciais**. As alterações aparecem sem novo deploy.

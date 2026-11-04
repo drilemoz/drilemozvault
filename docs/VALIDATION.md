@@ -1,3 +1,13 @@
+# 0.12.0 — Validação (04/11/2026)
+
+- `node --experimental-strip-types --test tests/*.test.mjs`: **62/62 aprovados** nesta entrega, incluindo três testes de contrato da UI compacta.
+- `python3 tools/verify_project.py`: **aprovado** nesta entrega.
+- Testes adicionais da presença de acessibilidade, estado inicial recolhido e limpeza de filtros em `tests/compact-filters.test.mjs` são **contratos estáticos**: não equivalem ao uso real em navegador.
+- `npm install --offline`: **não concluído**, cache sem `@types/node` (`ENOTCACHED`). Portanto, **não** há typecheck Next.js completo, build ou validação do navegador Android/Vercel nesta entrega.
+- Instalação de teste do zero: seguir `docs/TESTE_INSTALACAO_ZERO.md`, sem apagar dados da instalação principal.
+
+---
+
 ## 0.11.0 — verificação e limites
 
 - Alterações previstas: tema inicial Claro, seletor de cor, upload local de logotipo/ícone e endpoints públicos de imagem com escrita autenticada.

@@ -1,3 +1,9 @@
+# 0.12.0 — Controles compactos e instalação de teste
+
+A interface de busca/filtros mudou apenas no frontend; filtros continuam locais sobre registros já descriptografados. Não são criadas coleções, permissões novas ou endpoints para pesquisa. Roteiro de segunda implantação segura em `docs/TESTE_INSTALACAO_ZERO.md`; `MONGODB_DB` precisa apontar exclusivamente para o banco vazio de teste.
+
+---
+
 ## Marca pública e upload de imagem — 0.11.0
 
 Nome, descrição, cor, logotipo e ícone são públicos. Imagens contendo chaves, senhas ou dados privados ficarão expostas no cabeçalho/favicon, portanto não devem ser usadas. Não são aceitas URLs externas nem SVG arbitrário. O navegador reduz e reencoda a imagem e a API autenticada valida Base64, MIME, assinatura PNG/WebP, dimensões e limite (64 KB por imagem); o servidor serve somente `image/png`/`image/webp`, com `nosniff`, `no-store` e CSP restritiva. Isso não substitui auditoria de segurança completa ou verificação de todos os conteúdos binários malformados. As preferências pessoais continuam cifradas no MongoDB; tema claro é apenas padrão de interface.

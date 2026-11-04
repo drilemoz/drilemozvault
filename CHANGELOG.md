@@ -1,3 +1,11 @@
+## 0.12.0 — Busca recolhível, filtros compactos e roteiro para instalação de teste (04/11/2026)
+
+- Ícone de lupa antes de "Pesquisar credenciais" expande o campo com foco imediato; ao fechar, limpa o texto e o filtro de pesquisa. `Escape` também fecha a busca.
+- Removida a faixa horizontal de categorias. Botão "Filtros" abre seletores Tipo, Serviço e Projeto; contador de filtros ativos e ação para limpar esses filtros.
+- Painel recolhido por padrão e otimizado para telas estreitas. Mantidos favoritos, seleção múltipla, categorias e busca por variável em grupos ENV.
+- Criados `.env.teste.example` e `docs/TESTE_INSTALACAO_ZERO.md` para orientar uma segunda implantação e banco separados, sem dados reais nem exclusão de registros de produção.
+- Nenhuma alteração em endpoints, MongoDB, algoritmo de criptografia ou formato de backup.
+
 ## 0.11.0 — tema claro inicial e identidade visual editável (04/11/2026)
 
 - Tema **Claro** aplicado desde a resposta HTML inicial, no login, instalação e na ausência de preferências online; preferências antigas em Preto/Sistema continuam válidas após desbloqueio.

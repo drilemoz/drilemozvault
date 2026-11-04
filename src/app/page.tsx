@@ -64,6 +64,9 @@ export default function Page(){
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
   const [bulkProject,setBulkProject]=useState('');
   const [search,setSearch]=useState('');
+  const [searchExpanded,setSearchExpanded]=useState(false);
+  const [filtersExpanded,setFiltersExpanded]=useState(false);
+  const searchInputRef=useRef<HTMLInputElement|null>(null);
   const [editor,setEditor]=useState<VaultItem|null>(null);
   const [selectedRecord,setSelectedRecord]=useState<VaultItem|null>(null);
   const [revealSelected,setRevealSelected]=useState(false);
@@ -88,6 +91,7 @@ export default function Page(){
     update();query.addEventListener('change',update);
     return ()=>query.removeEventListener('change',update);
   },[]);
+  useEffect(()=>{if(searchExpanded)searchInputRef.current?.focus();},[searchExpanded]);
   useEffect(()=>{
     if(!selectedRecord)return;
     const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setSelectedRecord(null);};
@@ -143,7 +147,7 @@ export default function Page(){
     const interval = window.setInterval(()=>{
       if(Date.now()-lastActivity >= settings.autoLockMinutes*60_000){
         // Trava ao sair ou ao voltar após longo período sem atividade.
-        setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
+        setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
       }
     },5_000);
     return ()=>{events.forEach(ev=>window.removeEventListener(ev,touch));window.clearInterval(interval);};
@@ -157,6 +161,8 @@ export default function Page(){
   // Na tela pequena, registros legados com visualização "cards" (0.6.0)
   // usam Compacta por padrão. Uma escolha explícita em Configurações prevalece.
   const effectiveView = isMobile && settings.view==='cards' && !settings.viewSelection ? 'compact' : settings.view;
+  const activeFiltersCount = Number(serviceFilter!=='all')+Number(projectFilter!=='all')+Number(filter!=='all');
+  const clearFacets = ()=>{setServiceFilter('all');setProjectFilter('all');setFilter('all');};
   const searchActive = Boolean(search.trim() || serviceFilter!=='all' || projectFilter!=='all' || filter!=='all' || favoritesOnly);
   const selectedSet=useMemo(()=>new Set(selectedIds),[selectedIds]);
   const selectedRows=useMemo(()=>items.filter(item=>selectedSet.has(item.id)),[items,selectedSet]);
@@ -276,8 +282,8 @@ export default function Page(){
     const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
     await openWithKey(vaultKey);
   });}
-  function lock(){setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
-  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
+  function lock(){setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
+  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
     if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
@@ -407,7 +413,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.11.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.12.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -473,15 +479,45 @@ export default function Page(){
         </div>
       </section>}
       {section==='records'&&<>
-      <section className="vaultList"><div className="compactSectionLabel"><span>Pesquisar credenciais</span></div>
-        <div className="searchControls"><input className="search" placeholder="Buscar serviço, chave ou projeto" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar registros"/>
-          <select aria-label="Filtrar por serviço" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}><option value="all">Todos os serviços</option>{services.map(name=><option key={name} value={name}>{name}</option>)}</select>
-          <select aria-label="Filtrar por projeto" value={projectFilter} onChange={e=>setProjectFilter(e.target.value)}>
+      <section className="vaultList">
+        <div className="compactSearchHeader">
+          <div className="searchHeading">
+            <button type="button" className={`searchIconButton${searchExpanded?' isExpanded':''}`}
+              aria-label={searchExpanded?'Fechar pesquisa e limpar busca':'Abrir pesquisa de credenciais'}
+              aria-controls="vault-search-field" aria-expanded={searchExpanded}
+              onClick={()=>{if(searchExpanded)setSearch('');setSearchExpanded(v=>!v);}}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 5 5"/></svg>
+            </button>
+            <span>Pesquisar credenciais</span>
+          </div>
+          <button type="button" className={`filterExpandButton${activeFiltersCount?' hasActiveFilters':''}`}
+            aria-expanded={filtersExpanded} aria-controls="vault-filter-panel"
+            onClick={()=>setFiltersExpanded(value=>!value)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+            Filtros {activeFiltersCount>0&&<span className="filterActiveCount" aria-label={`${activeFiltersCount} filtros ativos`}>{activeFiltersCount}</span>}
+            <span className="filterExpandChevron" aria-hidden="true">{filtersExpanded?'⌃':'⌄'}</span>
+          </button>
+        </div>
+        {searchExpanded&&<div id="vault-search-field" className="expandSearchField">
+          <input ref={searchInputRef} type="search" className="search" placeholder="Serviço, chave ou projeto"
+            value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar registros"
+            onKeyDown={e=>{if(e.key==='Escape'){setSearch('');setSearchExpanded(false);}}}/>
+          {search&&<button type="button" className="clearSearchButton" aria-label="Limpar pesquisa" onClick={()=>{setSearch('');searchInputRef.current?.focus();}}>✕</button>}
+        </div>}
+        {filtersExpanded&&<div id="vault-filter-panel" className="compactFiltersPanel" aria-label="Filtros dos registros">
+          <label><span>Tipo</span><select aria-label="Filtrar por tipo" value={filter} onChange={e=>setFilter(e.target.value as 'all'|Category)}>
+            <option value="all">Todos os tipos</option><option value="api">APIs</option><option value="login">Logins</option>
+            <option value="token">Tokens</option><option value="config">Configurações</option><option value="note">Notas seguras</option>
+          </select></label>
+          <label><span>Serviço</span><select aria-label="Filtrar por serviço" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}>
+            <option value="all">Todos os serviços</option>{services.map(name=><option key={name} value={name}>{name}</option>)}
+          </select></label>
+          <label><span>Projeto</span><select aria-label="Filtrar por projeto" value={projectFilter} onChange={e=>setProjectFilter(e.target.value)}>
             <option value="all">Todos os projetos</option><option value="__none__">Sem projeto</option>
             {availableProjects.map(name=><option key={name} value={name}>{name}</option>)}
-          </select>
-        </div>
-        <div className="filters">{([['all','Todos'],['api','APIs'],['login','Logins'],['token','Tokens'],['config','Config'],['note','Notas']] as const).map(([v,label])=><button type="button" className={filter===v?'active':''} onClick={()=>setFilter(v)} key={v}>{label}</button>)}</div>
+          </select></label>
+          {activeFiltersCount>0&&<button type="button" className="clearFacetButton" onClick={clearFacets}>Limpar filtros</button>}
+        </div>}
         <div className="recordActionsBar">
           <button className={favoritesOnly?'secondary selectedFilter':'ghost'} type="button" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(v=>!v)}>★ Favoritos ({items.filter(item=>item.favorite).length})</button>
           <button className={selectionMode?'secondary selectedFilter':'ghost'} type="button" aria-pressed={selectionMode} onClick={()=>selectionMode?stopSelection():(setSelectionMode(true),setSelectedIds([]))}>{selectionMode?'Cancelar seleção':'Selecionar vários'}</button>

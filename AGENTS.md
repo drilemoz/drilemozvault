@@ -1,3 +1,13 @@
+# Meu Cofre — regras da versão 0.12.0
+
+- Versão atual: **0.12.0**. Próxima alteração deve incrementar SemVer e sincronizar código, documentação, validadores e testes.
+- Barra de pesquisa oculta inicialmente; lupa junto de "Pesquisar credenciais" revela campo com foco. Ao fechar, limpar o filtro textual para não esconder registros involuntariamente.
+- Tipos, serviços e projetos ficam em um único painel recolhível. Mostrar contador quando houver filtros aplicados, mesmo recolhido. Nunca restaurar barra horizontal de categorias no celular.
+- O teste de primeira instalação é **isolado** em outra implantação e banco. Jamais limpar coleções reais, reutilizar o banco de produção em ambiente de teste ou incluir ENV reais em artefatos.
+- Preservar registro cifrado, backups legados, controle de administrador único e demais proteções existentes.
+
+---
+
 # Regras 0.11.0 — personalização visual e tema claro inicial
 
 - **Tema claro desde o primeiro HTML**, inclusive login e instalação. Preservar preferências de tema antigas quando explicitamente cifradas; Claro é padrão só na ausência de preferência salva.
