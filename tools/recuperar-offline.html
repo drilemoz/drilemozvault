@@ -16,12 +16,15 @@ async function passwordKey(pass,salt){const raw=await crypto.subtle.importKey('r
 async function recoveryKey(code,salt){if(!/^DV1-[A-Za-z0-9_-]{43}$/.test(code))throw Error('Código de recuperação inválido');const raw=await crypto.subtle.importKey('raw',ab(bytes(code.slice(4))),'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',salt:ab(bytes(salt)),info:enc.encode('drilemoz-vault-recovery-v1'),hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt'])}
 function line(container,label,value){if(typeof value!=='string'||!value)return;const div=document.createElement('div');div.textContent=label+': '+value;container.appendChild(div);}
 function show(value,container){const e=document.createElement('div');e.className='item';const title=document.createElement('b');title.textContent=value.title||'Sem título';e.appendChild(title);
-  for(const [label,key] of [['Categoria','category'],['Serviço','service'],['Conta','accountName'],['Projeto','project'],['E-mail','email'],['Usuário','loginUsername'],['Valor protegido','secret'],['URL','url'],['Notas','notes'],['Expiração','apiExpiresAt']]){line(e,label,value[key]);}
+  for(const [label,key] of [['Categoria','category'],['Serviço','service'],['Conta','accountName'],['Projeto','project'],['E-mail','email'],['Usuário','loginUsername'],['Pergunta de segurança','securityQuestion'],['Valor protegido','secret'],['URL','url'],['Notas','notes'],['Expiração','apiExpiresAt']]){line(e,label,value[key]);}
   if(typeof value.secret==='string' && value.secret.startsWith('{"kind":"drilemoz-env-bundle-v1"')){try{
     const bundle=JSON.parse(value.secret);if(bundle.kind==='drilemoz-env-bundle-v1'&&Array.isArray(bundle.entries)){
       for(const entry of bundle.entries){line(e,'Variável',entry.name);line(e,'E-mail da variável',entry.email);line(e,'Conteúdo da variável',entry.value);}
     }
   }catch{ /* segredo não é necessariamente JSON */ }}
+  if(Array.isArray(value.recoveryCodes))for(const [i,code] of value.recoveryCodes.entries()){
+    if(code&&typeof code.value==='string')line(e,'Código de recuperação '+(i+1)+' ('+(code.status||'disponível')+')',code.value);
+  }
   container.appendChild(e);
 }
 function renderExtra(value){const brand=$('brand'),prefs=$('settings');

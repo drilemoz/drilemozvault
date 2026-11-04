@@ -1,3 +1,12 @@
+# 0.18.0 — Senhas, segurança e correção do workflow 24 (04/11/2026)
+
+- Worklow 24 da versão 0.17.0: npm install, typecheck, 103 testes, verify:files e npm audit tiveram êxito; `next build` falhou porque a diretiva `use client` não estava no início de `src/lib/crypto-client.ts`. Correção adicionada, com teste preventivo.
+- Testes locais: `node --experimental-strip-types --test tests/*.test.mjs` inclui auditoria de logins, conflitos, reutilização, TXT Google/Microsoft/GitHub, perguntas de segurança, status de códigos, AES-GCM, backup v2 e recuperador offline. Nunca usar senhas reais em fixtures.
+- `tsc` isolado dos módulos `security-records`, `password-audit`, `browser-passwords` e `portable-backup` e parser TS/TSX sem erros de sintaxe. Estas verificações não equivalem a `npm run build`.
+- PENDENTE: `npm run typecheck` e `npm run build` completos com Next/React instalados; testar UI móvel, importação de arquivos de diferentes exportadores, restauração em Atlas real e consulta de registros legados no navegador. A instalação npm local ficou indisponível devido à falta de dependências acessíveis.
+
+---
+
 # 0.17.0 — Backup v2 e recuperação entre instalações (04/11/2026)
 
 - Testes adicionados em `tests/portable-backup.test.mjs` e `tests/backup-restore.test.mjs`: cifragem AES-GCM/PBKDF2, ausência de dados em plaintext no JSON, senha incorreta, corrupção de conteúdo, formato v1 de outra instalação, abertura em recuperador offline, IDs e limites, confirmação de substituição, sessão antiga e contrato de transação.

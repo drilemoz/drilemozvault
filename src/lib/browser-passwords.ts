@@ -1,5 +1,6 @@
 import {isValidEmail,normalizeEmail} from './email-catalog.ts';
 import type {VaultItem} from './types.ts';
+import {loginIdentity} from './password-audit.ts';
 
 /** Importação CSV de gerenciadores de senhas. Dados lidos apenas no cliente, sem rede. */
 export const MAX_CSV_BYTES = 2 * 1024 * 1024;
@@ -100,18 +101,22 @@ export function parseBrowserPasswords(text:string):BrowserParseResult{
   if(!rows.length)throw new Error('Nenhuma senha válida encontrada no arquivo.');
   return {rows,ignored,columns:matrix[0]};
 }
-/** Mesma combinação site + usuário. Nunca compara ou mostra senhas na prévia. */
+/** Identifica possível duplicação por site e usuário, mesmo com caminhos de login diferentes.
+ * Senhas são comparadas somente localmente para distinguir cópia idêntica de conflito.
+ */
 export function findBrowserDuplicate(entry:Pick<BrowserLogin,'url'|'loginUsername'|'title'>,existing:readonly VaultItem[]):VaultItem|null{
-  const url=entry.url.trim().toLowerCase().replace(/\/$/,'');
-  const username=norm(entry.loginUsername);
-  for(const item of existing){
-    if(item.category!=='login')continue;
-    const oldUrl=(item.url||'').trim().toLowerCase().replace(/\/$/,'');
-    const oldUser=norm(item.loginUsername||item.email||item.accountName||'');
-    if(url && oldUrl===url && username===oldUser)return item;
-    if(!url&&!oldUrl&&norm(item.title)===norm(entry.title)&&username===oldUser)return item;
-  }
-  return null;
+  const identity=loginIdentity({...entry,email:'',accountName:undefined});
+  if(!identity)return null;
+  return existing.find(item=>item.category==='login'&&loginIdentity(item)===identity)||null;
+}
+export function browserDuplicateStatus(entry:BrowserLogin,existing:readonly VaultItem[]):'new'|'identical'|'conflict'{
+  const old=findBrowserDuplicate(entry,existing);
+  return !old?'new':old.secret===entry.password?'identical':'conflict';
+}
+export function browserPasswordReused(entry:BrowserLogin,existing:readonly VaultItem[]):boolean{
+  const identity=loginIdentity({...entry,accountName:undefined});
+  return existing.some(old=>old.category==='login'&&old.secret===entry.password &&
+    !!identity && !!loginIdentity(old) && loginIdentity(old)!==identity);
 }
 export function planBrowserImport(rows:readonly BrowserLogin[],existing:readonly VaultItem[],replace:boolean){
   const operations:BrowserImportOperation[]=[];
@@ -122,7 +127,7 @@ export function planBrowserImport(rows:readonly BrowserLogin[],existing:readonly
       row.loginUsername.length>254||row.url.length>1500||row.notes.length>1500||
       (row.email&&!isValidEmail(row.email)))throw new Error('Registro CSV inválido.');
     const duplicate=findBrowserDuplicate(row,[...existing,...operations.map(op=>op.item)]);
-    if(duplicate&&!replace){skipped++;continue;}
+    if(duplicate&&(!replace||duplicate.secret===row.password)){skipped++;continue;}
     if(duplicate&&operations.some(op=>op.item.id===duplicate.id)){skipped++;continue;}
     const item:VaultItem=duplicate?{...duplicate,secret:row.password,loginUsername:row.loginUsername,
       email:row.email||duplicate.email,url:row.url||duplicate.url,updatedAt:now}:

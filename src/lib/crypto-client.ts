@@ -1,5 +1,5 @@
-import {normalizeCatalog} from './email-catalog.ts';
 'use client';
+import {normalizeCatalog} from './email-catalog.ts';
 import type { VaultEnvelope, VaultItem, SealedRecord, WrappedKey, OnlineSettings, SealedSettings } from './types';
 
 const encoder = new TextEncoder();

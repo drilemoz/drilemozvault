@@ -1,3 +1,15 @@
+# Meu Cofre — regras da versão 0.18.0
+
+- O menu **Senhas** concentra cadastros `login`, importação CSV, revisão de duplicatas e alertas de reutilização; as áreas de APIs/registros, e-mails, segurança/recuperação e configurações permanecem separadas.
+- Duplicatas de credenciais são identificadas localmente após descriptografar o cofre: mesmo domínio/usuário pode ser cópia idêntica ou conflito. Não eliminar automaticamente registros existentes; exigir confirmação e preservar notas e histórico até revisão. Senhas reutilizadas entre contas distintas não são duplicatas passíveis de exclusão.
+- A importação CSV mantém segredos somente em memória no navegador e só envia registros cifrados. Mesmo em modo de substituição, credenciais já idênticas são ignoradas. Duplicatas no próprio CSV são identificadas conservadoramente.
+- Códigos de recuperação externos são **fornecidos pelo serviço**, nunca gerados pelo Meu Cofre. Importação TXT explícita com limite de 32 KiB, validação por provedor, até 100 códigos por conjunto e prévia apenas da contagem. Status disponível/usado/revogado requer ação manual.
+- Perguntas e respostas de segurança são registros opcionais cifrados, não autenticadores do Meu Cofre. TOTP/QR e captura automática de contas não foram implementados; não prometer verificação de validade de códigos externos.
+- Usar as categorias opcionais `recovery` e `security_question` no `VaultItem` sem novas coleções MongoDB. Preservar backup portátil v2, importação v1, recuperação offline, limite de 12 KiB/registro, código de recuperação do cofre e backups anteriores.
+- Corrigir o erro do workflow 24 garantindo `'use client'` como **primeira expressão** de `src/lib/crypto-client.ts`, antes de qualquer `import`. Registrar build completo como pendente até sua execução real em CI.
+
+---
+
 # Meu Cofre — regras da versão 0.17.0
 
 - A exportação padrão deve ser **v2 portátil**, criptografada localmente com senha exclusiva de 12 a 256 caracteres, PBKDF2-SHA-256 (600 mil iterações), salt aleatório e AES-256-GCM com IV aleatório. Nunca incluir senha, código de recuperação, hash, envelope de autenticação nem plaintext no JSON exportado.

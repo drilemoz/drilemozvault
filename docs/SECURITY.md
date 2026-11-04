@@ -1,3 +1,14 @@
+# 0.18.0 — Política de segredos de recuperação
+
+- Códigos externos são emitidos por cada provedor. O app não pode gerá-los nem validá-los e não é autenticador TOTP.
+- Nunca salvar listas em texto puro no MongoDB ou em logs. A importação TXT é local e não faz upload do arquivo; dados protegidos são criptografados antes do envio. O TXT original pode continuar desprotegido no dispositivo e deve ser removido manualmente.
+- Validação de entrada específica por provedor é heurística; alertar e revisar contagem de linhas ignoradas. Não transformar notas ou cabeçalhos em segredos silenciosamente.
+- Códigos marcados como usados/revogados refletem somente o estado informado pelo usuário; não são verificados externamente. Não remover automaticamente códigos ou entradas duplicadas sem confirmação.
+- A auditoria de senhas distingue registros idênticos, conflitos e reutilização; compara em memória local sem hash persistido nem consultas de texto puro. Excluir duplicata pode apagar notas relevantes; revisar antes.
+- Perguntas de segurança não substituem 2FA, passkeys ou outro método forte. Guardar senha e recuperação juntas aumenta o impacto do comprometimento do cofre.
+
+---
+
 # 0.17.0 — Segurança do backup portátil
 
 O formato v2 criptografa todo o payload localmente com AES-256-GCM e senha exclusiva derivada por PBKDF2-SHA-256 (600.000 iterações, salt aleatório de 16 bytes, IV de 12 bytes). Nenhum segredo, e-mail ou imagem é exposto em texto claro no arquivo JSON. A senha de backup não é transmitida ao servidor nem incluída no arquivo. A criptografia por senha depende da força da senha; PBKDF2 não impede ataques offline com senhas fracas.

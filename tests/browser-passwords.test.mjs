@@ -103,7 +103,7 @@ test('interfaces oferecem cadastro em CSV, ENV, API, manual e catálogo sem arma
   const api=readFileSync('src/components/ApiKeyWizard.tsx','utf8');
   const env=readFileSync('src/components/EnvImportDialog.tsx','utf8');
   assert.match(page,/Meus e-mails/);
-  assert.match(page,/Importar senhas CSV/);
+  assert.match(readFileSync('src/components/PasswordPanel.tsx','utf8'),/Importar CSV/);
   assert.match(page,/importBrowserEntries/);
   assert.match(page,/EmailField/);
   assert.match(csv,/onRegisterEmail/);

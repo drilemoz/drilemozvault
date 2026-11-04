@@ -1,3 +1,21 @@
+# Meu Cofre — versão 0.18.0
+
+## Senhas e segurança (novo)
+
+No cofre desbloqueado, a navegação apresenta **Senhas**, **Segurança e recuperação**, **APIs e registros**, **Meus e-mails** e **Configurações**. Senhas antigas continuam cifradas e agora aparecem na área exclusiva de senhas, com cadastro manual de login, importação CSV Chrome/Edge/Firefox/Safari e revisão de duplicatas.
+
+A auditoria local agrupa o mesmo domínio e usuário, distinguindo cópia de senha idêntica de conflito (senhas diferentes). A mesma senha em contas diferentes é marcada como reutilização, sem exclusão. Nenhuma exclusão é automática; botões de exclusão exigem confirmação. As senhas existentes são comparadas **somente no navegador após desbloqueio**, não em texto puro no MongoDB. O importador CSV preserva a revisão e descarta por padrão registros iguais, inclusive em modo de substituição. Arquivos CSV contêm senhas em texto puro e devem ser removidos do aparelho após verificar a importação.
+
+Em **Segurança e recuperação**, o usuário pode cadastrar listas de códigos emitidos por Google, Microsoft, GitHub ou outros serviços por colagem ou arquivo TXT local, até 32 KiB e 100 códigos em um conjunto. O sistema conta códigos sem mostrá-los na prévia. Na consulta, o usuário pode mostrar/copiar cada código e marcá-lo como disponível, utilizado ou revogado. Não há verificação remota nem geração de códigos válidos de terceiros. Também é possível guardar pergunta e resposta de segurança com e-mail opcional associado. Perguntas de segurança são um método fraco, e guardar senha e recuperação no mesmo cofre concentra risco.
+
+As novas categorias são criptografadas no mesmo `VaultItem`; o backup portátil v2 inclui códigos, estados e perguntas. O recuperador `tools/recuperar-offline.html` também mostra esses campos, depois de abrir o backup com a senha correta. Os formatos de backup v1 e v2, o administrador, o banco existente e as três coleções MongoDB permanecem compatíveis. Não foi implementado autenticador TOTP nesta versão.
+
+## Correção do workflow 24
+
+O Next.js 16/Turbopack rejeitava `src/lib/crypto-client.ts` porque um `import` precedia `'use client'`. A diretiva foi posicionada na primeira linha, preservando o restante da criptografia. Os logs originais registraram TypeScript, 103 testes e audit aprovados, mas build falho. A nova versão exige execução de CI para confirmar o build de produção.
+
+---
+
 # Meu Cofre — versão 0.17.0
 
 ## Backup completo protegido por senha

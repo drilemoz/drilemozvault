@@ -29,7 +29,7 @@ export function listRecordProjects(items:readonly {project?:string;account?:stri
   }
   return [...names.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
 }
-export type RecordSearch = {category:'all'|'api'|'login'|'token'|'note'|'config';service:string;project:string;favoritesOnly:boolean;search:string};
+export type RecordSearch = {category:'all'|'api'|'login'|'token'|'note'|'config'|'recovery'|'security_question';service:string;project:string;favoritesOnly:boolean;search:string};
 export function filterRecords<T extends {title:string;category:string;account:string;project?:string;service?:string;accountName?:string;email?:string;loginUsername?:string;url?:string;notes?:string;updatedAt:string;favorite?:boolean;secret?:string}>(items:readonly T[],options:RecordSearch):T[]{
   const search=options.search.trim().toLocaleLowerCase('pt-BR');
   return items.filter(item=>

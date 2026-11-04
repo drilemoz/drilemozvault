@@ -8,10 +8,12 @@ import type {VerificationEvent} from './api-verification';
 export type VaultItem = {
   id: string;
   title: string;
-  category: 'api' | 'login' | 'token' | 'note' | 'config';
+  category: 'api' | 'login' | 'token' | 'note' | 'config' | 'recovery' | 'security_question';
   account: string; // legado: conta/projeto dos registros v1
   service?: string; // fornecedor, opcional para preservar backups v1
   email?: string; // endereço associado, armazenado cifrado; não é a identidade autenticada do cofre
+  recoveryCodes?: Array<{value:string;status:'available'|'used'|'revoked'}>; // códigos de uso único, cifrados com o registro
+  securityQuestion?: string; // pergunta do serviço, sem substituir autenticação forte
   loginUsername?: string; // usuário de login distinto de e-mail e apelido da conta
   accountName?: string; // apelido da conta: cifrado e distinto do campo legado account/projeto
   project?: string; // nome do projeto, diferente do serviço

@@ -1,9 +1,10 @@
 'use client';
 import {useMemo,useRef,useState} from 'react';
 import type {VaultItem} from '@/lib/types';
-import {MAX_CSV_BYTES,parseBrowserPasswords,findBrowserDuplicate} from '@/lib/browser-passwords';
+import {MAX_CSV_BYTES,parseBrowserPasswords,findBrowserDuplicate,browserDuplicateStatus,browserPasswordReused} from '@/lib/browser-passwords';
 import type {BrowserLogin,BrowserParseResult} from '@/lib/browser-passwords';
 import {isValidEmail,normalizeEmail} from '@/lib/email-catalog';
+import {loginIdentity} from '@/lib/password-audit';
 import EmailField from './EmailField';
 
 type Row=BrowserLogin&{selected:boolean};
@@ -14,8 +15,14 @@ export default function BrowserPasswordImportDialog({existing,emailOptions,onReg
   const [rows,setRows]=useState<Row[]>([]);const [meta,setMeta]=useState<BrowserParseResult|null>(null);
   const [replace,setReplace]=useState(false);const [saving,setSaving]=useState(false);const [error,setError]=useState('');
   const [applyEmail,setApplyEmail]=useState('');const [visibleCount,setVisibleCount]=useState(60);
-  const selected=useMemo(()=>rows.filter(r=>r.selected && (replace||!findBrowserDuplicate(r,existing))),[rows,existing,replace]);
+  const selected=useMemo(()=>{
+    const identities=new Set<string>();
+    return rows.filter(r=>r.selected&&(browserDuplicateStatus(r,existing)==='new'||replace&&browserDuplicateStatus(r,existing)==='conflict'))
+      .filter(row=>{const id=loginIdentity(row)||`linha:${row.sourceRow}`;if(identities.has(id))return false;identities.add(id);return true;});
+  },[rows,existing,replace]);
   const duplicates=useMemo(()=>rows.filter(r=>findBrowserDuplicate(r,existing)),[rows,existing]);
+  const duplicateWithinFile=useMemo(()=>rows.filter((row,i)=>rows.slice(0,i).some(prior=>!!loginIdentity(prior) && loginIdentity(prior)===loginIdentity(row))),[rows]);
+  const reusedCount=useMemo(()=>rows.filter(row=>browserPasswordReused(row,existing)).length,[rows,existing]);
   const newCount=selected.filter(r=>!findBrowserDuplicate(r,existing)).length;
   const quota=500-existing.length;
   async function loadFile(file:File){
@@ -24,7 +31,7 @@ export default function BrowserPasswordImportDialog({existing,emailOptions,onReg
       if(file.size>MAX_CSV_BYTES)throw new Error('CSV maior que 2 MiB.');
       if(!/\.csv$/i.test(file.name))throw new Error('Selecione um arquivo .csv exportado de um navegador.');
       const parsed=parseBrowserPasswords(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
-      setRows(parsed.rows.map(row=>({...row,selected:!findBrowserDuplicate(row,existing)})));
+      setRows(parsed.rows.map(row=>({...row,selected:browserDuplicateStatus(row,existing)==='new'})));
       // Só metadados permanecem separadamente; os segredos são mantidos apenas no estado transitório.
       setMeta({rows:[],ignored:parsed.ignored,columns:parsed.columns});
     }catch(e){setError(e instanceof Error?e.message:'Arquivo não reconhecido.');}
@@ -43,7 +50,7 @@ export default function BrowserPasswordImportDialog({existing,emailOptions,onReg
     }catch(e){setError(e instanceof Error?e.message:'Falha na importação. Revise os registros antes de repetir.');}
     finally{setSaving(false);}
   }
-  function setAll(active:boolean){setRows(r=>r.map(x=>({...x,selected:active&&!(!replace&&findBrowserDuplicate(x,existing))})));}
+  function setAll(active:boolean){setRows(r=>r.map(x=>({...x,selected:active&&(browserDuplicateStatus(x,existing)==='new'||replace&&browserDuplicateStatus(x,existing)==='conflict')})));}
   return <div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)onClose();}}>
     <section className="modal browserImportModal" role="dialog" aria-modal="true" aria-labelledby="browser-import-title">
       <div className="modalTop"><div><span className="eyebrow">CSV LOCAL · SENHAS</span><h2 id="browser-import-title">Importar senhas do navegador</h2></div>
@@ -53,11 +60,11 @@ export default function BrowserPasswordImportDialog({existing,emailOptions,onReg
       <input type="file" hidden ref={fileInput} accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/>
       <div className="importSourceActions"><button className="primary" type="button" disabled={saving} onClick={()=>fileInput.current?.click()}>↥ Selecionar CSV</button><span className="muted smallText">Máximo 2 MiB e 2.500 linhas · até 500 registros no cofre</span></div>
       {meta&&<>
-        <div className="importSummary"><strong>{rows.length} senhas encontradas · {selected.length} selecionadas</strong><span className="muted">{duplicates.length} possíveis duplicatas · {meta.ignored} linhas ignoradas · {quota} vagas disponíveis</span></div>
-        <p className="muted smallText">Duplicatas são reconhecidas pelo site e usuário; não são substituídas automaticamente. Atribua um e-mail diferente ao login apenas quando souber a qual conta pertence.</p>
-        {duplicates.length>0&&<label className="inlineCheck"><input type="checkbox" checked={replace} disabled={saving} onChange={e=>{setReplace(e.target.checked);setRows(old=>old.map(row=>({...row,selected:!findBrowserDuplicate(row,existing)})));}}/>Permitir selecionar registros existentes para substituir a senha (com confirmação)</label>}
+        <div className="importSummary"><strong>{rows.length} senhas encontradas · {selected.length} selecionadas</strong><span className="muted">{duplicates.length} cadastros já existentes · {duplicateWithinFile.length} repetidas no arquivo · {reusedCount} senhas reutilizadas · {meta.ignored} linhas ignoradas · {quota} vagas disponíveis</span></div>
+        <p className="muted smallText">Duplicatas são reconhecidas localmente pelo domínio e usuário: valores idênticos são ignorados; senhas diferentes exigem revisão e confirmação. Reutilização entre contas é sinalizada, não excluída. Atribua um e-mail diferente ao login apenas quando souber a qual conta pertence.</p>
+        {duplicates.length>0&&<label className="inlineCheck"><input type="checkbox" checked={replace} disabled={saving} onChange={e=>{setReplace(e.target.checked);setRows(old=>old.map(row=>({...row,selected:browserDuplicateStatus(row,existing)==='new'})));}}/>Permitir selecionar registros existentes para substituir a senha (com confirmação)</label>}
         <div className="importSelectionActions"><button className="ghost tiny" type="button" onClick={()=>setAll(true)}>Marcar disponíveis</button><button className="ghost tiny" type="button" onClick={()=>setRows(old=>{let left=Math.max(0,quota);return old.map(row=>{
-            if(!replace&&findBrowserDuplicate(row,existing))return {...row,selected:false};
+            if(browserDuplicateStatus(row,existing)==='identical'||!replace&&findBrowserDuplicate(row,existing))return {...row,selected:false};
             const duplicate=!!findBrowserDuplicate(row,existing);
             if(!duplicate&&left<=0)return {...row,selected:false};
             if(!duplicate)left--;
@@ -69,9 +76,11 @@ export default function BrowserPasswordImportDialog({existing,emailOptions,onReg
         <div className="browserImportList" aria-label="Prévia de senhas sem valores">
           {rows.slice(0,visibleCount).map(row=>{
             const duplicate=findBrowserDuplicate(row,existing);
+            const status=browserDuplicateStatus(row,existing);
+            const reused=browserPasswordReused(row,existing);
             return <div className="browserImportRow" key={row.sourceRow}>
-              <label className="browserImportTitle"><input type="checkbox" checked={row.selected&&(!duplicate||replace)} disabled={saving||!!duplicate&&!replace} onChange={e=>update(row.sourceRow,{selected:e.target.checked})}/>
-                <span><b>{row.title}</b><small className="muted">{row.url||'Sem URL'} · Usuário: {row.loginUsername||'não informado'}{duplicate?' · Já cadastrado':''}</small></span></label>
+              <label className="browserImportTitle"><input type="checkbox" checked={row.selected&&(!duplicate||replace)} disabled={saving||status==='identical'||status==='conflict'&&!replace} onChange={e=>update(row.sourceRow,{selected:e.target.checked})}/>
+                <span><b>{row.title}</b><small className="muted">{row.url||'Sem URL'} · Usuário: {row.loginUsername||'não informado'}{status==='identical'?' · Já cadastrado (mesma senha)':status==='conflict'?' · Conflito: senha diferente':''}{duplicateWithinFile.some(r=>r.sourceRow===row.sourceRow)?' · Repetida no CSV':''}{reused?' · Senha reutilizada em outra conta':''}</small></span></label>
               <EmailField label="E-mail vinculado" value={row.email} options={emailOptions} onRegister={onRegisterEmail} disabled={saving} onChange={v=>update(row.sourceRow,{email:v})}/>
             </div>;
           })}

@@ -427,3 +427,20 @@ html[data-theme='light'] .recordSelectCheck{accent-color:var(--brand-accent)}
 .backupPasswordModal .field input{width:100%;min-width:0}
 .backupPasswordModal .modalActions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:520px){.backupPasswordModal .modalActions{display:grid;grid-template-columns:1fr}.backupPasswordModal .modalActions button{width:100%}}
+
+/* 0.18.0 — navegação separada e auditoria local de senhas / recuperação */
+.vaultMainNav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.vaultMainNav button{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-weight:700;min-height:44px}
+.vaultMainNav button.selected,.vaultMainNav button[aria-current="page"]{color:var(--teal);border-color:var(--teal);background:var(--teal-soft)}
+.passwordAuditStats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.passwordAuditStats span{border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:12px;background:var(--surface)}
+.passwordSearch{display:grid;gap:12px;margin:20px 0}.passwordSearch input{width:100%;border:1px solid var(--line);border-radius:11px;padding:13px;background:var(--surface);color:var(--ink)}
+.securityList{display:grid;gap:10px;margin-top:16px}
+.securityEntry{padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--surface);overflow-wrap:anywhere}
+.securityEntry strong{display:block;margin-bottom:5px}.securityEntry small{display:block}.securityRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.securityCodeRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line-soft)}
+.securityCodeRow span{flex:1;min-width:160px;overflow-wrap:anywhere}.securityCodeRow code{font-size:13px;min-width:95px;overflow-wrap:anywhere}
+.securityCodeRow select{border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--ink);padding:9px}
+.securityEditor{background:var(--surface);padding:18px;border:1px solid var(--line);border-radius:16px}
+.securityDetails{padding-top:12px;display:grid;gap:12px}.securitySubheading{margin:24px 0 0}
+@media(max-width:640px){.vaultMainNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.vaultMainNav button{font-size:12px;padding:10px 7px}.securityRow{align-items:flex-start}.securityCodeRow{align-items:flex-start}}

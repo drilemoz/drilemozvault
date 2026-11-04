@@ -38,13 +38,17 @@ async function backupKey(password:string,salt:Uint8Array):Promise<CryptoKey>{
 function record(value:unknown):value is Record<string,unknown>{return !!value && typeof value==='object' && !Array.isArray(value);}
 function itemValid(item:unknown):item is VaultItem{
   if(!record(item)||typeof item.id!=='string'||!/^[0-9a-f-]{36}$/.test(item.id) ||
-    typeof item.title!=='string'||!['api','login','token','note','config'].includes(String(item.category))||
+    typeof item.title!=='string'||!['api','login','token','note','config','recovery','security_question'].includes(String(item.category))||
     typeof item.account!=='string'||typeof item.secret!=='string'||typeof item.url!=='string'||
     typeof item.notes!=='string'||typeof item.updatedAt!=='string')return false;
-  for(const field of ['service','email','loginUsername','accountName','project','apiExpiresAt'] as const){
+  for(const field of ['service','email','loginUsername','accountName','project','apiExpiresAt','securityQuestion'] as const){
     if(item[field]!==undefined&&typeof item[field]!=='string')return false;
   }
   if(item.favorite!==undefined&&typeof item.favorite!=='boolean')return false;
+  if(item.category==='security_question' && (typeof item.securityQuestion!=='string' || !item.securityQuestion.trim() || item.securityQuestion.length>250 || !item.secret))return false;
+  if(item.category==='recovery' && (!Array.isArray(item.recoveryCodes)||!item.recoveryCodes.length||item.recoveryCodes.length>100 ||
+    item.recoveryCodes.some(code=>!record(code)||typeof code.value!=='string'||code.value.trim().length<4||code.value.length>128||
+      !['available','used','revoked'].includes(String(code.status)))))return false;
   // Acopla à limitação real de armazenamento do Meu Cofre; não truncar.
   return enc.encode(JSON.stringify(item)).length<=12_000;
 }

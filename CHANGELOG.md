@@ -1,3 +1,15 @@
+## 0.18.0 — Senhas, recuperação e correção do workflow 24 (04/11/2026)
+
+- Corrigido Next.js/Turbopack: `'use client'` passa a ser a primeira expressão em `crypto-client.ts` (log 24: build quebrado; lint/typecheck/testes anteriores aprovados).
+- Menu **Senhas** independente, com cadastro manual e importação CSV, busca, contadores, análise local de cópias idênticas, conflitos e senhas reutilizadas; remoção de cópias apenas com confirmação e revisão.
+- Importador CSV passa a diferenciar senha idêntica de conflito para a mesma conta, ignorar duplicatas idênticas mesmo na substituição e indicar duplicatas dentro do arquivo; sem transferir senhas em texto puro ao backend.
+- Seção **Segurança e recuperação**: códigos Google/Microsoft/GitHub/outros via TXT/colagem, seleção de provedor, status disponível/usado/revogado, perguntas e respostas de segurança, associação de e-mail, tudo cifrado.
+- Novas categorias `recovery` e `security_question`, preservando os registros anteriores e o limite de 12 KiB/registro; sem nova coleção. Backup portátil v2 inclui os novos campos e recuperação offline foi ampliada.
+- Testes de regressão com dados fictícios, validação do novo conteúdo de backups e assert da diretiva `'use client'`.
+- PENDENTE: build de produção Next.js e testes reais de interface, Vercel e MongoDB Atlas. Sem testes de códigos externos reais.
+
+---
+
 ## 0.17.0 — Backup portátil criptografado e restauração integral (04/11/2026)
 
 - Novo backup v2 cifrado **integralmente no navegador** com senha exclusiva (PBKDF2-SHA-256, 600.000 iterações, AES-256-GCM, salt e IV aleatórios); o arquivo JSON contém apenas parâmetros criptográficos e conteúdo cifrado. O código de recuperação e as credenciais administrativas não são exportados.

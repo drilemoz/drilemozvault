@@ -6,6 +6,9 @@ import EnvImportDialog from '@/components/EnvImportDialog';
 import ApiKeyWizard from '@/components/ApiKeyWizard';
 import BrowserPasswordImportDialog from '@/components/BrowserPasswordImportDialog';
 import EmailsPanel from '@/components/EmailsPanel';
+import PasswordPanel from '@/components/PasswordPanel';
+import SecurityPanel from '@/components/SecurityPanel';
+import {validatedRecoveryCodes} from '@/lib/security-records';
 import EmailField from '@/components/EmailField';
 import {emailOptions as collectEmailOptions,isValidEmail,normalizeEmail,normalizeCatalog} from '@/lib/email-catalog';
 import {planBrowserImport} from '@/lib/browser-passwords';
@@ -25,8 +28,8 @@ import {encryptPortableBackup,readBackupFile,normalizeBackupBrand,PORTABLE_BACKU
 
 type Mode = 'loading'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
 type Category = VaultItem['category'];
-const catLabel:Record<Category,string> = {api:'Chave de API',login:'Login',token:'Token',note:'Nota segura',config:'Configuração'};
-const catIcon:Record<Category,string> = {api:'⌘',login:'◈',token:'◇',note:'▤',config:'☷'};
+const catLabel:Record<Category,string> = {api:'Chave de API',login:'Login',token:'Token',note:'Nota segura',config:'Configuração',recovery:'Códigos de recuperação',security_question:'Pergunta de segurança'};
+const catIcon:Record<Category,string> = {api:'⌘',login:'◈',token:'◇',note:'▤',config:'☷',recovery:'♙',security_question:'❔'};
 const blank:Omit<VaultItem,'id'|'updatedAt'> = {title:'',category:'api',account:'',secret:'',url:'',notes:''};
 
 async function call<T>(path: string, method = 'GET', payload?: unknown): Promise<T> {
@@ -92,7 +95,7 @@ export default function Page(){
   const [showLoginPassword,setShowLoginPassword]=useState(false);
   const [importMsg,setImportMsg]=useState('');
   const [settings,setSettings]=useState<OnlineSettings>(defaultOnlineSettings);
-  const [section,setSection]=useState<'records'|'settings'|'emails'>('records');
+  const [section,setSection]=useState<'records'|'passwords'|'security'|'settings'|'emails'>('records');
   const [showEnvImport,setShowEnvImport]=useState(false);
   const [showBrowserImport,setShowBrowserImport]=useState(false);
   const [settingsBusy,setSettingsBusy]=useState(false);
@@ -175,7 +178,7 @@ export default function Page(){
   const services=useMemo(()=>[...new Set(items.map(it=>it.service?.trim()||'Sem serviço'))].sort((a,b)=>a.localeCompare(b,'pt-BR')),[items]);
   const availableProjects=useMemo(()=>listRecordProjects(items,settings.projects),[items,settings.projects]);
   const allEmailOptions=useMemo(()=>collectEmailOptions(settings.emails??[],items.flatMap(item=>[item.email,...(decodeEnvBundle(item.secret)?.entries.map(entry=>entry.email)||[])])),[settings.emails,items]);
-  const filtered=useMemo(()=>filterRecords(items,{category:filter,service:serviceFilter,project:projectFilter,favoritesOnly,search}),
+  const filtered=useMemo(()=>filterRecords(items.filter(item=>item.category!=='login'&&item.category!=='recovery'&&item.category!=='security_question'),{category:filter,service:serviceFilter,project:projectFilter,favoritesOnly,search}),
     [items,filter,serviceFilter,projectFilter,favoritesOnly,search]);
   const groupedFiltered=useMemo(()=>groupByService(filtered),[filtered]);
   // Na tela pequena, registros legados com visualização "cards" (0.6.0)
@@ -319,7 +322,9 @@ export default function Page(){
   async function logout(){sessionEpochRef.current++;await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setBackupDialog(null);setBackupFile(null);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem,onSaved?:()=>void){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
-    if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
+    if(!item.title.trim()||(!item.secret.trim()&&item.category!=='recovery'))throw new Error('Preencha o título e o valor protegido.');
+    if(item.category==='recovery'&&!validatedRecoveryCodes(item.recoveryCodes))throw new Error('Conjunto de recuperação inválido.');
+    if(item.category==='security_question'&&(!item.securityQuestion?.trim()||!item.secret))throw new Error('Pergunta e resposta obrigatórias.');
     if(item.email&&!isValidEmail(item.email))throw new Error('E-mail associado inválido.');
     const exists=items.some(it=>it.id===item.id);
     const record={...item,updatedAt:new Date().toISOString()};
@@ -327,6 +332,18 @@ export default function Page(){
     setItems(prev=>exists?prev.map(it=>it.id===item.id?record:it):[record,...prev]);
     setEditor(null);setSelectedRecord(null);onSaved?.();
   });}
+  // Módulo de segurança utiliza promessa propagada para não afirmar sucesso quando o servidor falha.
+  async function saveSecurityRecord(item:VaultItem){
+    if(!key||mode!=='open')throw new Error('Desbloqueie o cofre.');
+    if(!item.title.trim()||(item.category==='recovery'&&!validatedRecoveryCodes(item.recoveryCodes))||
+      (item.category==='security_question'&&(!item.securityQuestion?.trim()||!item.secret)))throw new Error('Dados de segurança inválidos.');
+    if(item.email&&!isValidEmail(item.email))throw new Error('E-mail inválido.');
+    const exists=items.some(it=>it.id===item.id);
+    const record={...item,updatedAt:new Date().toISOString()};
+    await call(exists?`/api/items/${item.id}`:'/api/items',exists?'PUT':'POST',await encryptItem(key,record));
+    setItems(prev=>exists?prev.map(it=>it.id===item.id?record:it):[record,...prev]);
+    setImportMsg('Registro de segurança criptografado e salvo.');
+  }
   async function remove(item:VaultItem){
     if(!confirm(`Excluir “${item.title}”? Esta ação não pode ser desfeita.`))return;
     await perform(async()=>{await call(`/api/items/${item.id}`,'DELETE',{});setItems(prev=>prev.filter(it=>it.id!==item.id));setSelectedIds(prev=>prev.filter(id=>id!==item.id));setEditor(null);setSelectedRecord(null);});
@@ -529,7 +546,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.17.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -587,12 +604,15 @@ export default function Page(){
         <button className="primary" disabled={busy}>{busy?'Descriptografando…':'Desbloquear cofre'}</button>
       </form><button className="linkButton" onClick={()=>void logout()}>Sair da conta</button></div></main>}
     {mode==='open'&&<main className="dashboard">
+      <nav className="vaultMainNav" aria-label="Áreas do cofre">
+        {([['records','APIs e registros'],['passwords','🔑 Senhas'],['security','🛡 Segurança e recuperação'],['emails','✉ Meus e-mails'],['settings','⚙ Configurações']] as const).map(([name,label])=><button key={name} type="button" aria-current={section===name?'page':undefined}
+          className={section===name?'selected':''} onClick={()=>{stopSelection();setFilter('all');setSearch('');setSection(name);}}>{label}</button>)}
+      </nav>
       {section==='records'&&<section className="compactIntro">
-        <div><span className="eyebrow">COFRE / {username}</span><h1>Meus registros</h1><p className="muted">{items.length} {items.length===1?'registro protegido':'registros protegidos'} no seu cofre</p></div>
+        <div><span className="eyebrow">COFRE / {username}</span><h1>Meus registros</h1><p className="muted">{items.length} registros protegidos no total · senhas e recuperação têm menus próprios</p></div>
         <div className="compactActions">
           <button className="primary" type="button" onClick={openApiWizard}>＋ Novo</button>
           <button className="secondary" type="button" onClick={()=>setShowEnvImport(true)}>↥ Importar ENV</button>
-          <button className="secondary" type="button" onClick={()=>setShowBrowserImport(true)}>↥ Importar senhas CSV</button>
           <button className="secondary" type="button" onClick={()=>setSection('emails')}>✉ Meus e-mails</button>
         </div>
       </section>}
@@ -624,7 +644,7 @@ export default function Page(){
         </div>}
         {filtersExpanded&&<div id="vault-filter-panel" className="compactFiltersPanel" aria-label="Filtros dos registros">
           <label><span>Tipo</span><select aria-label="Filtrar por tipo" value={filter} onChange={e=>setFilter(e.target.value as 'all'|Category)}>
-            <option value="all">Todos os tipos</option><option value="api">APIs</option><option value="login">Logins</option>
+            <option value="all">Todos os tipos</option><option value="api">APIs</option>
             <option value="token">Tokens</option><option value="config">Configurações</option><option value="note">Notas seguras</option>
           </select></label>
           <label><span>Serviço</span><select aria-label="Filtrar por serviço" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}>
@@ -637,7 +657,7 @@ export default function Page(){
           {activeFiltersCount>0&&<button type="button" className="clearFacetButton" onClick={clearFacets}>Limpar filtros</button>}
         </div>}
         <div className="recordActionsBar">
-          <button className={favoritesOnly?'secondary selectedFilter':'ghost'} type="button" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(v=>!v)}>★ Favoritos ({items.filter(item=>item.favorite).length})</button>
+          <button className={favoritesOnly?'secondary selectedFilter':'ghost'} type="button" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(v=>!v)}>★ Favoritos ({items.filter(item=>item.favorite&&item.category!=='login'&&item.category!=='recovery'&&item.category!=='security_question').length})</button>
           <button className={selectionMode?'secondary selectedFilter':'ghost'} type="button" aria-pressed={selectionMode} onClick={()=>selectionMode?stopSelection():(setSelectionMode(true),setSelectedIds([]))}>{selectionMode?'Cancelar seleção':'Selecionar vários'}</button>
           <span className="muted smallText">{filtered.length} registro(s) exibido(s)</span>
         </div>
@@ -689,9 +709,13 @@ export default function Page(){
             {filtered.map(item=><tr key={item.id}><td>{itemCheckbox(item)}{itemFavorite(item)}</td><td>{item.title}</td><td>{catLabel[item.category]}</td><td>{item.service||'—'}</td><td>{getRecordProject(item)||'—'}</td><td>{item.updatedAt.slice(0,10)}</td>
               <td><button type="button" className="secondary tiny" disabled={busy} onClick={()=>viewRecord(item)}>{selectionMode?'Selecionar':'Abrir'}</button></td></tr>)}
           </tbody></table></div>
-          :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Cadastre uma chave ou importe um CSV de senhas ou arquivo ENV.'}</p><button className="secondary" onClick={openApiWizard}>Criar registro</button></div>}
+          :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Cadastre uma chave ou importe um arquivo ENV. Senhas ficam no menu separado.'}</p><button className="secondary" onClick={openApiWizard}>Criar registro</button></div>}
       </section>
       </>}
+      {section==='passwords'&&<PasswordPanel items={items} busy={busy} onCreate={()=>{openEditor({...blank,category:'login',id:crypto.randomUUID(),updatedAt:new Date().toISOString()});}}
+        onImport={()=>setShowBrowserImport(true)} onOpen={openDetails} onRemove={remove}/>}
+      {section==='security'&&<SecurityPanel items={items} emailOptions={allEmailOptions} onRegisterEmail={registerEmail}
+        onSave={saveSecurityRecord} onDelete={remove} onEdit={openEditor}/>}
       {section==='emails'&&<section className="onlineSettingsSection">
         <button className="secondary tiny" type="button" onClick={()=>setSection('records')}>← Registros</button>
         <EmailsPanel current={settings} items={items} onSave={saveSettings} saving={settingsBusy||settingsReadFailed}/>
@@ -752,7 +776,7 @@ export default function Page(){
           onClick={()=>void toggleFavorite(selectedRecord)} disabled={busy}>
           {selectedRecord.favorite?'★ Remover dos favoritos':'☆ Adicionar aos favoritos'}
         </button>
-        {decodeEnvBundle(selectedRecord.secret) ?
+        {selectedRecord.category==='recovery'?<p className="muted">Use Segurança e recuperação para exibir e atualizar os códigos.</p>: decodeEnvBundle(selectedRecord.secret) ?
           <div className="quickEnvGroup" aria-label="Variáveis do grupo ENV">
             <p className="muted smallText">{decodeEnvBundle(selectedRecord.secret)!.entries.length} variáveis criptografadas neste grupo. Mostre ou copie cada valor separadamente.</p>
             {decodeEnvBundle(selectedRecord.secret)!.entries.map(entry=><div className="quickEnvEntry" key={entry.name}>
@@ -804,17 +828,18 @@ export default function Page(){
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void save(editor);}}>
         <Field label="Título" value={editor.title} onChange={v=>setEditor({...editor,title:v})} placeholder="Ex.: API de mapas"/>
         <label className="inlineCheck"><input type="checkbox" checked={!!editor.favorite} onChange={e=>setEditor({...editor,favorite:e.target.checked})}/>★ Favorito</label>
-        <label className="field"><span>Categoria</span><select value={editor.category} onChange={e=>setEditor({...editor,category:e.target.value as Category,...(e.target.value!=='api'?{verification:undefined,verificationHistory:undefined,apiScopes:undefined,apiExpiresAt:undefined}:{})})}>{Object.entries(catLabel).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
+        <label className="field"><span>Categoria</span><select value={editor.category} disabled={editor.category==='security_question'} onChange={e=>setEditor({...editor,category:e.target.value as Category,...(e.target.value!=='api'?{verification:undefined,verificationHistory:undefined,apiScopes:undefined,apiExpiresAt:undefined}:{})})}>{Object.entries(catLabel).filter(([v])=>!['recovery','security_question'].includes(v)||v===editor.category).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
         <label className="field"><span>Conta (opcional)</span><input value={editor.accountName||''} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,accountName:e.target.value})} placeholder="Ex.: Conta pessoal"/></label>
+        {editor.category==='security_question'&&<Field label="Pergunta de segurança" value={editor.securityQuestion||''} onChange={v=>setEditor({...editor,securityQuestion:v})} maxLength={250}/>}
         {editor.category==='login'&&<Field label="Usuário de login (opcional, diferente do e-mail)" value={editor.loginUsername||''} onChange={v=>setEditor({...editor,loginUsername:v})} placeholder="Ex.: apelido123" maxLength={254}/>}
         <EmailField value={editor.email||''} onChange={v=>setEditor({...editor,email:v})} options={allEmailOptions} onRegister={registerEmail} disabled={busy}/>
         <div className="editorColumns"><label className="field"><span>Serviço (opcional)</span><input list="service-list" value={editor.service||''} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,service:e.target.value,verification:undefined,verificationHistory:undefined,apiScopes:undefined,apiExpiresAt:undefined})} placeholder="Ex.: GitHub"/><datalist id="service-list">{[...new Set(['GitHub','Cloudflare / R2','MongoDB','Cloudinary','Vercel','OpenRouter',...items.map(it=>it.service).filter((it):it is string=>Boolean(it))])].map(name=><option value={name} key={name}/>)}</datalist></label>
         <label className="field"><span>Projeto (opcional)</span><input list="online-project-list" value={editor.project??editor.account} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,project:e.target.value,account:e.target.value})} placeholder="Ex.: Vigia IA"/><datalist id="online-project-list">{[...new Set([...settings.projects,...items.map(it=>it.project||it.account).filter(Boolean)])].map(name=><option value={name} key={name}/>)}</datalist></label></div>
-        <div className="field"><label htmlFor="record-secret">Valor protegido</label><div className="recordSecretInput">
+        {editor.category!=='recovery'&&<div className="field"><label htmlFor="record-secret">{editor.category==='security_question'?'Resposta protegida':'Valor protegido'}</label><div className="recordSecretInput">
           <input id="record-secret" type={showSecret?'text':'password'} value={editor.secret} onChange={e=>setEditor({...editor,secret:e.target.value,verification:undefined,verificationHistory:undefined,apiScopes:undefined,apiExpiresAt:undefined})} autoComplete="off" spellCheck={false} maxLength={8000}/>
           <button type="button" className="secondary tiny" onClick={()=>setShowSecret(v=>!v)} aria-label={showSecret?'Ocultar valor':'Mostrar valor'}>{showSecret?'Ocultar':'Mostrar'}</button>
           <button type="button" className="secondary tiny" disabled={!editor.secret} onClick={()=>void copySecret(editor.secret)}>Copiar</button>
-        </div></div>
+        </div></div>}
         <details className="optionalNotes"><summary>Observações (opcional)</summary><label className="field"><span>Observações</span><textarea rows={3} value={editor.notes} onChange={e=>setEditor({...editor,notes:e.target.value})} maxLength={5000}/></label></details>
         <div className="modalActions"><button className="primary" disabled={busy}>{busy?'Salvando…':'Salvar criptografado'}</button>{items.some(it=>it.id===editor.id)&&<button type="button" className="danger" disabled={busy} onClick={()=>void remove(editor)}>Excluir</button>}</div>
       </form>

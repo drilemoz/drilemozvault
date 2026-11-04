@@ -1,3 +1,13 @@
+# Categorias 0.18.0 — Senhas e recuperação
+
+- `VaultItem.category` agora aceita opcionalmente `recovery` (lista de códigos de recuperação do provedor) e `security_question` (pergunta e resposta de segurança), além das categorias antigas. Sem migração do MongoDB.
+- `VaultItem.recoveryCodes?:{value:string,status:'available'|'used'|'revoked'}[]` fica **dentro do JSON criptografado**, com até 100 códigos por registro, limite de 12 KiB. `VaultItem.secret` pode estar vazio apenas para `recovery`.
+- `VaultItem.securityQuestion?:string` guarda a pergunta, com a resposta em `VaultItem.secret`. Ambos cifrados em AES-GCM no mesmo registro. E-mail opcional via `VaultItem.email`.
+- O backup v2 preserva os novos campos. O recuperador offline exibe os códigos com seus estados e as perguntas/respostas somente após desbloquear o arquivo. Backups antigos permanecem válidos.
+- Duplicatas de login e reutilização são calculadas **em memória** com as credenciais descifradas. Chaves e valores não são usados na pesquisa textual ou enviados para análise externa.
+
+---
+
 # Backup portátil 0.17.0
 
 - v2 JSON: `{format:"meu-cofre-portable-backup",version:2,kdf:{name:"PBKDF2",hash:"SHA-256",iterations:600000,salt},cipher:{name:"AES-256-GCM",iv,data}}`. `data` é AES-GCM do objeto `{version,exportedAt,items,settings,brand}`; nenhuma coleção nova.
