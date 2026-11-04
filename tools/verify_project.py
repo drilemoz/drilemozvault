@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.4.0'
+assert p['name']=='drilemoz-vault' and p['version']=='0.4.1'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -62,3 +62,13 @@ assert 'prepareVaultSchema' in bootstrap and 'authorizedDatabases' in bootstrap
 assert "mode==='bootstrap'" in page and 'Onde conseguir o token temporário' in page
 assert 'VERCEL_PROJECT_ID' in (ROOT/'README.md').read_text()
 print('Contrato do assistente de infraestrutura 0.4.0: presente (inspeção textual).')
+
+# Bootstrap 0.4.1: parser restrito e controles presentes em ambas as etapas.
+env_parser = (ROOT/'src/lib/bootstrap-env.ts').read_text()
+assert 'parseAtlasEnv' in env_parser and 'MONGODB_URI' in env_parser and 'MONGODB_DB' in env_parser
+assert 'MAX_ENV_BYTES = 128 * 1024' in env_parser
+assert (ROOT/'tests/bootstrap-env.test.mjs').exists()
+assert "<BootstrapSecretField label=\"Token de acesso Vercel\"" in page
+assert "<BootstrapSecretField label=\"MONGODB_URI\"" in page
+assert 'Importar ENV' in page and 'navigator.clipboard.readText()' in page
+print('Importador ENV e ações protegidas 0.4.1: presentes (verificação textual).')

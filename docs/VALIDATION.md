@@ -1,3 +1,13 @@
+# Registro de validação — v0.4.1 (04/11/2026)
+
+- `npm test`: **26/26 testes aprovados**, incluindo 6 casos de parser/UI da importação ENV.
+- Verificação sintática com compilador TypeScript 5.8.3 disponível no ambiente: **24 arquivos TypeScript/TSX sem erro sintático** (não equivale a typecheck completo).
+- `python3 tools/verify_project.py`: **aprovado**, incluindo os contratos da importação local.
+- `npm run typecheck`, `npm run build`, `npm audit` e integração real com Vercel/MongoDB **pendentes**, ainda não executados nesta entrega por ausência das dependências npm no ambiente de preparação.
+- Nenhuma credencial real incluída no código/ZIP; somente exemplos fictícios. **Não liberado para segredos reais sem auditoria.**
+
+---
+
 # Registro de validação — v0.4.0 (04/11/2026)
 
 - `node --experimental-strip-types --test tests/*.test.mjs`: **20/20 testes aprovados** (base anterior e novos testes de criação/listagem segura de coleções).

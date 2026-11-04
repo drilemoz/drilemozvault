@@ -62,3 +62,11 @@ Categorias de conectividade não identificam automaticamente bloqueio por IP; va
 - A preparação não apaga bancos/coleções, insere documentos ou altera registros existentes. Ela recusa coleções do cofre já preenchidas e exige permissão para criar índices no banco escolhido. Restauração/migração de banco existente precisa ser tratada separadamente.
 - O redeploy automático é **opcional, explícito e melhor esforço**: a API pode falhar ou enfileirar um build que nunca fique READY; o administrador deve confirmar a publicação e a configuração atual no painel Vercel.
 - O código não contém rate limit distribuído confiável para o endpoint de instalação; WAF/monitoramento e auditoria continuam necessários antes de uso real.
+
+## Instalação 0.4.1 — importação local e ações do usuário
+
+- O importador de `.env` roda no navegador. Ele nunca envia o arquivo à Vercel ou ao MongoDB: só os campos efetivamente utilizados são transmitidos posteriormente pelo fluxo de bootstrap, após ação explícita do administrador.
+- O limite é 128 KiB. Entradas repetidas e nomes de banco proibidos são recusados; variáveis não relacionadas são ignoradas. Valores não são incluídos em erros ou avisos.
+- Botões Colar dependem das permissões HTTPS da área de transferência. Mostrar/Ocultar altera apenas o tipo de input na tela e pode expor credenciais a pessoas próximas ou gravações de tela. Limpar não revoga tokens na plataforma.
+- Tokens temporários da Vercel e URIs do MongoDB permanecem transitórios em memória do formulário e não são persistidos em cookies, storage do navegador, logs ou arquivos do repositório. Revogue o token após configurar; troque senhas expostas anteriormente.
+- Essas funcionalidades não resolvem riscos de injeção de script, comprometimento de frontend/hospedagem, redes permissivas do Atlas ou ausência de auditoria de segurança.

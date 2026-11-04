@@ -1,8 +1,23 @@
-# Drilemoz Vault — 0.4.0 (instalação guiada e preparação do Atlas)
+# Drilemoz Vault — 0.4.1 (instalação guiada com importação ENV e campos protegidos)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## 0.4.1 — importação ENV e preenchimento facilitado (04/11/2026)
+
+Na **etapa 1 — Token Vercel**, o campo possui botões **Colar**, **Limpar** e **Mostrar/Ocultar**. O token fica oculto por padrão; mostrar o valor expõe o conteúdo na tela enquanto a ação estiver ativa. O botão Colar usa a API de área de transferência do navegador (HTTPS). Se a permissão for negada, toque e segure no campo para colar manualmente. A limpeza altera somente o formulário atual, sem revogar o token na Vercel.
+
+Na **etapa 2 — MongoDB**, o campo `MONGODB_URI` possui as mesmas ações e o botão **Importar ENV**. O importador aceita `.env`, `.env.txt` e arquivos de texto equivalentes, limitado a **128 KiB**. Lê comentários, pares `NOME=valor`, aspas e prefixo `export`. Aproveita **somente** `MONGODB_URI` e, quando presente, `MONGODB_DB`; ignora `MONGODB_USERNAME` e `MONGODB_PASSWORD` separados porque a URI já contém as credenciais. Não envia o arquivo ao servidor, não registra conteúdo em logs e não apresenta valores secretos no aviso. Pergunta antes de substituir campos já preenchidos e exige testar a conexão antes de continuar.
+
+Exemplo de arquivo **fictício**, sem senha real:
+
+```dotenv
+MONGODB_URI="mongodb+srv://USUARIO_EXEMPLO:SENHA_FICTICIA@cluster.exemplo.mongodb.net/?retryWrites=true&w=majority"
+MONGODB_DB="drilemoz_vault"
+```
+
+Para salvar de fato a configuração, o usuário ainda precisa concluir o assistente e autorizar o envio das variáveis à Vercel. **Não publique arquivos `.env` no GitHub nem compartilhe capturas com valores mostrados.** A mudança não altera as coleções, o formato dos backups ou a criptografia dos registros.
 
 ## 0.4.0 — configuração pelo próprio portal (04/11/2026)
 

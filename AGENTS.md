@@ -1,6 +1,6 @@
 # Regras de evolução do Drilemoz Vault
 
-- Versão atual: 0.4.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
+- Versão atual: 0.4.1; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
 - Nunca introduzir credenciais reais em código, fixtures, documentação, logs ou ZIP; usar somente placeholders.
 - Proteger as ENV Vercel e dados no MongoDB; senha mestra e recuperação devem ficar exclusivamente no navegador.
 - Preservar login sem e-mail/SMS e recuperação offline como requisitos de arquitetura.
@@ -13,3 +13,5 @@
 
 - Bootstrap 0.4.0: a seleção de bancos retorna apenas bases autorizadas quando permitido; criar apenas coleções do Vault, sem excluir ou substituir dados. Toda chamada de alteração exige token Vercel válido para este projeto.
 - Um pedido de redeploy NÃO significa READY; não declarar sucesso de produção sem confirmação real. O fluxo manual continua disponível.
+
+- Bootstrap 0.4.1: importador de arquivo ENV exclusivamente no navegador, com tamanho limitado, sem persistir valores; campos token e URI com ações Colar/Limpar/Mostrar/Ocultar, sem imprimir segredos.

@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { VaultEnvelope, VaultItem, SealedRecord, OnlineSettings, SealedSettings } from '@/lib/types';
 import OnlineSettingsPanel from '@/components/OnlineSettingsPanel';
+import { parseAtlasEnv } from '@/lib/bootstrap-env';
 import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault, decryptOnlineSettings, encryptOnlineSettings, defaultOnlineSettings } from '@/lib/crypto-client';
 
 type Mode = 'loading'|'bootstrap'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
@@ -39,6 +40,7 @@ export default function Page(){
   const [bootstrapStep,setBootstrapStep]=useState(0);
   const [bootstrapVercelToken,setBootstrapVercelToken]=useState('');
   const [bootstrapMongoUri,setBootstrapMongoUri]=useState('');
+  const [bootstrapEnvNotice,setBootstrapEnvNotice]=useState('');
   const [bootstrapDb,setBootstrapDb]=useState('drilemoz_vault');
   const [bootstrapTested,setBootstrapTested]=useState(false);
   const [bootstrapSaved,setBootstrapSaved]=useState(false);
@@ -66,6 +68,7 @@ export default function Page(){
   // Impede sobrescrever preferências antigas quando a leitura ou a descriptografia falha.
   const [settingsReadFailed,setSettingsReadFailed]=useState(false);
   const fileRef=useRef<HTMLInputElement|null>(null);
+  const bootstrapEnvRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{void (async()=>{
     try{
@@ -123,8 +126,34 @@ export default function Page(){
       setBootstrapDatabases([]);
       setBootstrapVercelToken('');
       setBootstrapMongoUri('');
+      setBootstrapEnvNotice('');
       setMode('bootstrap');
     });
+  }
+  async function importBootstrapEnv(file: File) {
+    try {
+      if (file.size > 128 * 1024) throw new Error('O arquivo ENV deve ter até 128 KiB.');
+      const imported = parseAtlasEnv(await file.text());
+      // Confirma substituição; nunca exibe os valores secretos no diálogo.
+      const changesUri = bootstrapMongoUri.length > 0 && bootstrapMongoUri !== imported.mongoUri;
+      const changesDb = imported.database !== undefined && bootstrapDb !== imported.database;
+      if ((changesUri || changesDb) && !window.confirm(
+        'O arquivo possui valores diferentes dos campos atuais. Substituir os dados preenchidos?'
+      )) return;
+      setBootstrapMongoUri(imported.mongoUri);
+      if (imported.database !== undefined) setBootstrapDb(imported.database);
+      setBootstrapTested(false);
+      setBootstrapPrepared(false);
+      setBootstrapDatabases([]);
+      setBootstrapCollections([]);
+      setBootstrapEnvNotice(imported.database === undefined
+        ? 'MONGODB_URI importada localmente. Confirme o nome do banco na etapa seguinte.'
+        : 'MONGODB_URI e MONGODB_DB importadas localmente. Teste a conexão para continuar.');
+      setError('');
+    } catch (cause) {
+      setBootstrapEnvNotice('');
+      setError(cause instanceof Error ? cause.message : 'Não foi possível ler o arquivo ENV.');
+    }
   }
   async function testBootstrap() {
     await perform(async () => {
@@ -296,7 +325,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.1</small></span></div>
       <div className="headerRight"><span className="statusPill"><span className="statusDot"/> EM DESENVOLVIMENTO</span>
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
     </header>
@@ -348,7 +377,8 @@ export default function Page(){
         <h1>Autorize esta instalação.</h1>
         <p className="muted">Use um token temporário da <b>Vercel</b> com acesso a este projeto. Não é o token do GitHub nem a senha da sua conta.</p>
         <form className="formGrid" onSubmit={e=>{e.preventDefault();setBootstrapStep(1);}}>
-          <Field label="Token de acesso Vercel" type="password" value={bootstrapVercelToken} onChange={setBootstrapVercelToken} autoComplete="off" placeholder="Cole seu token temporário"/>
+          <BootstrapSecretField label="Token de acesso Vercel" value={bootstrapVercelToken} onChange={setBootstrapVercelToken}
+            onError={setError} placeholder="Cole seu token temporário" disabled={busy}/>
           <details className="setupHelp" open><summary>Onde conseguir o token temporário da Vercel?</summary>
             <ol><li>Entre em <a href="https://vercel.com/account/tokens" target="_blank" rel="noopener noreferrer">Vercel → Account → Tokens</a> com a conta proprietária do projeto.</li>
             <li>Toque em <b>Create Token</b> e use um nome como <b>Drilemoz Vault - instalação</b>.</li>
@@ -363,14 +393,27 @@ export default function Page(){
         <h1>Conecte o MongoDB Atlas.</h1>
         <p className="muted">Cole a URI de conexão do seu cluster. A senha está dentro da URI; não é necessário preencher usuário e senha novamente.</p>
         <form className="formGrid" onSubmit={e=>{e.preventDefault();void testBootstrap();}}>
-          <Field label="MONGODB_URI" type="password" value={bootstrapMongoUri} onChange={v=>{setBootstrapMongoUri(v);setBootstrapTested(false);setBootstrapPrepared(false);}} autoComplete="off" placeholder="mongodb+srv://usuario:SENHA@cluster.exemplo.mongodb.net/"/>
+          <BootstrapSecretField label="MONGODB_URI" value={bootstrapMongoUri}
+            onChange={v=>{setBootstrapMongoUri(v);setBootstrapTested(false);setBootstrapPrepared(false);setBootstrapEnvNotice('');}}
+            onError={setError} placeholder="mongodb+srv://usuario:SENHA@cluster.exemplo.mongodb.net/" disabled={busy}/>
+          <div className="bootstrapEnvImport">
+            <input type="file" ref={bootstrapEnvRef} accept=".env,.txt,text/plain"
+              aria-label="Selecionar arquivo ENV" hidden onChange={async e=>{
+                const file=e.currentTarget.files?.[0];e.currentTarget.value='';
+                if(file) await importBootstrapEnv(file);
+              }}/>
+            <button type="button" className="secondary" disabled={busy} onClick={()=>bootstrapEnvRef.current?.click()}>Importar ENV</button>
+            <span className="muted">.env, .env.txt ou .txt · até 128 KiB</span>
+          </div>
+          {bootstrapEnvNotice&&<p className="positiveMessage" role="status">{bootstrapEnvNotice}</p>}
+          <p className="bootstrapEnvHint">O arquivo é lido neste navegador. Somente MONGODB_URI e MONGODB_DB são aproveitadas; usuário e senha separados são ignorados.</p>
           <details className="setupHelp" open><summary>Onde conseguir a URI do Atlas?</summary>
             <ol><li>Entre em <a href="https://cloud.mongodb.com/" target="_blank" rel="noopener noreferrer">MongoDB Atlas</a>, abra seu projeto e o cluster.</li>
             <li>Em <b>Database Access</b>, crie ou confira um usuário com permissão <b>readWrite</b> no banco do Vault.</li>
             <li>Em <b>Clusters → Connect → Drivers</b>, escolha <b>Node.js</b> e copie a string <code>mongodb+srv://...</code>.</li>
             <li>Substitua o campo de senha pela senha atual do usuário de banco. Se ela contiver caracteres especiais, aplique URL-encoding.</li>
             <li>Em <b>Network Access</b>, garanta que o servidor autorizado consegue conectar. Não libere acesso irrestrito apenas para contornar bloqueios.</li></ol>
-            <p>A URI ficará como Secret na Vercel. Se alguma senha foi compartilhada, troque-a no Atlas primeiro.</p>
+            <p>Se o Atlas forneceu um arquivo <code>.env</code> ou <code>.env.txt</code>, use <b>Importar ENV</b> para preencher a URI sem copiá-la manualmente. Valores não aparecem na confirmação. A URI ficará como Secret na Vercel somente quando você confirmar a instalação. Se alguma senha foi compartilhada, troque-a no Atlas primeiro.</p>
           </details>
           <div className="bootstrapButtons"><button type="button" className="secondary" onClick={()=>setBootstrapStep(0)}>Voltar</button><button className="primary" disabled={busy || bootstrapMongoUri.length<24}>{busy?'Testando…':'Testar conexão'}</button></div>
         </form>
@@ -491,4 +534,37 @@ export default function Page(){
 }
 function Field({label,value,onChange,type='text',placeholder,autoComplete}:{label:string;value:string;onChange:(s:string)=>void;type?:string;placeholder?:string;autoComplete?:string}){
   return <label className="field"><span>{label}</span><input value={value} onChange={e=>onChange(e.target.value)} type={type} placeholder={placeholder} autoComplete={autoComplete??'off'} spellCheck={false} maxLength={20000}/></label>;
+}
+
+
+/** Ações explícitas para campos de infraestrutura; sem persistir ou registrar o valor. */
+function BootstrapSecretField({label,value,onChange,onError,placeholder,disabled=false}:{
+  label:string;value:string;onChange:(v:string)=>void;onError:(message:string)=>void;
+  placeholder:string;disabled?:boolean;
+}) {
+  const [visible,setVisible]=useState(false);
+  const inputId = useId();
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) { onError('A área de transferência está vazia.'); return; }
+      onChange(text.trim());
+      onError('');
+    } catch {
+      onError('O navegador não autorizou o acesso à área de transferência. Use toque prolongado e Colar no campo.');
+    }
+  }
+  return <div className="field bootstrapSecretField">
+    <label htmlFor={inputId}>{label}</label>
+    <input id={inputId} type={visible?'text':'password'} value={value} onChange={e=>onChange(e.target.value)}
+      placeholder={placeholder} autoComplete="off" spellCheck={false} autoCapitalize="off"
+      maxLength={20000} disabled={disabled}/>
+    <div className="bootstrapSecretActions" aria-label={`Ações para ${label}`}>
+      <button type="button" className="secondary" onClick={()=>void pasteFromClipboard()} disabled={disabled}>Colar</button>
+      <button type="button" className="secondary" onClick={()=>onChange('')} disabled={disabled||!value}>Limpar</button>
+      <button type="button" className="secondary" onClick={()=>setVisible(v=>!v)} disabled={disabled}>
+        {visible?'Ocultar':'Mostrar'}
+      </button>
+    </div>
+  </div>;
 }

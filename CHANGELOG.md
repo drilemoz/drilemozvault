@@ -1,3 +1,11 @@
+## 0.4.1 — importação ENV e ações de campos protegidos (04/11/2026)
+
+- Etapa Token Vercel: botões Colar, Limpar, Mostrar e Ocultar, com leitura de clipboard mediante permissão e fallback manual.
+- Etapa MongoDB: os mesmos controles para `MONGODB_URI` e novo botão Importar ENV (`.env`, `.env.txt`, `.txt`), usando apenas `MONGODB_URI` e `MONGODB_DB`.
+- Importação inteiramente local, limitada a 128 KiB, sem enviar arquivo/segredos ao servidor; confirmação antes de sobrescrever campos preenchidos.
+- Novos testes para formato de arquivo Atlas, segurança, duplicatas e interface; esquema MongoDB, endpoints, backups e criptografia preservados.
+- Typecheck completo, build Next.js e verificação visual/mobile reais ainda dependem do CI/ambiente.
+
 ## 0.4.0 — instalação com ajuda, banco selecionável e coleções automáticas (04/11/2026)
 
 - Assistente com 5 etapas, ajuda contextual e links oficiais para obter o token Vercel e a URI MongoDB Atlas.

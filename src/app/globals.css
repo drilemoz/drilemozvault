@@ -67,3 +67,15 @@ html[data-theme='light'] .statusPill{background:#d9f3e9;color:#11604d;border-col
 .preparedList { display: grid; gap: 8px; padding: 12px 0; color: #70d6bb; }
 .actionLink { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .positiveMessage { color: #6de2b9; line-height: 1.5; }
+
+/* Assistente 0.4.1: controles móveis para campos sensíveis e importação local de .env. */
+.bootstrapSecretField{display:block;min-width:0}
+.bootstrapSecretField label{display:block;margin-bottom:9px;font-size:13px;font-weight:700}
+.bootstrapSecretField input{width:100%;min-width:0}
+.bootstrapSecretActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+.bootstrapSecretActions button{padding:10px 8px;min-width:0;min-height:44px;font-size:13px}
+.bootstrapEnvImport{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:2px}
+.bootstrapEnvImport button{min-height:44px}
+.bootstrapEnvImport span{font-size:12px;line-height:1.4}
+.bootstrapEnvHint{color:var(--muted);font-size:13px;line-height:1.55;margin:0}
+@media(max-width:380px){.bootstrapSecretActions{gap:5px}.bootstrapSecretActions button{font-size:12px}}
