@@ -1,19 +1,32 @@
 'use client';
-import {useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import type {VaultItem} from '@/lib/types';
 import {MAX_CSV_BYTES,parseBrowserPasswords,findBrowserDuplicate,browserDuplicateStatus,browserPasswordReused} from '@/lib/browser-passwords';
 import type {BrowserLogin,BrowserParseResult} from '@/lib/browser-passwords';
 import {isValidEmail,normalizeEmail} from '@/lib/email-catalog';
 import {loginIdentity} from '@/lib/password-audit';
 import EmailField from './EmailField';
+import {confirmedPercent,progressLabel} from '@/lib/import-progress';
+import type {PasswordImportProgress} from '@/lib/import-progress';
 
 type Row=BrowserLogin&{selected:boolean};
 type Props={existing:readonly VaultItem[];emailOptions:readonly string[];onRegisterEmail:(email:string)=>Promise<void>;
-  onImport:(rows:BrowserLogin[],replace:boolean)=>Promise<void>;onClose:()=>void};
+  onImport:(rows:BrowserLogin[],replace:boolean,onProgress:(progress:PasswordImportProgress)=>void)=>Promise<void>;onClose:()=>void};
 export default function BrowserPasswordImportDialog({existing,emailOptions,onRegisterEmail,onImport,onClose}:Props){
   const fileInput=useRef<HTMLInputElement>(null);
+  const dialogRef=useRef<HTMLElement>(null);
   const [rows,setRows]=useState<Row[]>([]);const [meta,setMeta]=useState<BrowserParseResult|null>(null);
   const [replace,setReplace]=useState(false);const [saving,setSaving]=useState(false);const [error,setError]=useState('');
+  const [progress,setProgress]=useState<PasswordImportProgress|null>(null);
+  const [elapsed,setElapsed]=useState(0);
+  useEffect(()=>{
+    if(!saving)return;
+    dialogRef.current?.scrollTo({top:0,behavior:'auto'});
+    setElapsed(0);
+    const start=Date.now();
+    const ticker=window.setInterval(()=>setElapsed(Math.floor((Date.now()-start)/1000)),1000);
+    return ()=>window.clearInterval(ticker);
+  },[saving]);
   const [applyEmail,setApplyEmail]=useState('');const [visibleCount,setVisibleCount]=useState(60);
   const selected=useMemo(()=>{
     const identities=new Set<string>();
@@ -43,18 +56,28 @@ export default function BrowserPasswordImportDialog({existing,emailOptions,onReg
     if(selected.some(row=>row.email&&!isValidEmail(row.email))){setError('Revise os e-mails inválidos antes de importar.');return;}
     if(replace&&selected.some(row=>findBrowserDuplicate(row,existing))&&
       !window.confirm('Substituir senhas dos registros selecionados que já existem? Guarde um backup criptografado antes de continuar.'))return;
-    setSaving(true);setError('');
+    setSaving(true);setError('');setProgress({completed:0,total:selected.length,phase:'preparing'});
     try{
-      await onImport(selected.map(({selected:_,...row})=>row),replace);
+      await onImport(selected.map(({selected:_,...row})=>row),replace,setProgress);
       setRows([]);setMeta(null);onClose();
     }catch(e){setError(e instanceof Error?e.message:'Falha na importação. Revise os registros antes de repetir.');}
-    finally{setSaving(false);}
+    finally{setSaving(false);setProgress(null);}
   }
   function setAll(active:boolean){setRows(r=>r.map(x=>({...x,selected:active&&(browserDuplicateStatus(x,existing)==='new'||replace&&browserDuplicateStatus(x,existing)==='conflict')})));}
   return <div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)onClose();}}>
-    <section className="modal browserImportModal" role="dialog" aria-modal="true" aria-labelledby="browser-import-title">
+    <section ref={dialogRef} className="modal browserImportModal" role="dialog" aria-modal="true" aria-labelledby="browser-import-title">
       <div className="modalTop"><div><span className="eyebrow">CSV LOCAL · SENHAS</span><h2 id="browser-import-title">Importar senhas do navegador</h2></div>
         <button className="ghost tiny" type="button" disabled={saving} onClick={onClose} aria-label="Fechar">✕</button></div>
+      {saving&&progress?<div className="importProgressScreen" role="status" aria-live="polite" aria-atomic="true">
+        <div className="importProgressIcon" aria-hidden="true">🔒</div>
+        <h3>Importando senhas</h3>
+        <strong className="importProgressPercent">{confirmedPercent(progress)}%</strong>
+        <progress className="importProgressBar" max={100} value={confirmedPercent(progress)} aria-label="Progresso da importação"/>
+        <p className="muted">{progressLabel(progress.phase)}</p>
+        <p className="muted smallText">{progress.completed} de {progress.total} registro(s) confirmado(s) · {elapsed}s decorridos</p>
+        {elapsed>=25&&<p className="importProgressWarning">Aguardando resposta do servidor. Não repita a operação; algumas senhas podem já ter sido salvas.</p>}
+        <p className="muted smallText">A porcentagem conta somente registros confirmados pelo servidor. Não feche esta aba enquanto a importação estiver em andamento.</p>
+      </div>:<>
       <p className="muted">Compatível com exportações CSV de Chrome/Google, Edge, Firefox e Safari/Senhas da Apple que contenham as colunas de login. O arquivo não é enviado para análise no servidor; as senhas não aparecem na prévia.</p>
       <p className="apiWizardWarning"><strong>Atenção:</strong> o CSV exportado contém senhas em texto puro. Exclua-o com segurança depois de conferir a importação; ele não é apagado automaticamente do aparelho.</p>
       <input type="file" hidden ref={fileInput} accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0];if(file)void loadFile(file);e.target.value='';}}/>
@@ -89,6 +112,7 @@ export default function BrowserPasswordImportDialog({existing,emailOptions,onReg
         <p className="muted smallText">Prévia oculta os valores. Se algum e-mail estiver em branco, ele poderá ser associado após a importação na edição do registro.</p>
         <div className="modalActions"><button className="secondary" type="button" disabled={saving} onClick={()=>{setMeta(null);setRows([]);setError('');}}>Voltar</button>
           <button className="primary" type="button" disabled={saving||!selected.length||newCount>quota||selected.some(row=>row.email&&!isValidEmail(row.email))} onClick={()=>void submit()}>{saving?'Salvando…':`Importar ${selected.length} senha(s)`}</button></div>
+      </>}
       </>}
       {error&&<p className="settingsError" role="alert">{error}</p>}
     </section>

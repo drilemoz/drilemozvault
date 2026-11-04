@@ -1,3 +1,13 @@
+# 0.18.2 — Busca, importação CSV e sessão segura entre abas (04/11/2026)
+
+- Novo teste `tests/import-progress.test.mjs`: progresso real, sem valores secretos em mensagens, integração do fluxo sequencial e confirmação após resposta do servidor, proteção contra retry automático, busca por lupa, campos de revelação e uso de BroadcastChannel sem credenciais.
+- Testes de regressão: `node --experimental-strip-types --test tests/*.test.mjs`.
+- Validador estrutural: `python3 tools/verify_project.py`.
+- Análise sintática do código TypeScript/TSX e do CSS em arquivo separado. Não substitui `npm run typecheck`/`npm run build` com dependências instaladas.
+- PENDENTE: execução de build Next.js com React e dependências, testes reais em Android e teste com Vercel/MongoDB Atlas. A porcentagem de importação é somente dos registros confirmados, não taxa de bytes nem previsão de término.
+
+---
+
 # 0.18.1 — Senhas, segurança e correção do workflow 24 (04/11/2026)
 
 - Worklow 24 da versão 0.17.0: npm install, typecheck, 103 testes, verify:files e npm audit tiveram êxito; `next build` falhou porque a diretiva `use client` não estava no início de `src/lib/crypto-client.ts`. Correção adicionada, com teste preventivo.

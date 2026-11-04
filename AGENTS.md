@@ -1,4 +1,13 @@
-# Meu Cofre — regras da versão 0.18.1
+# Meu Cofre — regras da versão 0.18.2
+
+- O menu Senhas usa pesquisa recolhível por lupa (com foco e limpeza ao fechar) e mantém auditoria de duplicatas completamente local.
+- Progresso na importação CSV corresponde a **operações confirmadas pelo servidor**, nunca a tempo estimado. Se a conexão falhar, informar sucesso parcial/ambiguidade e exigir revisão; não repetir requisições nem excluir registros automaticamente. No modal, rolar ao topo ao iniciar para tornar a barra visível no Android.
+- Senhas e chaves nunca são compartilhadas entre abas, persistidas em localStorage/sessionStorage ou enviadas no BroadcastChannel. O cookie HttpOnly de sessão pode ser reaproveitado em outra aba após revalidação `/api/auth/me`, mas a nova aba precisa desbloquear a chave novamente.
+- A revalidação apenas apaga a memória na confirmação de HTTP 401 ou evento explícito de logout; não invalidar o cofre por falha de rede/5xx. Exibir opções Mostrar/Ocultar e recuperação no login e no desbloqueio.
+- Atualizar SemVer e demais referências em cada entrega. Manter CI/typecheck/build como pendentes quando não executados.
+
+---
+
 
 - O menu **Senhas** concentra cadastros `login`, importação CSV, revisão de duplicatas e alertas de reutilização; as áreas de APIs/registros, e-mails, segurança/recuperação e configurações permanecem separadas.
 - Duplicatas de credenciais são identificadas localmente após descriptografar o cofre: mesmo domínio/usuário pode ser cópia idêntica ou conflito. Não eliminar automaticamente registros existentes; exigir confirmação e preservar notas e histórico até revisão. Senhas reutilizadas entre contas distintas não são duplicatas passíveis de exclusão.

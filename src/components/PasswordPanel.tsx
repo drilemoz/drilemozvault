@@ -1,11 +1,13 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import type {VaultItem} from '@/lib/types';
 import {auditPasswords} from '@/lib/password-audit';
 
 type Props={items:readonly VaultItem[];busy:boolean;onCreate:()=>void;onImport:()=>void;onOpen:(item:VaultItem)=>void;onRemove:(item:VaultItem)=>Promise<void>};
 export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRemove}:Props){
-  const [search,setSearch]=useState('');const [onlyDuplicates,setOnlyDuplicates]=useState(false);
+  const [search,setSearch]=useState('');const [searchOpen,setSearchOpen]=useState(false);const searchRef=useRef<HTMLInputElement>(null);
+  const [onlyDuplicates,setOnlyDuplicates]=useState(false);
+  useEffect(()=>{if(searchOpen)searchRef.current?.focus();},[searchOpen]);
   const audit=useMemo(()=>auditPasswords(items),[items]);
   const logins=useMemo(()=>items.filter(it=>it.category==='login'),[items]);
   const duplicateIds=new Set(audit.duplicateGroups.flatMap(group=>group.entries.map(entry=>entry.id)));
@@ -14,9 +16,9 @@ export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRem
   return <section className="vaultList" aria-label="Senhas e logins">
     <div className="sectionHeading"><div><span className="eyebrow">CREDENCIAIS</span><h2>Senhas</h2></div>
       <div className="compactActions panelActionRail"><button type="button" className="primary" onClick={onCreate}>＋ Nova senha</button><button type="button" className="secondary" onClick={onImport}>↥ Importar CSV</button></div></div>
-    <p className="muted">{audit.total} login(s) cifrados. Duplicatas e reutilização são analisadas somente na memória do navegador, após desbloquear o cofre.</p>
-    <div className="passwordAuditStats" role="status"><span>{audit.identicalGroups} grupo(s) com mesma credencial</span><span>{audit.conflictGroups} possível(is) conflito(s) de senha</span><span>{audit.reusedGroups.length} grupo(s) com senha reutilizada</span></div>
-    <p className="muted smallText">Mesmo site e usuário com senhas diferentes não são excluídos automaticamente. Senhas iguais em contas diferentes representam reutilização, não duplicação de registros.</p>
+    <p className="muted smallText passwordCount">{audit.total} login(s) cifrados · análise local após desbloquear.</p>
+    <div className="passwordAuditStats" role="status"><span title="Grupos com credenciais idênticas">{audit.identicalGroups} iguais</span><span title="Mesmo site/usuário, mas senhas diferentes">{audit.conflictGroups} conflitos</span><span title="Mesma senha em contas diferentes">{audit.reusedGroups.length} reutilizações</span></div>
+    <details className="passwordAuditHelp"><summary>Entenda os alertas de senhas</summary><p className="muted smallText">Registros idênticos podem ser revisados. Mesmo site e usuário com senhas diferentes são conflitos, não exclusões automáticas. A mesma senha em contas diferentes indica reutilização. A análise ocorre somente no navegador desbloqueado.</p></details>
     {audit.duplicateGroups.length>0&&<details className="advancedDetails"><summary>Revisar duplicatas ({audit.duplicateGroups.length} grupos)</summary>
       <div className="securityList">{audit.duplicateGroups.map(group=><div className="securityEntry" key={group.identity}>
         <strong>{group.kind==='identical'?'Credenciais iguais':'Possível conflito: senhas diferentes'}</strong>
@@ -30,8 +32,18 @@ export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRem
     {audit.reusedGroups.length>0&&<details className="advancedDetails"><summary>Revisar senhas reutilizadas ({audit.reusedGroups.length} grupos)</summary>
       {audit.reusedGroups.map((group,index)=><p className="muted smallText" key={index}>Grupo {index+1}: {group.map(it=>it.title).join(' · ')}. Recomenda-se usar uma senha diferente em cada conta.</p>)}
     </details>}
-    <div className="passwordSearch"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar serviço, e-mail, usuário ou endereço" aria-label="Buscar senhas"/>
-      <label className="inlineCheck"><input type="checkbox" checked={onlyDuplicates} onChange={e=>setOnlyDuplicates(e.target.checked)}/>Somente possíveis duplicatas</label></div>
+    <div className="passwordSearch">
+      <div className="passwordSearchControls">
+        <button type="button" className={`searchIconButton${searchOpen?' isExpanded':''}`} aria-label={searchOpen?'Fechar pesquisa de senhas':'Pesquisar senhas'} aria-expanded={searchOpen} aria-controls="password-search-field" onClick={()=>{if(searchOpen)setSearch('');setSearchOpen(v=>!v);}}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 5 5"/></svg>
+        </button>
+        <span className="passwordSearchLabel">Buscar senhas</span>
+        <label className="inlineCheck passwordDuplicateToggle"><input type="checkbox" checked={onlyDuplicates} onChange={e=>setOnlyDuplicates(e.target.checked)}/>Somente duplicatas</label>
+      </div>
+      {searchOpen&&<div className="passwordSearchInput" id="password-search-field"><input ref={searchRef} type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Serviço, e-mail, usuário ou site" aria-label="Buscar senhas" onKeyDown={e=>{if(e.key==='Escape'){setSearch('');setSearchOpen(false);}}}/>
+        {search&&<button type="button" className="clearSearchButton" aria-label="Limpar pesquisa" onClick={()=>{setSearch('');searchRef.current?.focus();}}>✕</button>}
+      </div>}
+    </div>
     <div className="securityList">{filtered.map(item=><div className="securityEntry securityRow" key={item.id}>
       <div><strong>{item.title}</strong><small className="muted">{item.service||item.url||'Sem serviço'} · {item.loginUsername||item.email||'Usuário não informado'}{duplicateIds.has(item.id)?' · Revisar duplicata':''}</small></div>
       <button type="button" className="secondary tiny" disabled={busy} onClick={()=>onOpen(item)}>Detalhes</button>

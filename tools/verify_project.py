@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.18.1'
+assert p['name']=='meu-cofre' and p['version']=='0.18.2'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -235,4 +235,12 @@ assert all((ROOT/file).is_file() for file in ('src/lib/password-audit.ts','src/l
 assert 'recoveryCodes?' in (ROOT/'src/lib/types.ts').read_text()
 assert 'securityQuestion?' in (ROOT/'src/lib/types.ts').read_text()
 assert 'recoveryCodes' in (ROOT/'tools/recuperar-offline.html').read_text()
-print('0.18.1: senhas e segurança separados, backup compatível, diretiva Turbopack no topo e UI compacta mobile.')
+print('0.18.2: senhas, segurança, recuperação e interface responsiva preservados.')
+
+# 0.18.2: progresso confirmado de importação, busca por lupa e sessão compartilhada por cookie.
+assert (ROOT/'src/lib/import-progress.ts').exists()
+assert (ROOT/'tests/import-progress.test.mjs').exists()
+assert all(needle in page for needle in ('onProgress({completed:saved,total','async function reuseSession(', 'function RevealField(', 'meu-cofre-auth'))
+assert all(needle in (ROOT/'src/components/PasswordPanel.tsx').read_text() for needle in ('searchOpen','aria-expanded={searchOpen}', 'passwordSearchControls'))
+assert all(needle in (ROOT/'src/components/BrowserPasswordImportDialog.tsx').read_text() for needle in ('importProgressScreen','confirmedPercent(progress)','dialogRef.current?.scrollTo'))
+print('0.18.2: progresso real, busca recolhível e revalidação entre abas presentes.')

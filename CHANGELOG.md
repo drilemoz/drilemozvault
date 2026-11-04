@@ -1,3 +1,15 @@
+## 0.18.2 — Busca compacta, progresso de importação e sessão entre abas (04/11/2026)
+
+- Na seção Senhas, o campo de pesquisa vira uma **lupa compacta** que expande a busca com foco e limpa o filtro ao fechar; resumo da auditoria foi reduzido e explicações foram movidas para um detalhe recolhível.
+- Importação CSV passa a exibir uma **tela exclusiva de progresso** com porcentagem real por operação confirmada, contagem concluída/total, etapa atual (criptografar, salvar, conferir) e tempo decorrido. O diálogo volta ao topo ao iniciar. Não usa progresso fictício.
+- Se houver falha de rede ou resposta inconclusiva, preserva a revisão de registros e informa que parte pode ter sido salva; não repete importações automaticamente nem expõe valores.
+- Login, desbloqueio e recuperação de conta oferecem **Mostrar/Ocultar** diretamente no campo secreto. Recuperação também fica acessível quando o cofre está bloqueado.
+- Revalidação de sessão autenticada em novas abas e quando a página volta a ter foco, usando cookie HttpOnly e `/api/auth/me`; comando manual para verificar sessão existente. Aviso de logout entre abas sem compartilhar a chave de descriptografia; uma aba nova ainda precisa ser desbloqueada. Respostas 5xx/falhas temporárias de rede não provocam logout falso.
+- Mantidos backups portáteis v1/v2, categorias existentes e as três coleções MongoDB, sem mudança de infraestrutura.
+- Validações locais e CI serão documentados separadamente; build Next.js e testes reais de navegador/Atlas não podem ser presumidos.
+
+---
+
 ## 0.18.1 — Compactação mobile e correções de responsividade (04/11/2026)
 
 - Corrigida a **rolagem lateral indevida** no celular com contenção de overflow horizontal, ajuste de larguras mínimas e compactação de painéis.

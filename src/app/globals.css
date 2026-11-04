@@ -480,3 +480,39 @@ html[data-theme='light'] .recordSelectCheck{accent-color:var(--brand-accent)}
   .emailRegistryHeading{align-items:flex-start}
   .emailRegistryActions{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px}
 }
+
+/* 0.18.2 — pesquisa por lupa, progresso real e campos de acesso compactos. */
+.passwordSearch{margin:12px 0 16px;gap:8px}
+.passwordSearchControls{display:flex;align-items:center;gap:9px;min-width:0}
+.passwordSearchLabel{font-size:13px;font-weight:650;color:var(--muted)}
+.passwordDuplicateToggle{margin-left:auto;min-width:0;font-size:12px;line-height:1.35}
+.passwordSearchInput{position:relative;min-width:0}
+.passwordSearchInput input{min-height:44px;padding-right:44px}
+.revealFieldWrap{position:relative;display:block;min-width:0}
+.field .revealFieldWrap input{padding-right:83px;min-width:0}
+.revealFieldButton{position:absolute;top:50%;right:5px;transform:translateY(-50%);display:grid;place-items:center;min-height:39px;min-width:69px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--ink);font-size:12px;font-weight:700}
+.authFooterActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.importProgressScreen{display:grid;justify-items:center;text-align:center;gap:12px;padding:22px 10px 12px}
+.importProgressScreen h3{margin:0;font-size:21px}
+.importProgressScreen p{margin:0;max-width:380px}
+.importProgressIcon{font-size:35px}
+.importProgressPercent{font-size:clamp(32px,7vw,48px);font-variant-numeric:tabular-nums;color:var(--teal)}
+.importProgressBar{height:14px;display:block;width:100%;max-width:440px;accent-color:var(--teal)}
+.importProgressBar::-webkit-progress-bar{border-radius:8px;background:var(--surface-2)}
+.importProgressBar::-webkit-progress-value{border-radius:8px;background:var(--teal)}
+@media(max-width:640px){
+  .passwordSearchControls{gap:7px}
+  .passwordDuplicateToggle{font-size:11px}
+  .passwordSearchLabel{font-size:12px}
+  .passwordSearch{margin:9px 0 12px}
+  .importProgressScreen{padding:22px 5px}
+  .importProgressScreen p{line-height:1.5}
+  .authFooterActions .linkButton{font-size:12px}
+}
+
+.importProgressWarning{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font-size:12px;line-height:1.5}
+
+.passwordCount{margin:4px 0 5px}
+.passwordAuditHelp{margin:0 0 12px;color:var(--muted);font-size:12px}
+.passwordAuditHelp summary{cursor:pointer}
+.passwordAuditHelp p{margin:7px 0 0}

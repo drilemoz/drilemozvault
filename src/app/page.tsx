@@ -13,6 +13,7 @@ import EmailField from '@/components/EmailField';
 import {emailOptions as collectEmailOptions,isValidEmail,normalizeEmail,normalizeCatalog} from '@/lib/email-catalog';
 import {planBrowserImport} from '@/lib/browser-passwords';
 import type {BrowserLogin} from '@/lib/browser-passwords';
+import type {PasswordImportProgress} from '@/lib/import-progress';
 import {canonicalVerifier,appendVerificationHistory} from '@/lib/api-verification';
 import type {VerificationResult} from '@/lib/api-verification';
 import type { ParsedEnvEntry } from '@/lib/env-import';
@@ -50,6 +51,7 @@ async function call<T>(path: string, method = 'GET', payload?: unknown): Promise
   return data as T;
 }
 function fromData(data:{username:string;envelope:VaultEnvelope},setUser:(v:string)=>void,setEnvelope:(v:VaultEnvelope)=>void){setUser(data.username);setEnvelope(data.envelope);}
+function notifyAuthTabs(event:'signed-in'|'signed-out'){if(typeof BroadcastChannel==='function'){const channel=new BroadcastChannel('meu-cofre-auth');channel.postMessage({event});channel.close();}}
 export default function Page(){
   const [mode,setMode]=useState<Mode>('loading');
   const [error,setError]=useState('');
@@ -93,6 +95,8 @@ export default function Page(){
   const [isMobile,setIsMobile]=useState(false);
   const [showSecret,setShowSecret]=useState(false);
   const [showLoginPassword,setShowLoginPassword]=useState(false);
+  const [showVaultPassword,setShowVaultPassword]=useState(false);
+  const [showRecoveryPassword,setShowRecoveryPassword]=useState(false);
   const [importMsg,setImportMsg]=useState('');
   const [settings,setSettings]=useState<OnlineSettings>(defaultOnlineSettings);
   const [section,setSection]=useState<'records'|'passwords'|'security'|'settings'|'emails'>('records');
@@ -141,6 +145,43 @@ export default function Page(){
     }
   })();},[]);
   useEffect(()=>{document.title = `${vaultName} | Meu Cofre`;},[vaultName]);
+  // Uma aba nova aproveita o cookie HttpOnly existente, sem copiar senha nem CryptoKey.
+  // Quando outra aba entra/sai, revalidamos no servidor, nunca confiamos só no evento.
+  useEffect(()=>{
+    if(!['login','locked','open'].includes(mode))return;
+    let checking=false;let active=true;
+    async function recheckSession(){
+      if(checking||document.visibilityState==='hidden')return;
+      checking=true;
+      try{
+        const response=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});
+        if(!active)return;
+        if(response.ok){
+          const user=await response.json() as {username:string;envelope:VaultEnvelope};
+          if(!active)return;
+          if(mode==='login'){fromData(user,setUsername,setEnvelope);setLoginPassword('');setMode('locked');setError('');}
+        }else if(response.status===401 && (mode==='locked'||mode==='open')){
+          // Apenas sessão CONFIRMADAMENTE inválida força bloqueio.
+          // Rede indisponível/erro 5xx não deve apagar dados em memória.
+          sessionEpochRef.current++;
+          setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setShowBrowserImport(false);setShowEnvImport(false);setShowApiWizard(false);setSettings({...defaultOnlineSettings,projects:[]});setMode('login');
+          setError('A sessão expirou ou foi encerrada. Entre novamente para proteger seus dados.');
+        }
+      }catch{ /* sem rede: não descartar a chave por uma falha temporária */ }
+      finally{checking=false;}
+    }
+    function onFocus(){void recheckSession();}
+    window.addEventListener('focus',onFocus);
+    document.addEventListener('visibilitychange',onFocus);
+    const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('meu-cofre-auth'):null;
+    if(channel)channel.onmessage=(event:MessageEvent)=>{
+      if(event.data?.event==='signed-out'){
+        sessionEpochRef.current++;setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setShowBrowserImport(false);setShowEnvImport(false);setShowApiWizard(false);setSettings({...defaultOnlineSettings,projects:[]});setMode('login');setError('Sessão encerrada em outra aba.');
+      }else if(event.data?.event==='signed-in')void recheckSession();
+    };
+    return ()=>{active=false;window.removeEventListener('focus',onFocus);document.removeEventListener('visibilitychange',onFocus);channel?.close();};
+  },[mode]);
+
 
   useEffect(()=>{
     // Não persiste tokens, senha ou chave de criptografia no navegador.
@@ -226,7 +267,7 @@ export default function Page(){
   });}
   async function login(){await perform(async()=>{
     const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/login','POST',{username,loginPassword});
-    fromData(data,setUsername,setEnvelope);
+    fromData(data,setUsername,setEnvelope);notifyAuthTabs('signed-in');
     let vaultKey:CryptoKey|null=null;
     try { vaultKey=await unlockVault(data.envelope,loginPassword); } catch { /* cofre de versão anterior com senha separada */ }
     setLoginPassword('');
@@ -238,6 +279,19 @@ export default function Page(){
     setMode('locked');
     await openWithKey(vaultKey);
   });}
+  async function reuseSession(){await perform(async()=>{
+    const user=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/me');
+    fromData(user,setUsername,setEnvelope);setLoginPassword('');setMode('locked');
+  });}
+  function goToRecovery(){
+    setError('');setLoginPassword('');setVaultPassword('');setRecoveryCode('');
+    setShowLoginPassword(false);setShowVaultPassword(false);setShowRecoveryPassword(false);
+    setMode('recover');
+  }
+  function leaveRecovery(){
+    setRecoveryCode('');setLoginPassword('');setShowLoginPassword(false);setShowRecoveryPassword(false);
+    setMode(envelope?'locked':'login');
+  }
   async function recoverLogin(){await perform(async()=>{
     if(loginPassword.length<10||loginPassword.length>256)throw new Error('A nova senha deve ter entre 10 e 256 caracteres.');
     const verifier=await recoveryVerifier(recoveryCode);
@@ -313,13 +367,13 @@ export default function Page(){
       await call('/api/installation/reset','POST',{confirmReset:true});
       // O reload apaga chave, itens e senha da memória do navegador.
       setKey(null);setItems([]);setEnvelope(null);setLoginPassword('');setVaultPassword('');setRecoveryCode('');
-      window.location.replace('/');
+      notifyAuthTabs('signed-out');window.location.replace('/');
     } catch(e) {
       setError(e instanceof Error?e.message:'Não foi possível reiniciar. Seus dados podem estar preservados; atualize o site para verificar.');
       setResetDialogOpen(false);
     } finally {setResetBusy(false);}
   }
-  async function logout(){sessionEpochRef.current++;await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setBackupDialog(null);setBackupFile(null);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
+  async function logout(){sessionEpochRef.current++;await perform(async()=>{await call('/api/auth/logout','POST',{});notifyAuthTabs('signed-out');setKey(null);setItems([]);setBackupDialog(null);setBackupFile(null);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem,onSaved?:()=>void){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
     if(!item.title.trim()||(!item.secret.trim()&&item.category!=='recovery'))throw new Error('Preencha o título e o valor protegido.');
@@ -451,21 +505,30 @@ export default function Page(){
   });}
 
   /** Não persiste CSV, senhas em texto puro ou relatórios no servidor. */
-  async function importBrowserEntries(rows:BrowserLogin[],replace:boolean) {
+  async function importBrowserEntries(rows:BrowserLogin[],replace:boolean,onProgress:(progress:PasswordImportProgress)=>void) {
     if(!key||mode!=='open')throw new Error('Desbloqueie o cofre para importar senhas.');
     const plan=planBrowserImport(rows,items,replace);
+    const total=plan.operations.length;
     let saved=0;
+    onProgress({completed:0,total,phase:'preparing'});
     try {
       for(const operation of plan.operations){
+        // A barra representa exclusivamente envios confirmados pelo servidor.
+        onProgress({completed:saved,total,phase:'encrypting'});
+        const encrypted=await encryptItem(key,operation.item);
+        onProgress({completed:saved,total,phase:'saving'});
         await call(operation.type==='create'?'/api/items':`/api/items/${operation.item.id}`,
-          operation.type==='create'?'POST':'PUT',await encryptItem(key,operation.item));
+          operation.type==='create'?'POST':'PUT',encrypted);
         saved++;
+        onProgress({completed:saved,total,phase:'saving'});
       }
-    }catch{
+      onProgress({completed:saved,total,phase:'refreshing'});
       await loadItems(key);
-      throw new Error(`${saved} registro(s) confirmados antes de uma falha. Confira o cofre antes de importar novamente; nenhuma operação é repetida automaticamente.`);
+    }catch{
+      // Pode ter havido sucesso parcial; nunca prometer rollback ou repetir automaticamente.
+      try{await loadItems(key);}catch{ /* dados locais podem exigir atualização posterior */ }
+      throw new Error(`${saved} de ${total} operação(ões) confirmada(s) antes da falha. A operação pendente pode ter sido salva sem confirmação. Revise o cofre antes de tentar novamente; nenhuma operação foi repetida automaticamente.`);
     }
-    await loadItems(key);
     setImportMsg(`${plan.created} login(s) importado(s), ${plan.replaced} atualizado(s) e ${plan.skipped} duplicata(s) ignorada(s). O CSV original continua no seu dispositivo: exclua-o com segurança.`);
   }
 
@@ -546,7 +609,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.1</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.2</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -587,22 +650,22 @@ export default function Page(){
     {mode==='login'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">ACESSO PRIVADO</span><h1>Bem-vindo de volta.</h1><p className="muted">{vaultDescription}</p>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void login();}}>
         <Field label="Usuário" value={username} onChange={setUsername} autoComplete="username" placeholder="Seu usuário"/>
-        <Field label="Senha de acesso" value={loginPassword} onChange={setLoginPassword} type={showLoginPassword?'text':'password'} autoComplete="current-password"/>
-        <label className="inlineCheck"><input type="checkbox" checked={showLoginPassword} onChange={e=>setShowLoginPassword(e.target.checked)}/>Mostrar senha</label>
+        <RevealField label="Senha de acesso" value={loginPassword} onChange={setLoginPassword} visible={showLoginPassword} onToggle={()=>setShowLoginPassword(v=>!v)} autoComplete="current-password"/>
         <button className="primary" disabled={busy}>{busy?'Entrando…':'Entrar no cofre'}</button>
-      </form><button className="linkButton" onClick={()=>{setError('');setMode('recover');}}>Esqueci minha senha</button></div></main>}
+      </form><div className="authFooterActions"><button type="button" className="linkButton" onClick={goToRecovery}>Esqueci minha senha</button><button type="button" className="linkButton" disabled={busy} onClick={()=>void reuseSession()}>Já entrei em outra aba</button></div></div></main>}
     {mode==='recover'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">RECUPERAÇÃO OFFLINE</span><h1>Recuperar acesso.</h1><p className="muted">Use o código de recuperação para definir uma nova senha única de acesso. O código em si não será enviado ao servidor.</p>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void recoverLogin();}}>
-        <Field label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} type="password" autoComplete="off"/>
-        <Field label="Nova senha de acesso (10+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
+        <RevealField label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} visible={showRecoveryPassword} onToggle={()=>setShowRecoveryPassword(v=>!v)} autoComplete="off"/>
+        <RevealField label="Nova senha de acesso (10+ caracteres)" value={loginPassword} onChange={setLoginPassword} visible={showLoginPassword} onToggle={()=>setShowLoginPassword(v=>!v)} autoComplete="new-password"/>
         <button className="primary" disabled={busy}>{busy?'Validando…':'Redefinir acesso'}</button>
-      </form><button className="linkButton" onClick={()=>setMode('login')}>Voltar ao login</button></div></main>}
+      </form><button className="linkButton" onClick={leaveRecovery}>Voltar</button></div></main>}
     {mode==='locked'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">COFRE TRANCADO</span><h1>Desbloquear registros.</h1><p className="muted">Olá, <b>{username}</b>. A chave que descriptografa seus registros não está armazenada no servidor.</p>
       <div className="tabline"><button className={!unlockWithRecovery?'chosen':''} onClick={()=>setUnlockWithRecovery(false)}>Senha</button><button className={unlockWithRecovery?'chosen':''} onClick={()=>setUnlockWithRecovery(true)}>Código de emergência</button></div>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void unlock();}}>
-        {unlockWithRecovery?<Field label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} type="password" autoComplete="off"/>:<Field label="Senha de acesso" value={vaultPassword} onChange={setVaultPassword} type="password" autoComplete="off"/>}
+        {unlockWithRecovery?<RevealField label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} visible={showRecoveryPassword} onToggle={()=>setShowRecoveryPassword(v=>!v)} autoComplete="off"/>:<RevealField label="Senha de acesso" value={vaultPassword} onChange={setVaultPassword} visible={showVaultPassword} onToggle={()=>setShowVaultPassword(v=>!v)} autoComplete="current-password"/>}
         <button className="primary" disabled={busy}>{busy?'Descriptografando…':'Desbloquear cofre'}</button>
-      </form><button className="linkButton" onClick={()=>void logout()}>Sair da conta</button></div></main>}
+      </form><div className="authFooterActions"><button className="linkButton" type="button" onClick={goToRecovery}>Esqueci minha senha</button><button className="linkButton" type="button" onClick={()=>void logout()}>Sair da conta</button></div>
+      <p className="muted smallText">Outra aba pode aproveitar a sessão autenticada, mas precisa desbloquear os segredos novamente.</p></div></main>}
     {mode==='open'&&<main className="dashboard">
       <nav className="vaultMainNav" aria-label="Áreas do cofre">
         {([['records','APIs e registros'],['passwords','🔑 Senhas'],['security','🛡 Segurança e recuperação'],['emails','✉ Meus e-mails'],['settings','⚙ Configurações']] as const).map(([name,label])=><button key={name} type="button" aria-current={section===name?'page':undefined}
@@ -855,6 +918,11 @@ function Field({label,value,onChange,type='text',placeholder,autoComplete,maxLen
   return <label className="field"><span>{label}</span><input value={value} onChange={e=>onChange(e.target.value)} type={type} placeholder={placeholder} autoComplete={autoComplete??'off'} spellCheck={false} maxLength={maxLength}/></label>;
 }
 
+
+function RevealField({label,value,onChange,visible,onToggle,autoComplete}:{label:string;value:string;onChange:(s:string)=>void;visible:boolean;onToggle:()=>void;autoComplete:string}){
+  return <label className="field"><span>{label}</span><span className="revealFieldWrap"><input type={visible?'text':'password'} value={value} onChange={e=>onChange(e.target.value)} autoComplete={autoComplete} spellCheck={false} maxLength={256}/>
+    <button type="button" className="revealFieldButton" aria-label={visible?`Ocultar ${label}`:`Mostrar ${label}`} aria-pressed={visible} onClick={onToggle} title={visible?'Ocultar':'Mostrar'}>{visible?'Ocultar':'Mostrar'}</button></span></label>;
+}
 
 /** Campo de ativação com contagem e revelação explícita. Nenhum segredo é persistido. */
 function AccountSecretField({label,value,onChange,minimum,maximum,autoComplete}:{

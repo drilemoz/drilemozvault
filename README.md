@@ -1,4 +1,14 @@
-# Meu Cofre — versão 0.18.1
+# Meu Cofre — versão 0.18.2
+
+## Busca recolhível, importação com progresso e acesso entre abas
+
+Em **Senhas**, toque na **lupa** para abrir a pesquisa; feche a lupa para limpar o filtro. Os três indicadores da auditoria foram compactados, e as explicações ficam em uma seção recolhível.
+
+Ao importar CSV, surge uma **tela dedicada de importação** com porcentagem baseada exclusivamente nos registros confirmados pelo servidor, etapa atual e contador de operações. Pode levar alguns segundos para avançar enquanto cada senha é criptografada localmente e enviada ao cofre cifrada. Se ocorrer falha, uma gravação ainda pode ter sido executada sem confirmação; antes de tentar novamente, confira as entradas cadastradas. Não repita automaticamente. Não feche a aba durante o processo. O arquivo CSV original permanece no aparelho e deve ser removido com segurança após conferir os registros.
+
+O formulário de login, o desbloqueio e a recuperação possuem **Mostrar/Ocultar**. Ao abrir outra aba **do mesmo site, no mesmo navegador**, o cookie HttpOnly de sessão pode ser reutilizado se ainda for válido, inclusive através de **Já entrei em outra aba**. A nova aba ainda solicita a senha ou código para descriptografar os dados, porque a chave criptográfica permanece **somente em memória em cada aba**; não existe compartilhamento de chaves nem login automático sem cookie válido. O logout explícito é comunicado às outras abas compatíveis com BroadcastChannel. Redes indisponíveis não confirmam expiração da sessão.
+
+
 
 ## Compactação mobile e responsividade
 
