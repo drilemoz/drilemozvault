@@ -1,4 +1,8 @@
-# Meu Cofre — versão 0.18.0
+# Meu Cofre — versão 0.18.1
+
+## Compactação mobile e responsividade
+
+Esta atualização prioriza **uso no celular**. O menu principal agora fica em uma **faixa horizontal com rolagem lateral controlada**, evitando a rolagem lateral da página. As ações de **Meus registros** e de **Senhas** também foram compactadas em trilhos horizontais, deixando a interface mais densa e prática. O botão **Importar arquivo TXT** em **Segurança e recuperação** foi reorganizado para não ficar cortado em telas pequenas.
 
 ## Senhas e segurança (novo)
 

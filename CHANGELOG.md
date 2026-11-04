@@ -1,12 +1,13 @@
-## 0.18.0 — Senhas, recuperação e correção do workflow 24 (04/11/2026)
+## 0.18.1 — Compactação mobile e correções de responsividade (04/11/2026)
 
-- Corrigido Next.js/Turbopack: `'use client'` passa a ser a primeira expressão em `crypto-client.ts` (log 24: build quebrado; lint/typecheck/testes anteriores aprovados).
-- Menu **Senhas** independente, com cadastro manual e importação CSV, busca, contadores, análise local de cópias idênticas, conflitos e senhas reutilizadas; remoção de cópias apenas com confirmação e revisão.
-- Importador CSV passa a diferenciar senha idêntica de conflito para a mesma conta, ignorar duplicatas idênticas mesmo na substituição e indicar duplicatas dentro do arquivo; sem transferir senhas em texto puro ao backend.
-- Seção **Segurança e recuperação**: códigos Google/Microsoft/GitHub/outros via TXT/colagem, seleção de provedor, status disponível/usado/revogado, perguntas e respostas de segurança, associação de e-mail, tudo cifrado.
-- Novas categorias `recovery` e `security_question`, preservando os registros anteriores e o limite de 12 KiB/registro; sem nova coleção. Backup portátil v2 inclui os novos campos e recuperação offline foi ampliada.
-- Testes de regressão com dados fictícios, validação do novo conteúdo de backups e assert da diretiva `'use client'`.
-- PENDENTE: build de produção Next.js e testes reais de interface, Vercel e MongoDB Atlas. Sem testes de códigos externos reais.
+- Corrigida a **rolagem lateral indevida** no celular com contenção de overflow horizontal, ajuste de larguras mínimas e compactação de painéis.
+- Menu principal (**APIs e registros, Senhas, Segurança e recuperação, Meus e-mails, Configurações**) passa a ficar em **uma faixa horizontal com rolagem lateral controlada** no mobile, em vez de quebrar de forma espaçada e gerar excesso de largura.
+- Ações de **Meus registros** (**Novo, Importar ENV e Meus e-mails**) agora ficam **na mesma linha rolável horizontalmente** no celular, priorizando densidade e acesso rápido.
+- Ações de **Senhas** e a barra de ações da lista de registros também foram compactadas para trilhos horizontais, reduzindo altura e evitando estouro lateral.
+- Corrigido o botão **Importar arquivo TXT** da área **Segurança e recuperação**, que deixava o texto cortado em telas pequenas; agora usa linha própria com metadados abaixo.
+- Compactação adicional em espaçamentos, cartões e indicadores da auditoria de senhas para melhorar o aproveitamento da tela pequena.
+- Mantidos os recursos da 0.18.0: menu **Senhas** independente, importação CSV, revisão de duplicatas, seção **Segurança e recuperação**, novas categorias `recovery` e `security_question`, backup portátil v2 e compatibilidade com recuperação offline.
+- Testes automatizados: **119 aprovados**. Verificação estrutural aprovada. Build completo Next.js/Vercel e conferência visual real no navegador continuam pendentes neste ambiente.
 
 ---
 

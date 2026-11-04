@@ -1,4 +1,4 @@
-# Categorias 0.18.0 — Senhas e recuperação
+# Categorias 0.18.1 — Senhas e recuperação
 
 - `VaultItem.category` agora aceita opcionalmente `recovery` (lista de códigos de recuperação do provedor) e `security_question` (pergunta e resposta de segurança), além das categorias antigas. Sem migração do MongoDB.
 - `VaultItem.recoveryCodes?:{value:string,status:'available'|'used'|'revoked'}[]` fica **dentro do JSON criptografado**, com até 100 códigos por registro, limite de 12 KiB. `VaultItem.secret` pode estar vazio apenas para `recovery`.

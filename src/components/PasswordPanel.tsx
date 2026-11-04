@@ -13,7 +13,7 @@ export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRem
     [it.title,it.service,it.email,it.loginUsername,it.url,it.accountName].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
   return <section className="vaultList" aria-label="Senhas e logins">
     <div className="sectionHeading"><div><span className="eyebrow">CREDENCIAIS</span><h2>Senhas</h2></div>
-      <div className="compactActions"><button type="button" className="primary" onClick={onCreate}>＋ Nova senha</button><button type="button" className="secondary" onClick={onImport}>↥ Importar CSV</button></div></div>
+      <div className="compactActions panelActionRail"><button type="button" className="primary" onClick={onCreate}>＋ Nova senha</button><button type="button" className="secondary" onClick={onImport}>↥ Importar CSV</button></div></div>
     <p className="muted">{audit.total} login(s) cifrados. Duplicatas e reutilização são analisadas somente na memória do navegador, após desbloquear o cofre.</p>
     <div className="passwordAuditStats" role="status"><span>{audit.identicalGroups} grupo(s) com mesma credencial</span><span>{audit.conflictGroups} possível(is) conflito(s) de senha</span><span>{audit.reusedGroups.length} grupo(s) com senha reutilizada</span></div>
     <p className="muted smallText">Mesmo site e usuário com senhas diferentes não são excluídos automaticamente. Senhas iguais em contas diferentes representam reutilização, não duplicação de registros.</p>

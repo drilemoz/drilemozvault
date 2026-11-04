@@ -1,4 +1,4 @@
-# 0.18.0 — Senhas, segurança e correção do workflow 24 (04/11/2026)
+# 0.18.1 — Senhas, segurança e correção do workflow 24 (04/11/2026)
 
 - Worklow 24 da versão 0.17.0: npm install, typecheck, 103 testes, verify:files e npm audit tiveram êxito; `next build` falhou porque a diretiva `use client` não estava no início de `src/lib/crypto-client.ts`. Correção adicionada, com teste preventivo.
 - Testes locais: `node --experimental-strip-types --test tests/*.test.mjs` inclui auditoria de logins, conflitos, reutilização, TXT Google/Microsoft/GitHub, perguntas de segurança, status de códigos, AES-GCM, backup v2 e recuperador offline. Nunca usar senhas reais em fixtures.

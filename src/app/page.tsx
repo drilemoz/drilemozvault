@@ -546,7 +546,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.1</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -610,7 +610,7 @@ export default function Page(){
       </nav>
       {section==='records'&&<section className="compactIntro">
         <div><span className="eyebrow">COFRE / {username}</span><h1>Meus registros</h1><p className="muted">{items.length} registros protegidos no total · senhas e recuperação têm menus próprios</p></div>
-        <div className="compactActions">
+        <div className="compactActions introActionRail">
           <button className="primary" type="button" onClick={openApiWizard}>＋ Novo</button>
           <button className="secondary" type="button" onClick={()=>setShowEnvImport(true)}>↥ Importar ENV</button>
           <button className="secondary" type="button" onClick={()=>setSection('emails')}>✉ Meus e-mails</button>
@@ -656,7 +656,7 @@ export default function Page(){
           </select></label>
           {activeFiltersCount>0&&<button type="button" className="clearFacetButton" onClick={clearFacets}>Limpar filtros</button>}
         </div>}
-        <div className="recordActionsBar">
+        <div className="recordActionsBar recordActionRail">
           <button className={favoritesOnly?'secondary selectedFilter':'ghost'} type="button" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(v=>!v)}>★ Favoritos ({items.filter(item=>item.favorite&&item.category!=='login'&&item.category!=='recovery'&&item.category!=='security_question').length})</button>
           <button className={selectionMode?'secondary selectedFilter':'ghost'} type="button" aria-pressed={selectionMode} onClick={()=>selectionMode?stopSelection():(setSelectionMode(true),setSelectedIds([]))}>{selectionMode?'Cancelar seleção':'Selecionar vários'}</button>
           <span className="muted smallText">{filtered.length} registro(s) exibido(s)</span>

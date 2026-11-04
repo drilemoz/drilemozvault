@@ -1,4 +1,4 @@
-# 0.18.0 — Política de segredos de recuperação
+# 0.18.1 — Política de segredos de recuperação
 
 - Códigos externos são emitidos por cada provedor. O app não pode gerá-los nem validá-los e não é autenticador TOTP.
 - Nunca salvar listas em texto puro no MongoDB ou em logs. A importação TXT é local e não faz upload do arquivo; dados protegidos são criptografados antes do envio. O TXT original pode continuar desprotegido no dispositivo e deve ser removido manualmente.

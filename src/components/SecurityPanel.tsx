@@ -49,9 +49,9 @@ export default function SecurityPanel({items,emailOptions,onRegisterEmail,onSave
         {kind==='recovery'?<>
           <label className="field"><span>Códigos (um por linha; não são exibidos na prévia)</span>
             <textarea rows={4} value={codesText} onChange={e=>setCodesText(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Cole os códigos fornecidos pelo serviço"/></label>
-          <div className="compactActions"><input type="file" accept=".txt,text/plain" hidden ref={file} onChange={e=>{const f=e.target.files?.[0];if(f)void loadFile(f);e.target.value='';}}/>
+          <div className="fileImportRow"><input type="file" accept=".txt,text/plain" hidden ref={file} onChange={e=>{const f=e.target.files?.[0];if(f)void loadFile(f);e.target.value='';}}/>
             <button type="button" className="secondary" disabled={working} onClick={()=>file.current?.click()}>↥ Importar arquivo TXT</button>
-            {parsed&&<small className="muted">{parsed.codes.length} códigos identificados · {parsed.ignored} linhas ignoradas</small>}{parseError&&<small className="settingsError" role="alert">{parseError}</small>}</div>
+            <div className="fileImportMeta">{parsed&&<small className="muted">{parsed.codes.length} códigos identificados · {parsed.ignored} linhas ignoradas</small>}{parseError&&<small className="settingsError" role="alert">{parseError}</small>}</div></div>
           <p className="muted smallText">A importação descarta linhas que não correspondam ao formato selecionado. Revise a quantidade; nenhuma consulta ao serviço é feita.</p>
         </>:<>
           <label className="field"><span>Pergunta do serviço</span><input required maxLength={250} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ex.: Qual era o nome..."/></label>

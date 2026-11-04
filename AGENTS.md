@@ -1,4 +1,4 @@
-# Meu Cofre — regras da versão 0.18.0
+# Meu Cofre — regras da versão 0.18.1
 
 - O menu **Senhas** concentra cadastros `login`, importação CSV, revisão de duplicatas e alertas de reutilização; as áreas de APIs/registros, e-mails, segurança/recuperação e configurações permanecem separadas.
 - Duplicatas de credenciais são identificadas localmente após descriptografar o cofre: mesmo domínio/usuário pode ser cópia idêntica ou conflito. Não eliminar automaticamente registros existentes; exigir confirmação e preservar notas e histórico até revisão. Senhas reutilizadas entre contas distintas não são duplicatas passíveis de exclusão.

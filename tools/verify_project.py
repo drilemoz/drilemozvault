@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.18.0'
+assert p['name']=='meu-cofre' and p['version']=='0.18.1'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -224,7 +224,7 @@ assert all(x in page for x in ('encryptPortableBackup','readBackupFile','BackupD
 assert 'meu-cofre-portable-backup' in (ROOT/'tools/recuperar-offline.html').read_text()
 print('0.17.0: formatos v1/v2, validação de senha, recriptografia e transação autenticada presentes.')
 
-# 0.18.0: menu de senhas separado, recuperação e correção efetiva do erro Turbopack.
+# 0.18.1: menu de senhas separado, recuperação e correção efetiva do erro Turbopack.
 crypto_client=(ROOT/'src/lib/crypto-client.ts').read_text()
 assert crypto_client.startswith("'use client';\n"), 'Diretiva use client precisa ser primeira expressão (workflow 24)'
 page=(ROOT/'src/app/page.tsx').read_text()
@@ -235,4 +235,4 @@ assert all((ROOT/file).is_file() for file in ('src/lib/password-audit.ts','src/l
 assert 'recoveryCodes?' in (ROOT/'src/lib/types.ts').read_text()
 assert 'securityQuestion?' in (ROOT/'src/lib/types.ts').read_text()
 assert 'recoveryCodes' in (ROOT/'tools/recuperar-offline.html').read_text()
-print('0.18.0: senhas e segurança separados, backup compatível e diretiva Turbopack no topo.')
+print('0.18.1: senhas e segurança separados, backup compatível, diretiva Turbopack no topo e UI compacta mobile.')
