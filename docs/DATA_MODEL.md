@@ -1,3 +1,9 @@
+# 0.13.0 — Reinício de instalação
+
+Não adiciona coleções nem altera documentos: somente uma ação administrativa explícita que exclui transacionalmente os documentos das três coleções pertencentes ao Meu Cofre (`users`, `entries`, `vault_settings`). Mantém os índices e o banco configurado para o assistente de instalação inicial reutilizá-los. Sem migração e sem mudanças no formato do backup v1.
+
+---
+
 # 0.12.0 — Controles compactos e instalação de teste
 
 A interface de busca/filtros mudou apenas no frontend; filtros continuam locais sobre registros já descriptografados. Não são criadas coleções, permissões novas ou endpoints para pesquisa. Roteiro de segunda implantação segura em `docs/TESTE_INSTALACAO_ZERO.md`; `MONGODB_DB` precisa apontar exclusivamente para o banco vazio de teste.

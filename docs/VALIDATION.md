@@ -1,3 +1,14 @@
+# 0.13.0 — Validação (04/11/2026)
+
+- `node --experimental-strip-types --test tests/*.test.mjs`: **67/67 aprovados** em 04/11/2026. Incluem 5 testes do reinício (sucesso, rollback de erro, sessão inválida, contrato HTTP e modal Sim/Cancelar).
+- `python3 tools/verify_project.py`: **aprovado**, incluindo a rota nova, transação e sincronização do versionamento.
+- Análise sintática com TypeScript global: **34 arquivos TS/TSX sem erros sintáticos** (não é typecheck completo).
+- Análise CSS com `tinycss2`: **409 regras, zero erros**.
+- `npm install --offline --ignore-scripts`: **não concluído**, cache sem `@types/node` (`ENOTCACHED`). Assim, `npm run typecheck`, `npm run build` e validação real de API contra MongoDB Atlas/Vercel seguem **pendentes**.
+- Os testes da exclusão são **simulações transacionais em memória** com valores fictícios. Nenhum comando apagou o banco existente.
+
+---
+
 # 0.12.0 — Validação (04/11/2026)
 
 - `node --experimental-strip-types --test tests/*.test.mjs`: **62/62 aprovados** nesta entrega, incluindo três testes de contrato da UI compacta.

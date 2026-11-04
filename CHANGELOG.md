@@ -1,3 +1,13 @@
+## 0.13.0 — Reinício completo da instalação na mesma hospedagem (04/11/2026)
+
+- Configurações → Avançado → Reiniciar instalação: opção visível apenas com cofre desbloqueado.
+- Confirmação no modal com **Cancelar** ou **Sim, apagar e reiniciar**, sem palavra digitada nem novo token.
+- Aviso de perda definitiva dos registros, conta, preferências, personalização e recuperação; backup recomendado antes do reset.
+- Rota `POST /api/installation/reset` com sessão administrativa válida, verificação de Origin/JSON e confirmação explícita.
+- Exclusão transacional dos documentos nas três coleções próprias, sem apagar o projeto Vercel, ENV, banco MongoDB ou coleções não relacionadas.
+- Limpeza da sessão no servidor e reload completo após êxito, retornando ao primeiro cadastro.
+- Testes locais simulados de confirmação, autorização, transação completa e rollback; não há reinício automático nem limpeza de dados em CI.
+
 ## 0.12.0 — Busca recolhível, filtros compactos e roteiro para instalação de teste (04/11/2026)
 
 - Ícone de lupa antes de "Pesquisar credenciais" expande o campo com foco imediato; ao fechar, limpa o texto e o filtro de pesquisa. `Escape` também fecha a busca.

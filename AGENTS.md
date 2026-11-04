@@ -1,9 +1,11 @@
-# Meu Cofre — regras da versão 0.12.0
+# Meu Cofre — regras da versão 0.13.0
 
-- Versão atual: **0.12.0**. Próxima alteração deve incrementar SemVer e sincronizar código, documentação, validadores e testes.
+- Versão atual: **0.13.0**. Próxima alteração deve incrementar SemVer e sincronizar código, documentação, validadores e testes.
 - Barra de pesquisa oculta inicialmente; lupa junto de "Pesquisar credenciais" revela campo com foco. Ao fechar, limpar o filtro textual para não esconder registros involuntariamente.
 - Tipos, serviços e projetos ficam em um único painel recolhível. Mostrar contador quando houver filtros aplicados, mesmo recolhido. Nunca restaurar barra horizontal de categorias no celular.
-- O teste de primeira instalação é **isolado** em outra implantação e banco. Jamais limpar coleções reais, reutilizar o banco de produção em ambiente de teste ou incluir ENV reais em artefatos.
+- O administrador autorizou explicitamente testar a instalação do zero **na própria implantação atual**. A exclusão só poderá acontecer em Configurações → Avançado → Reiniciar instalação com diálogo de aviso e botões Sim/Cancelar (sem digitação). Não executar exclusão automaticamente por CI, no build, no terminal ou ao abrir a página.
+- `POST /api/installation/reset` exige sessão administrativa, mesma origem e `{confirmReset:true}`. Excluir somente documentos de `users`, `entries` e `vault_settings` na base configurada, numa transação, nunca o banco Atlas, outras coleções ou variáveis da Vercel. Limpar cookie após confirmar e recarregar a página para remover a chave em memória.
+- A ação é IRREVERSÍVEL sem backup. Registrar falhas do backend de forma genérica sem vazar Secrets. Se o Atlas não suportar transações, falhar sem executar reset parcial.
 - Preservar registro cifrado, backups legados, controle de administrador único e demais proteções existentes.
 
 ---

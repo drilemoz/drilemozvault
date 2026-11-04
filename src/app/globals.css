@@ -339,3 +339,17 @@ html[data-theme='light'] .recordSelectCheck{accent-color:var(--brand-accent)}
   .compactFiltersPanel label{grid-template-columns:60px minmax(0,1fr);align-items:center}
   .compactFiltersPanel select{min-height:40px}
 }
+
+
+/* 0.13.0: reinício destrutivo explícito, com duas escolhas e sem campo de digitação. */
+.resetDangerZone{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:15px;border:1px solid #ac5b63;background:color-mix(in srgb,var(--surface) 91%,#c02c36 9%)}
+.resetDangerZone>div{flex:1;min-width:220px}
+.resetDangerZone h3{margin:9px 0 6px}
+.resetDangerZone p{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
+.resetDangerLabel{color:#d45359!important;letter-spacing:1px}
+.resetConfirmModal{max-width:490px;border:1px solid #bf5963}
+.resetConfirmModal h2{font-size:24px;line-height:1.25;margin:15px 0}
+.resetConfirmModal p{line-height:1.6}
+.resetConfirmActions{justify-content:flex-end;margin-top:22px}
+.resetConfirmActions .danger{margin-top:0}
+@media(max-width:600px){.resetDangerZone{padding:15px}.resetDangerZone .danger{width:100%}.resetConfirmActions{display:grid;grid-template-columns:1fr;gap:10px}.resetConfirmActions button{width:100%}}

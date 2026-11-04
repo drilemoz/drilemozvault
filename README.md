@@ -1,8 +1,18 @@
+# Meu Cofre — 0.13.0
+
+**Reinício completo na mesma instalação (ambiente de desenvolvimento):** com o cofre desbloqueado, acesse **Configurações → Avançado → Reiniciar instalação**. Clique em **Reiniciar do zero** para abrir o alerta, e escolha **Cancelar** ou **Sim, apagar e reiniciar**. Não há senha, palavra ou código extra para digitar neste passo. Somente a confirmação afirmativa envia uma operação destrutiva ao servidor.
+
+Se confirmado, o sistema remove em uma transação todos os documentos das coleções próprias do cofre (`users`, `entries`, `vault_settings`), limpa a sessão e retorna ao cadastro inicial. **Todos os registros, usuário, configurações, identidade visual e informações de recuperação serão perdidos.** O projeto na Vercel, sua conexão MongoDB e as variáveis de ambiente permanecem. Para preservar dados, exporte um backup criptografado antes; não o armazene junto da senha.
+
+**Segurança:** só o administrador autenticado na sessão do site pode acessar a rota destrutiva; a interface só oferece a opção com cofre desbloqueado. Origem e confirmação explícita são conferidas no servidor. Nenhum reset é executado durante atualização/deploy. A transação é necessária: se não estiver disponível na implantação, o reset falha sem exclusão parcial. **Não utilize essa opção numa instalação que contenha dados a preservar sem realizar backup.**
+
+---
+
 # Meu Cofre — 0.12.0
 
 **Pesquisa compacta no celular:** toque no ícone da lupa à esquerda de **Pesquisar credenciais** para expandir o campo. Ao recolher, a pesquisa é limpa. O antigo conjunto de botões roláveis (Todos/APIs/Logins/Tokens/Config/Notas) foi substituído pelo botão **Filtros**, que abre uma lista compacta de tipo, serviço e projeto. Um contador indica filtros ativos mesmo depois de fechar o painel. Favoritos e seleção múltipla continuam disponíveis.
 
-**Instalação de teste do zero:** veja `docs/TESTE_INSTALACAO_ZERO.md` e `.env.teste.example`. Use uma implantação separada e um banco `meu_cofre_teste` vazio para não perder os registros já guardados. A versão 0.12.0 não cria projetos na hospedagem automaticamente.
+**Nota histórica da 0.12.0:** o teste isolado era a alternativa recomendada antes da opção administrativa de reinício da 0.13.0. Agora a instalação de desenvolvimento atual pode ser reiniciada voluntariamente, após aviso de perda de dados.
 
 ---
 

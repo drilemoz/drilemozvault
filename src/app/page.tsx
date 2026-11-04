@@ -83,6 +83,8 @@ export default function Page(){
   const [settingsBusy,setSettingsBusy]=useState(false);
   // Impede sobrescrever preferências antigas quando a leitura ou a descriptografia falha.
   const [settingsReadFailed,setSettingsReadFailed]=useState(false);
+  const [resetDialogOpen,setResetDialogOpen]=useState(false);
+  const [resetBusy,setResetBusy]=useState(false);
   const fileRef=useRef<HTMLInputElement|null>(null);
 
   useEffect(()=>{
@@ -283,6 +285,19 @@ export default function Page(){
     await openWithKey(vaultKey);
   });}
   function lock(){setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
+  async function confirmResetInstallation(){
+    if(resetBusy || !resetDialogOpen || mode!=='open')return;
+    setResetBusy(true);setError('');
+    try {
+      await call('/api/installation/reset','POST',{confirmReset:true});
+      // O reload apaga chave, itens e senha da memória do navegador.
+      setKey(null);setItems([]);setEnvelope(null);setLoginPassword('');setVaultPassword('');setRecoveryCode('');
+      window.location.replace('/');
+    } catch(e) {
+      setError(e instanceof Error?e.message:'Não foi possível reiniciar. Seus dados podem estar preservados; atualize o site para verificar.');
+      setResetDialogOpen(false);
+    } finally {setResetBusy(false);}
+  }
   async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
@@ -413,7 +428,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.12.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.13.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -586,12 +601,32 @@ export default function Page(){
             <div className="settingsCard"><h3>entries</h3><p>Registros criptografados e datas.</p></div>
             <div className="settingsCard"><h3>vault_settings</h3><p>Preferências criptografadas.</p></div>
           </div>
+        <section className="resetDangerZone" aria-labelledby="reset-installation-heading">
+          <div><span className="eyebrow resetDangerLabel">AVANÇADO · AÇÃO IRREVERSÍVEL</span>
+            <h3 id="reset-installation-heading">Reiniciar instalação</h3>
+            <p>Apagar todos os registros, a conta, as preferências e a personalização e voltar à instalação inicial. A conexão do MongoDB e as variáveis da Vercel serão mantidas.</p>
+          </div>
+          <button type="button" className="danger" disabled={busy||resetBusy} onClick={()=>setResetDialogOpen(true)}>Reiniciar do zero</button>
+        </section>
         </details>
+
       </section>}
       {importMsg&&<div className="notice" role="status">{importMsg}<button className="textOnly" onClick={()=>setImportMsg('')}>✕</button></div>}
       <p className="footnote">{vaultName} · Dados criptografados no navegador.</p>
     </main>}
     {error&&mode!=='error'&&<div className="errorToast" role="alert">{error}<button onClick={()=>setError('')} aria-label="Fechar aviso">×</button></div>}
+    {resetDialogOpen&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!resetBusy)setResetDialogOpen(false);}}>
+      <div className="modal resetConfirmModal" role="alertdialog" aria-modal="true" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-description" onKeyDown={e=>{if(e.key==='Escape'&&!resetBusy){e.preventDefault();setResetDialogOpen(false);}}}>
+        <span className="eyebrow resetDangerLabel">⚠ ATENÇÃO · PERDA DEFINITIVA</span>
+        <h2 id="reset-confirm-title">Apagar tudo e reiniciar?</h2>
+        <p id="reset-confirm-description">Esta ação apagará permanentemente <strong>{items.length} registro(s)</strong>, seu usuário administrador, senhas de acesso, favoritos, configurações, logotipo e código de recuperação deste cofre. <strong>Não poderá desfazer sem um backup anterior.</strong></p>
+        <p className="muted smallText">O banco e os Secrets da Vercel continuarão configurados. Você voltará à tela de instalação para criar uma nova conta.</p>
+        <div className="modalActions resetConfirmActions">
+          <button type="button" className="secondary" autoFocus disabled={resetBusy} onClick={()=>setResetDialogOpen(false)}>Cancelar</button>
+          <button type="button" className="danger" disabled={resetBusy} onClick={()=>void confirmResetInstallation()}>{resetBusy?'Apagando…':'Sim, apagar e reiniciar'}</button>
+        </div>
+      </div>
+    </div>}
     {selectedRecord&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedRecord(null);}}>
       <div className="modal quickRecordModal" role="dialog" aria-modal="true" aria-label={`Registro ${selectedRecord.title}`}>
         <div className="modalTop"><div><span className="eyebrow">REGISTRO PROTEGIDO</span><h2 className="quickRecordTitle">{selectedRecord.title}</h2></div>

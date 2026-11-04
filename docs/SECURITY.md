@@ -1,3 +1,11 @@
+# 0.13.0 — Proteção do reinício total
+
+A ação destrutiva só é exposta na interface com cofre desbloqueado e exige sessão administrativa válida no backend. O diálogo explicita perda definitiva e tem somente Cancelar e Sim. A rota exige método POST com JSON `{ "confirmReset": true }`, cabeçalho Origin de mesma origem, cookie de sessão e versão da sessão conferida na transação. Não há reset por GET nem por implantação.
+
+A transação apaga documentos das coleções `users`, `entries` e `vault_settings`, mas não outros bancos, outras coleções ou ENV. Se a transação for rejeitada pelo MongoDB, o reset falha sem exclusão parcial. A sessão é invalidada após êxito e a página recarrega, removendo a chave de criptografia mantida em memória. É necessário backup prévio para recuperar conteúdo depois.
+
+---
+
 # 0.12.0 — Controles compactos e instalação de teste
 
 A interface de busca/filtros mudou apenas no frontend; filtros continuam locais sobre registros já descriptografados. Não são criadas coleções, permissões novas ou endpoints para pesquisa. Roteiro de segunda implantação segura em `docs/TESTE_INSTALACAO_ZERO.md`; `MONGODB_DB` precisa apontar exclusivamente para o banco vazio de teste.

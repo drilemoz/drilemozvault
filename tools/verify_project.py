@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.12.0'
+assert p['name']=='meu-cofre' and p['version']=='0.13.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -16,7 +16,7 @@ assert (ROOT/'.env.example').is_file()
 assert 'MONGODB_URI' in (ROOT/'.env.example').read_text()
 assert 'SESSION_SECRET' in (ROOT/'.env.example').read_text()
 assert 'NEXT_PUBLIC_MONGODB_URI' not in ''.join(x.read_text() for x in (ROOT/'src').rglob('*.ts'))
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==12
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==13
 assert (ROOT/'src/lib/status-diagnostics.ts').is_file()
 assert (ROOT/'tests/status-diagnostics.test.mjs').is_file()
 status = (ROOT/'src/app/api/status/route.ts').read_text()
@@ -94,7 +94,7 @@ assert 'quickRecordModal' in page and 'selectedRecord.secret' in page
 assert all(value in settings for value in ("'compact'", "'cards'", "'table'"))
 assert "view: 'compact'" in crypto and 'viewSelection' in crypto
 assert '.compactRecordRow' in css and '.quickSecretBox' in css
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==12, 'Rotas API alteradas indevidamente'
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==13, 'Rotas API alteradas indevidamente'
 print('0.7.0: modos de visualização, grupos e detalhes rápidos presentes (checagem estática).')
 # 0.8.0 — categorias, favoritos e seleção múltipla continuam dentro do registro cifrado.
 assert 'favorite?: boolean' in (ROOT/'src/lib/types.ts').read_text()
@@ -114,7 +114,7 @@ dialog=(ROOT/'src/components/EnvImportDialog.tsx').read_text()
 assert all(k in page for k in ('planEnvImport','decodeEnvBundle','quickEnvEntry','saveGroupEdit'))
 assert all(k in dialog for k in ('Um registro por serviço','Permitir selecionar duplicatas','onImport(selected.map'))
 assert 'findEnvDuplicate' in (ROOT/'src/lib/env-bundles.ts').read_text()
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==12
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==13
 print('0.9.0: modos de importação, revisão de duplicatas e painel de grupos preservados (checagem textual).')
 
 # 0.10.0: identidade reutilizável por instalação.
@@ -147,8 +147,18 @@ assert 'aria-controls="vault-filter-panel"' in page
 assert 'activeFiltersCount' in page and 'clearFacets' in page
 assert 'className="filters"' not in page
 assert '.compactFiltersPanel' in css and '.searchIconButton' in css
-assert (ROOT/'docs/TESTE_INSTALACAO_ZERO.md').is_file()
-assert (ROOT/'.env.teste.example').is_file()
-print('0.12.0: pesquisa e filtros recolhíveis e roteiro de instalação isolada presentes.')
+assert (ROOT/'docs/REINICIAR_INSTALACAO.md').is_file()
+assert (ROOT/'tests/reset-installation.test.mjs').is_file()
+print('0.13.0: pesquisa compacta preservada e reinício administrativo documentado.')
 
-assert "!.env.teste.example" in (ROOT/".gitignore").read_text(), "Modelo ENV de teste deve entrar no GitHub"
+# Reinício não pode depender de arquivo ENV de teste, URL ou token Vercel.
+reset=(ROOT/'src/app/api/installation/reset/route.ts').read_text()
+logic=(ROOT/'src/lib/reset-installation.ts').read_text()
+assert 'getSession()' in reset and 'await body(req)' in reset
+assert 'confirmReset !== true' in reset and 'clearSession(response)' in reset
+assert 'withTransaction' in logic and 'session.endSession()' in logic
+assert all(f"db.collection('{name}').deleteMany" in logic for name in ('entries','vault_settings','users'))
+assert 'resetDialogOpen' in page and 'Sim, apagar e reiniciar' in page and 'Cancelar' in page
+assert (ROOT/'docs/REINICIAR_INSTALACAO.md').is_file()
+assert not (ROOT/'.env.teste.example').exists()
+print('0.13.0: fluxo destrutivo exige confirmação e transação e preserva infraestrutura.')
