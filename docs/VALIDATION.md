@@ -1,3 +1,12 @@
+## 0.7.0 — verificação local (04/11/2026)
+
+- `node --experimental-strip-types --test tests/*.test.mjs`: testes de criptografia, ENV, agrupamento e preferências (resultado observado nesta execução: **34/34 aprovados**).
+- `python3 tools/verify_project.py`: estrutura, versionamento, componentes e integração intactos (a executar após empacotamento).
+- Análise sintática TypeScript/TSX com parser TypeScript global: **26 arquivos sem erros sintáticos**.
+- O teste real de interação, acessibilidade e aparência no Chrome Android permanece pendente.
+- `npm run typecheck`, `npm audit` e `npm run build`: não executados neste ambiente por dependências ausentes. Rodar em GitHub Actions antes de considerar a versão aprovada.
+- O arquivo ENV pessoal enviado pelo usuário foi usado apenas como referência anteriormente; nenhuma credencial dele foi usada nos testes ou no ZIP.
+
 ## 0.6.0 — verificações desta entrega (04/11/2026)
 
 - `node --experimental-strip-types --test tests/*.test.mjs`: **30/30 testes aprovados**, incluindo 7 testes específicos do parser/importação e um teste de compatibilidade de registros antigos.

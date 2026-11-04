@@ -35,8 +35,8 @@ export default function OnlineSettingsPanel({current, onSave, saving}: Props) {
         {([['dark','Preto'],['light','Claro'],['system','Sistema']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={form.theme===value} className={form.theme===value?'selected':''} onClick={()=>setForm({...form,theme:value})}>{label}</button>)}
       </div></div>
       <div className="settingGroup"><strong>Visualização dos registros</strong><div className="settingChoices">
-        {([['cards','Cartões'],['table','Tabela']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={form.view===value} className={form.view===value?'selected':''} onClick={()=>setForm({...form,view:value})}>{label}</button>)}
-      </div></div>
+        {([['compact','Compacta'],['cards','Cartões'],['table','Tabela']] as const).map(([value,label])=><button key={value} type="button" aria-pressed={form.view===value} className={form.view===value?'selected':''} onClick={()=>setForm({...form,view:value,viewSelection:'explicit'})}>{label}</button>)}
+      </div><p className="muted smallText">Compacta reúne os registros em linhas e permite recolher os serviços. Cartões e Tabela continuam disponíveis.</p></div>
       <label className="field settingGroup"><span>Bloquear por inatividade</span>
         <select value={form.autoLockMinutes} onChange={e=>setForm({...form,autoLockMinutes:Number(e.target.value) as OnlineSettings['autoLockMinutes']})}>
           {[1,5,10,15,30].map(n=><option key={n} value={n}>{n} {n===1?'minuto':'minutos'}</option>)}

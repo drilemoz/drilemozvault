@@ -1,3 +1,9 @@
+## 0.7.0 — apresentação local de registros
+
+- Recolher grupos modifica apenas a interface: não exclui nem altera registros cifrados. Agrupamento e pesquisa ocorrem no navegador desbloqueado.
+- A tela de detalhes oculta o valor por padrão e só renderiza seu conteúdo em texto quando o usuário toca **Mostrar**. A ação **Copiar** escreve na área de transferência, sujeita à segurança do dispositivo.
+- O editor anterior continua sendo usado para salvar ou excluir, e nenhuma nova rota de API, coleção, persistência local de segredos ou dependência foi introduzida.
+
 ## 0.6.0 — importação de segredos no navegador
 
 - O importador lê arquivos/texto ENV somente na página desbloqueada, sem enviar o arquivo integral ao backend; após analisar texto colado, limpa o editor de entrada. A prévia não exibe nenhum valor secreto.

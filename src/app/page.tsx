@@ -5,6 +5,7 @@ import OnlineSettingsPanel from '@/components/OnlineSettingsPanel';
 import EnvImportDialog from '@/components/EnvImportDialog';
 import type { ParsedEnvEntry } from '@/lib/env-import';
 import { isDuplicateEnv } from '@/lib/env-import';
+import { groupByService, isServiceGroupExpanded } from '@/lib/record-view';
 import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault, decryptOnlineSettings, encryptOnlineSettings, defaultOnlineSettings, rewrapVaultWithRecovery } from '@/lib/crypto-client';
 
 type Mode = 'loading'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
@@ -49,6 +50,10 @@ export default function Page(){
   const [serviceFilter,setServiceFilter]=useState('all');
   const [search,setSearch]=useState('');
   const [editor,setEditor]=useState<VaultItem|null>(null);
+  const [selectedRecord,setSelectedRecord]=useState<VaultItem|null>(null);
+  const [revealSelected,setRevealSelected]=useState(false);
+  const [expandedServices,setExpandedServices]=useState<Record<string,boolean>>({});
+  const [isMobile,setIsMobile]=useState(false);
   const [showSecret,setShowSecret]=useState(false);
   const [showLoginPassword,setShowLoginPassword]=useState(false);
   const [importMsg,setImportMsg]=useState('');
@@ -59,6 +64,19 @@ export default function Page(){
   // Impede sobrescrever preferências antigas quando a leitura ou a descriptografia falha.
   const [settingsReadFailed,setSettingsReadFailed]=useState(false);
   const fileRef=useRef<HTMLInputElement|null>(null);
+
+  useEffect(()=>{
+    const query=window.matchMedia('(max-width: 640px)');
+    const update=()=>setIsMobile(query.matches);
+    update();query.addEventListener('change',update);
+    return ()=>query.removeEventListener('change',update);
+  },[]);
+  useEffect(()=>{
+    if(!selectedRecord)return;
+    const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setSelectedRecord(null);};
+    window.addEventListener('keydown',onKey);
+    return ()=>window.removeEventListener('keydown',onKey);
+  },[selectedRecord]);
 
   useEffect(()=>{void (async()=>{
     try{
@@ -89,7 +107,7 @@ export default function Page(){
     const interval = window.setInterval(()=>{
       if(Date.now()-lastActivity >= settings.autoLockMinutes*60_000){
         // Trava ao sair ou ao voltar após longo período sem atividade.
-        setKey(null);setItems([]);setEditor(null);setShowEnvImport(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
+        setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setShowEnvImport(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
       }
     },5_000);
     return ()=>{events.forEach(ev=>window.removeEventListener(ev,touch));window.clearInterval(interval);};
@@ -100,11 +118,12 @@ export default function Page(){
     (serviceFilter==='all'||(it.service?.trim()||'Sem serviço')===serviceFilter)&&
     [it.title,it.category,it.account,it.service||'',it.project||'',it.url,it.notes].join(' ').toLowerCase().includes(search.toLowerCase()))
     .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),[items,filter,serviceFilter,search]);
-  const groupedFiltered=useMemo(()=>{
-    const groups=new Map<string,VaultItem[]>();
-    for(const item of filtered){const group=item.service?.trim()||'Sem serviço';groups.set(group,[...(groups.get(group)||[]),item]);}
-    return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b,'pt-BR'));
-  },[filtered]);
+  const groupedFiltered=useMemo(()=>groupByService(filtered),[filtered]);
+  // Na tela pequena, registros legados com visualização "cards" (0.6.0)
+  // usam Compacta por padrão. Uma escolha explícita em Configurações prevalece.
+  const effectiveView = isMobile && settings.view==='cards' && !settings.viewSelection ? 'compact' : settings.view;
+  const searchActive = Boolean(search.trim() || serviceFilter!=='all' || filter!=='all');
+  const openDetails=(item:VaultItem)=>{setSelectedRecord(item);setRevealSelected(false);};
 
   async function perform(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Operação não concluída.');}finally{setBusy(false);}}
   // Primeira instalação em uma tela: o banco já está configurado no ambiente do servidor.
@@ -199,8 +218,8 @@ export default function Page(){
     const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
     await openWithKey(vaultKey);
   });}
-  function lock(){setKey(null);setItems([]);setEditor(null);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
-  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
+  function lock(){setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
+  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
     if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
@@ -208,11 +227,11 @@ export default function Page(){
     const record={...item,updatedAt:new Date().toISOString()};
     await call(exists?`/api/items/${item.id}`:'/api/items', exists?'PUT':'POST',await encryptItem(key,record));
     setItems(prev=>exists?prev.map(it=>it.id===item.id?record:it):[record,...prev]);
-    setEditor(null);
+    setEditor(null);setSelectedRecord(null);
   });}
   async function remove(item:VaultItem){
     if(!confirm(`Excluir “${item.title}”? Esta ação não pode ser desfeita.`))return;
-    await perform(async()=>{await call(`/api/items/${item.id}`,'DELETE',{});setItems(prev=>prev.filter(it=>it.id!==item.id));setEditor(null);});
+    await perform(async()=>{await call(`/api/items/${item.id}`,'DELETE',{});setItems(prev=>prev.filter(it=>it.id!==item.id));setEditor(null);setSelectedRecord(null);});
   }
   async function copySecret(text:string){try{await navigator.clipboard.writeText(text);setImportMsg('Copiado. A área de transferência pode ser acessada por outros aplicativos.');}catch{setImportMsg('Não foi possível copiar neste navegador.');}}
   async function exportBackup(){await perform(async()=>{
@@ -283,7 +302,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ VAULT</b><small>v0.6.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ VAULT</b><small>v0.7.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -352,11 +371,37 @@ export default function Page(){
           <select aria-label="Filtrar por serviço" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}><option value="all">Todos os serviços</option>{services.map(name=><option key={name} value={name}>{name}</option>)}</select>
         </div>
         <div className="filters">{([['all','Todos'],['api','APIs'],['login','Logins'],['token','Tokens'],['note','Notas']] as const).map(([v,label])=><button className={filter===v?'active':''} onClick={()=>setFilter(v)} key={v}>{label}</button>)}</div>
-        {filtered.length? settings.view==='cards' ? <div className="serviceGroups">{groupedFiltered.map(([service,records])=><section className="serviceGroup" key={service}><h3>{service} <span>{records.length}</span></h3>
-            <div className="itemGrid">{records.map(item=><button className="itemCard" key={item.id} onClick={()=>openEditor(item)}><span className="itemIcon">{catIcon[item.category]}</span><span className="itemText"><b>{item.title}</b><small>{catLabel[item.category]} {(item.project||item.account)?`· ${item.project||item.account}`:''}</small></span><span className="itemArrow">›</span></button>)}</div>
+        {filtered.length ? effectiveView==='compact' ?
+          <div className="compactServiceGroups" aria-label="Registros por serviço">
+            {groupedFiltered.map(([service,records],index)=>{
+              const expanded=isServiceGroupExpanded(service,index,expandedServices,searchActive);
+              const panelId=`service-group-${index}`;
+              return <section className="compactServiceGroup" key={service}>
+                <button type="button" className="compactGroupHeader" aria-expanded={expanded} aria-controls={expanded ? panelId : undefined}
+                  onClick={()=>setExpandedServices(prev=>({...prev,[service]:!expanded}))}>
+                  <span aria-hidden="true" className="compactGroupChevron">{expanded?'⌄':'›'}</span>
+                  <span className="compactGroupName">{service}</span>
+                  <span className="compactGroupCount">{records.length}</span>
+                </button>
+                {expanded&&<div id={panelId} className="compactGroupRows">
+                  {records.map(item=><button type="button" className="compactRecordRow" key={item.id} onClick={()=>openDetails(item)}
+                    aria-label={`Abrir ${item.title} de ${service}`}>
+                    <span className="compactRecordIcon" aria-hidden="true">{catIcon[item.category]}</span>
+                    <span className="compactRecordInfo">
+                      <strong>{item.title}</strong>
+                      <small>{catLabel[item.category]}{item.project||item.account?` · ${item.project||item.account}`:''}</small>
+                    </span>
+                    <span className="compactRecordArrow" aria-hidden="true">›</span>
+                  </button>)}
+                </div>}
+              </section>;
+            })}
+          </div>
+          : effectiveView==='cards' ? <div className="serviceGroups">{groupedFiltered.map(([service,records])=><section className="serviceGroup" key={service}><h3>{service} <span>{records.length}</span></h3>
+            <div className="itemGrid">{records.map(item=><button className="itemCard" key={item.id} onClick={()=>openDetails(item)}><span className="itemIcon">{catIcon[item.category]}</span><span className="itemText"><b>{item.title}</b><small>{catLabel[item.category]} {(item.project||item.account)?`· ${item.project||item.account}`:''}</small></span><span className="itemArrow">›</span></button>)}</div>
           </section>)}</div>
           :<div className="tableScroll"><table className="recordsTable"><thead><tr><th>Registro</th><th>Tipo</th><th>Serviço</th><th>Projeto</th><th>Atualizado</th><th>Ação</th></tr></thead><tbody>
-            {filtered.map(item=><tr key={item.id}><td>{item.title}</td><td>{catLabel[item.category]}</td><td>{item.service||'—'}</td><td>{item.project||item.account||'—'}</td><td>{item.updatedAt.slice(0,10)}</td><td><button type="button" className="secondary tiny" onClick={()=>openEditor(item)}>Abrir</button></td></tr>)}
+            {filtered.map(item=><tr key={item.id}><td>{item.title}</td><td>{catLabel[item.category]}</td><td>{item.service||'—'}</td><td>{item.project||item.account||'—'}</td><td>{item.updatedAt.slice(0,10)}</td><td><button type="button" className="secondary tiny" onClick={()=>openDetails(item)}>Abrir</button></td></tr>)}
           </tbody></table></div>
           :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Adicione uma chave ou importe um arquivo ENV.'}</p><button className="secondary" onClick={()=>openEditor()}>Criar registro</button></div>}
       </section>
@@ -378,6 +423,23 @@ export default function Page(){
       <p className="footnote">Drilemoz Vault · Dados criptografados no navegador.</p>
     </main>}
     {error&&mode!=='error'&&<div className="errorToast" role="alert">{error}<button onClick={()=>setError('')} aria-label="Fechar aviso">×</button></div>}
+    {selectedRecord&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedRecord(null);}}>
+      <div className="modal quickRecordModal" role="dialog" aria-modal="true" aria-label={`Registro ${selectedRecord.title}`}>
+        <div className="modalTop"><div><span className="eyebrow">REGISTRO PROTEGIDO</span><h2 className="quickRecordTitle">{selectedRecord.title}</h2></div>
+          <button type="button" className="ghost tiny" autoFocus onClick={()=>setSelectedRecord(null)} aria-label="Fechar detalhes">✕</button></div>
+        <div className="quickRecordTags"><span>{selectedRecord.service||'Sem serviço'}</span><span>{catLabel[selectedRecord.category]}</span>
+          {(selectedRecord.project||selectedRecord.account)&&<span>{selectedRecord.project||selectedRecord.account}</span>}</div>
+        <div className="quickSecretBox"><span className="quickSecretLabel">Valor protegido</span>
+          <code className="quickSecretValue">{revealSelected?selectedRecord.secret:'••••••••••••••'}</code>
+          <div className="quickSecretActions"><button type="button" className="secondary tiny" aria-pressed={revealSelected}
+            onClick={()=>setRevealSelected(v=>!v)}>{revealSelected?'Ocultar':'Mostrar'}</button>
+            <button type="button" className="secondary tiny" onClick={()=>void copySecret(selectedRecord.secret)}>Copiar</button></div>
+        </div>
+        {selectedRecord.notes&&<details className="quickNotes"><summary>Observações</summary><p>{selectedRecord.notes}</p></details>}
+        <div className="quickRecordFooter"><button type="button" className="primary" onClick={()=>{const item=selectedRecord;setSelectedRecord(null);openEditor(item);}}>Editar registro</button>
+          <button type="button" className="danger" disabled={busy} onClick={()=>void remove(selectedRecord)}>Excluir</button></div>
+      </div>
+    </div>}
     {editor&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setEditor(null);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Editar registro">
       <div className="modalTop"><div><span className="eyebrow">REGISTRO CRIPTOGRAFADO</span><h2>{items.some(it=>it.id===editor.id)?'Editar registro':'Novo registro'}</h2></div><button className="ghost tiny" onClick={()=>setEditor(null)} disabled={busy} aria-label="Fechar">✕</button></div>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void save(editor);}}>

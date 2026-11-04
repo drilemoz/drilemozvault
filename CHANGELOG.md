@@ -1,3 +1,12 @@
+## 0.7.0 — lista compacta e detalhes rápidos (04/11/2026)
+
+- Novo modo Compacta com serviços recolhíveis e linhas de menor altura, sem truncar nomes longos em uma única linha.
+- Primeira seção aberta por padrão; pesquisa/filtros expandem grupos pertinentes. Cartões e Tabela permanecem disponíveis.
+- No celular, preferências legadas de cartões usam Compacta até o usuário salvar escolha explícita; modo salvo de Tabela permanece.
+- Novo painel rápido de valores, com Mostrar/Ocultar, Copiar, Editar e Excluir. Valores ocultos por padrão no painel.
+- Preferências cifradas aceitam `compact` e marcador opcional de escolha explícita sem migração das coleções ou backup v1.
+- Testes de grupos e preferências, documentação e verificador estrutural atualizados. Build completo Next.js permanece pendente de CI.
+
 ## 0.6.0 — tela compacta e importador inteligente de ENV (04/11/2026)
 
 - Cabeçalho compacto; engrenagem ao lado de Bloquear. Removidos selo Cofre pessoal, frase promocional longa e painéis redundantes da página inicial.

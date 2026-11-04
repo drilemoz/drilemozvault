@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.6.0'
+assert p['name']=='drilemoz-vault' and p['version']=='0.7.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -80,4 +80,19 @@ assert 'Abrir configurações' in new_page and 'COFRE PESSOAL' not in new_page
 assert 'service?: string' in (ROOT/'src/lib/types.ts').read_text()
 assert 'project?: string' in (ROOT/'src/lib/types.ts').read_text()
 assert 'decryptItem' in (ROOT/'src/lib/crypto-client.ts').read_text()
-print('Interface compacta e parser ENV 0.6.0: estrutura presente.')
+print('Interface e parser ENV preservados na 0.7.0: estrutura presente.')
+
+# 0.7.0: opções da apresentação e painel rápido, sem alterar banco ou backup.
+assert (ROOT/'src/lib/record-view.ts').is_file()
+assert (ROOT/'tests/record-view.test.mjs').is_file()
+page=(ROOT/'src/app/page.tsx').read_text()
+css=(ROOT/'src/app/globals.css').read_text()
+settings=(ROOT/'src/components/OnlineSettingsPanel.tsx').read_text()
+crypto=(ROOT/'src/lib/crypto-client.ts').read_text()
+assert 'effectiveView' in page and 'expandedServices' in page and 'compactRecordRow' in page
+assert 'quickRecordModal' in page and 'selectedRecord.secret' in page
+assert all(value in settings for value in ("'compact'", "'cards'", "'table'"))
+assert "view: 'compact'" in crypto and 'viewSelection' in crypto
+assert '.compactRecordRow' in css and '.quickSecretBox' in css
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==10, 'Rotas API alteradas indevidamente'
+print('0.7.0: modos de visualização, grupos e detalhes rápidos presentes (checagem estática).')

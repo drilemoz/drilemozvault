@@ -1,3 +1,7 @@
+## 0.7.0 — visualização compacta sem migração de registros
+
+Nenhuma alteração na coleção `entries` nem no backup v1. O objeto **cifrado** de `vault_settings` conserva `version: 1`, mas passa a aceitar `view: "compact"` e o marcador **opcional** `viewSelection: "explicit"`. `cards` e `table` continuam válidos. O marcador distingue a seleção de cartões feita após a atualização das preferências legadas de cartões; apenas estas últimas são mostradas automaticamente como Compacta no celular. A escolha é feita no navegador desbloqueado; nenhum nome de serviço é gravado em texto claro no banco. Um backup com `view: "compact"` precisa da 0.7.0 ou superior para ser restaurado como configuração online.
+
 ## 0.6.0 — campos opcionais de serviço e projeto, compatíveis com v1
 
 Cada documento `entries` continua guardando apenas `id`, IV, bytes cifrados e timestamps. Após decifrar no navegador, um registro pode ter os campos opcionais `service` (fornecedor) e `project` (projeto de uso), ambos de até 60 caracteres no formulário. O campo antigo `account` continua existindo e é usado como fallback de projeto; não há migração destrutiva. Campos `url` anteriores são preservados, mas não aparecem no novo formulário.

@@ -175,3 +175,41 @@ html[data-theme='light'] .recordSecretInput input{background:#fff;color:#1c3040;
 .serviceGroup h3{display:flex;align-items:center;gap:9px;font-size:15px;letter-spacing:.1px;margin:0 0 11px}
 .serviceGroup h3 span{font-size:11px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);padding:3px 9px;border-radius:50px}
 @media(max-width:640px){.searchControls{grid-template-columns:1fr}.searchControls select{min-height:44px}}
+
+/* 0.7.0 — serviços recolhíveis, linhas compactas e detalhes rápidos. */
+.compactServiceGroups{display:grid;gap:9px}
+.compactServiceGroup{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;min-width:0}
+.compactGroupHeader{display:flex;align-items:center;gap:10px;width:100%;min-height:47px;padding:10px 15px;border:0;background:var(--surface-2);color:var(--ink);font-size:14px;font-weight:750;text-align:left}
+.compactGroupHeader:hover{color:var(--teal)}
+.compactGroupChevron{width:16px;flex:none;font-size:21px;color:var(--teal);line-height:1}
+.compactGroupName{flex:1;min-width:0;overflow-wrap:anywhere}
+.compactGroupCount{flex:none;border:1px solid var(--line);border-radius:50px;padding:3px 8px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.compactGroupRows{display:grid}
+.compactRecordRow{display:flex;align-items:center;width:100%;min-height:57px;gap:10px;padding:9px 13px;border:0;border-top:1px solid var(--line-soft);background:transparent;color:var(--ink);text-align:left}
+.compactRecordRow:hover,.compactRecordRow:focus-visible{background:var(--surface-2)}
+.compactRecordIcon{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--teal-soft);color:var(--teal);font-size:17px}
+.compactRecordInfo{min-width:0;flex:1;display:grid;gap:3px}
+.compactRecordInfo strong{font-size:13px;line-height:1.25;overflow-wrap:anywhere;word-break:normal;font-weight:650}
+.compactRecordInfo small{font-size:11px;color:var(--muted);line-height:1.25;overflow-wrap:anywhere}
+.compactRecordArrow{flex:none;font-size:20px;color:var(--muted);line-height:1}
+.quickRecordModal{max-width:500px}
+.quickRecordTitle{font-size:clamp(19px,3.6vw,25px);line-height:1.3;overflow-wrap:anywhere;word-break:normal;margin-bottom:0}
+.quickRecordTags{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0 14px}
+.quickRecordTags span{font-size:11px;overflow-wrap:anywhere;padding:6px 10px;border:1px solid var(--line);border-radius:25px;color:var(--muted)}
+.quickSecretBox{padding:15px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);display:grid;gap:12px}
+.quickSecretLabel{font-size:12px;color:var(--muted);font-weight:650}
+.quickSecretValue{display:block;overflow-wrap:anywhere;word-break:break-word;color:var(--ink);font-size:13px;line-height:1.6;max-height:180px;overflow-y:auto}
+.quickSecretActions{display:flex;flex-wrap:wrap;gap:9px}
+.quickSecretActions button{flex:1}
+.quickRecordFooter{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.quickRecordFooter button{flex:1;white-space:normal}
+.quickNotes{margin-top:15px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.quickNotes summary{cursor:pointer;font-weight:650;color:var(--muted)}
+.quickNotes p{margin:12px 0 0;font-size:13px;white-space:pre-wrap;color:var(--ink)}
+@media(max-width:640px){
+  .compactGroupHeader{min-height:45px;padding:8px 11px}
+  .compactRecordRow{min-height:54px;padding:9px 10px;gap:8px}
+  .compactRecordInfo strong{font-size:12.5px}
+  .quickRecordModal{max-height:calc(100dvh - 24px)}
+  .quickRecordFooter button{min-width:100px}
+}

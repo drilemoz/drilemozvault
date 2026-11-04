@@ -109,14 +109,15 @@ export async function decryptItem(key: CryptoKey, sealed: SealedRecord): Promise
 }
 
 export const defaultOnlineSettings: OnlineSettings = {
-  version: 1, theme: 'dark', view: 'cards', autoLockMinutes: 10, projects: [],
+  version: 1, theme: 'dark', view: 'compact', autoLockMinutes: 10, projects: [],
 };
 /** Valida o conteúdo depois da autenticação AES-GCM, sem executar código. */
 export function validateOnlineSettings(data: unknown): OnlineSettings {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Preferências inválidas.');
   const raw = data as Partial<OnlineSettings>;
   if (raw.version !== 1 || !['dark','light','system'].includes(String(raw.theme)) ||
-      !['cards','table'].includes(String(raw.view)) ||
+      !['compact','cards','table'].includes(String(raw.view)) ||
+      (raw.viewSelection !== undefined && raw.viewSelection !== 'explicit') ||
       ![1,5,10,15,30].includes(Number(raw.autoLockMinutes)) ||
       !Array.isArray(raw.projects) || raw.projects.length > 40 ||
       !raw.projects.every((s)=>typeof s === 'string' && s.length <= 60 && s.trim().length > 0)) {
@@ -126,6 +127,7 @@ export function validateOnlineSettings(data: unknown): OnlineSettings {
   if (unique.length !== raw.projects.length) throw new Error('Projetos duplicados nas preferências.');
   return {version:1,theme:raw.theme as OnlineSettings['theme'],
     view:raw.view as OnlineSettings['view'],
+    ...(raw.viewSelection === 'explicit' ? {viewSelection:'explicit' as const} : {}),
     autoLockMinutes:raw.autoLockMinutes as OnlineSettings['autoLockMinutes'], projects:unique};
 }
 export async function encryptOnlineSettings(key: CryptoKey, settings: OnlineSettings): Promise<SealedSettings> {

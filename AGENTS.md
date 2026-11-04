@@ -1,4 +1,14 @@
-# Regras 0.6.0 — interface compacta e importador de credenciais
+# Regras 0.7.0 — listagem compacta e painel rápido
+
+- Preservar os três modos de visualização: Compacta, Cartões e Tabela. No celular, uma preferência antiga de cartões sem escolha explícita deve abrir em Compacta; escolha explícita deve prevalecer.
+- Serviços são recolhíveis; nenhum registro é eliminado quando um grupo é fechado. Pesquisa e filtros preservam os resultados.
+- Um toque abre o painel rápido, com o valor oculto por padrão e opções Mostrar, Copiar, Editar e Excluir. Editar e Excluir continuam utilizando as rotinas originais.
+- Não registrar textos claros ou valores de registros em logs, indicadores, títulos públicos, parâmetros de URL, armazenamento local, testes ou fixtures.
+- Manter o formato de backup v1, a criptografia AES-GCM, a API e as coleções MongoDB intactos. A preferência cifrada permanece versionada como 1, com `viewSelection` opcional para distinguir a escolha explícita de cartão legado.
+- O valor `compact` é compatível com a versão atual do portal; versões antigas (0.6.0) não entendem essa nova preferência, portanto não usar rollback sem considerar as configurações.
+- Atualizar versionamento, testes e documentação. Não importar segredos reais para a distribuição.
+
+# Regras 0.7.0 — interface compacta e importador de credenciais
 
 - O arquivo ENV e os valores importados só são analisados no navegador desbloqueado. O servidor recebe apenas itens cifrados individualmente com AES-GCM; não salvar conteúdo bruto em logs, analytics, cookies, localStorage ou exportações de código.
 - Prévia por serviço mostra SOMENTE nomes de variáveis e tipo, nunca seus valores. Confirmar antes da gravação e preservar variáveis do mesmo projeto já existentes.
@@ -7,7 +17,7 @@
 - Respeitar limites: ENV até 128 KiB, máximo de 150 variáveis por importação, 500 registros por conta e 12 KiB por texto plano cifrado.
 - Atualizar testes, documentação e versão sequencial a cada alteração. Não inserir credenciais do arquivo de exemplo real em qualquer artefato.
 
-# Regras atuais 0.6.0
+# Regras atuais 0.7.0
 
 - O cadastro inicial é uma tela: usuário + senha única, banco já configurado em ENV. Nenhum token Vercel/VAULT_SETUP_TOKEN no fluxo.
 - Rejeitar um segundo administrador e qualquer banco com documentos preexistentes em coleções do Vault; preparar coleções/índices antes de inserir o usuário.
@@ -19,7 +29,7 @@
 
 # Regras de evolução do Drilemoz Vault
 
-- Versão atual: 0.6.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
+- Versão atual: 0.7.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
 - Nunca introduzir credenciais reais em código, fixtures, documentação, logs ou ZIP; usar somente placeholders.
 - Proteger as ENV Vercel e dados no MongoDB; senha única é enviada por HTTPS para autenticação com hash no servidor e usada localmente para derivar a chave; o código de recuperação permanece apenas com o usuário (servidor recebe verificador).
 - Preservar login sem e-mail/SMS e recuperação offline como requisitos de arquitetura.

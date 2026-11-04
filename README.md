@@ -1,3 +1,17 @@
+# Drilemoz Vault 0.7.0 — registros compactos e painel rápido
+
+A versão 0.7.0 reduz o espaço dos registros no celular: **linhas compactas por serviço**, seções que expandem/recolhem e nomes longos que podem quebrar linha em vez de serem cortados com reticências. Inicialmente, o primeiro serviço fica aberto; na busca ou após aplicar filtros, os serviços correspondentes se abrem, exceto os recolhidos explicitamente pelo usuário.
+
+Toque em qualquer registro para abrir um **painel rápido** com valor oculto por padrão e ações **Mostrar, Copiar, Editar e Excluir**. O editor completo só aparece ao escolher Editar. Cartões e Tabela continuam disponíveis em **Configurações → Visualização dos registros**, com a opção **Compacta**. Preferências permanecem cifradas e salvas em `vault_settings`; novos cofres usam Compacta, e no celular cartões salvos antes da 0.7.0 serão apresentados em Compacta até uma escolha explícita do usuário. Uma escolha explícita por Cartões/Tabela prevalece também no celular.
+
+**Compatibilidade:** não há migração de coleções, contas, registros ou backup. A preferência v1 suporta `view: compact` e um `viewSelection: explicit` opcional. Backups antigos com Cartões ou Tabela continuam válidos; versões anteriores a 0.7.0 não conseguem validar a preferência `compact` se você voltar para um deploy antigo, embora os registros cifrados não sejam alterados. A recuperação e a importação ENV continuam funcionando.
+
+Validações locais e pendências em `docs/VALIDATION.md`. O projeto ainda depende do typecheck, build Next.js e teste em dispositivo real no CI.
+
+---
+
+## Histórico anterior
+
 # Drilemoz Vault 0.6.0 — interface compacta e importação inteligente
 
 A tela inicial agora privilegia **Meus registros**, busca e filtros. Há botões **Novo** e **Importar ENV**; a engrenagem no cabeçalho abre **Configurações**, ao lado de **Bloquear**. A frase promocional, o selo “Cofre pessoal” e o painel extenso de navegação foram removidos. Backup/restauração e informações das coleções agora estão em **Configurações**, sendo a estrutura exibida na seção Avançado.

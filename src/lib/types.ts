@@ -42,7 +42,9 @@ export type StoredRecord = {
 export type OnlineSettings = {
   version: 1;
   theme: 'dark' | 'light' | 'system';
-  view: 'cards' | 'table';
+  view: 'compact' | 'cards' | 'table';
+  /** Marcador opcional: distingue cartões salvos antes do modo compacto de uma escolha explícita. */
+  viewSelection?: 'explicit';
   autoLockMinutes: 1 | 5 | 10 | 15 | 30;
   projects: string[];
 };
