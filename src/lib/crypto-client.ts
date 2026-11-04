@@ -49,7 +49,7 @@ export async function recoveryVerifier(code: string) {
   return [...digest].map(x => x.toString(16).padStart(2,'0')).join('');
 }
 export async function createVault(passphrase: string, code: string) {
-  if (passphrase.length < 14) throw new Error('A senha do cofre deve ter pelo menos 14 caracteres.');
+  if (passphrase.length < 10 || passphrase.length > 256) throw new Error('A senha do cofre deve ter entre 10 e 256 caracteres.');
   const dek = random(32);
   const pwSalt = b64(random(16)), rcSalt = b64(random(16));
   const password = await wrapRaw(dek,await passwordKey(passphrase,pwSalt),pwSalt);

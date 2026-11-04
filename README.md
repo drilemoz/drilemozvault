@@ -1,8 +1,14 @@
-# Drilemoz Vault — 0.4.1 (instalação guiada com importação ENV e campos protegidos)
+# Drilemoz Vault — 0.4.2 (campos de conta acessíveis e contador de caracteres)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## 0.4.2 — criação da conta mais clara (04/11/2026)
+
+Na etapa **Criar conta**, `VAULT_SETUP_TOKEN`, **senha de login** e **senha do cofre** mostram a contagem de caracteres digitados e um botão **Mostrar/Ocultar**. Os campos continuam ocultos por padrão, sem gravação em armazenamento local, logs ou URL. Mostrar um segredo o torna visível na tela; evite capturas e use o recurso somente em lugar privado.
+
+As duas senhas agora aceitam **10 caracteres como mínimo**, em vez de 12 (login) e 14 (cofre). **Dez não é um limite máximo**: o limite superior de cadastro é 256 caracteres, para não proibir senhas mais fortes. A regra foi alinhada no formulário, no backend (`goodPassword`), na criptografia (`createVault`) e na recuperação da senha de login. Contagens refletem o comprimento utilizado na validação JavaScript. Senhas já existentes, hashes, chaves e backups mantêm compatibilidade; nenhuma migração é necessária. Prefira uma senha longa, única e não reutilizada; esta redução de mínimo é uma escolha de usabilidade e não substitui auditoria.
 
 ## 0.4.1 — importação ENV e preenchimento facilitado (04/11/2026)
 

@@ -59,7 +59,7 @@ export async function getSession() {
     return user && user.sessionVersion === body.ver ? user : null;
   } catch { return null; }
 }
-export function goodPassword(s: unknown): s is string { return typeof s === 'string' && s.length >= 12 && s.length <= 256; }
+export function goodPassword(s: unknown): s is string { return typeof s === 'string' && s.length >= 10 && s.length <= 256; }
 export function goodUsername(s: unknown): s is string { return typeof s === 'string' && /^[a-z][a-z0-9_-]{2,31}$/.test(s); }
 export function validVerifier(s: unknown): s is string { return typeof s === 'string' && /^[a-f0-9]{64}$/.test(s); }
 export function sameOrigin(req: NextRequest) {

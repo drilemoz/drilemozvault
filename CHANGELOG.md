@@ -1,3 +1,12 @@
+## 0.4.2 — campos de ativação e senhas (04/11/2026)
+
+- Token de ativação, senha de login e senha do cofre com contagem de caracteres e ação Mostrar/Ocultar independente.
+- Exigência mínima de ambas as senhas ajustada para 10 caracteres; máximo de cadastro 256, sem impor teto de 10.
+- Política alinhada na interface, validação do backend, criação da chave cifrada e recuperação de login.
+- Novos testes criptográficos para mínimo de 10, rejeição de 9 e 257, e preservação de recuperação offline.
+- Sem migração de chaves, alteração no banco, credenciais incorporadas ou nova dependência.
+- Testes Next.js completos e revisão de segurança ainda pendentes do CI.
+
 ## 0.4.1 — importação ENV e ações de campos protegidos (04/11/2026)
 
 - Etapa Token Vercel: botões Colar, Limpar, Mostrar e Ocultar, com leitura de clipboard mediante permissão e fallback manual.

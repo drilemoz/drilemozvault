@@ -70,3 +70,11 @@ Categorias de conectividade não identificam automaticamente bloqueio por IP; va
 - Botões Colar dependem das permissões HTTPS da área de transferência. Mostrar/Ocultar altera apenas o tipo de input na tela e pode expor credenciais a pessoas próximas ou gravações de tela. Limpar não revoga tokens na plataforma.
 - Tokens temporários da Vercel e URIs do MongoDB permanecem transitórios em memória do formulário e não são persistidos em cookies, storage do navegador, logs ou arquivos do repositório. Revogue o token após configurar; troque senhas expostas anteriormente.
 - Essas funcionalidades não resolvem riscos de injeção de script, comprometimento de frontend/hospedagem, redes permissivas do Atlas ou ausência de auditoria de segurança.
+
+
+## Campos de ativação 0.4.2 — contagem, visualização e política de senhas
+
+- Os campos do token de ativação, login e senha mestra são ocultos por padrão; a alternância Mostrar/Ocultar é individual e apenas temporária no componente. A contagem de caracteres mostra comprimento, não o conteúdo.
+- A criação de novas credenciais de login e cofre passa a aceitar 10 a 256 caracteres; a senha de login também segue a regra na recuperação. Permitir 10 caracteres reduz a margem contra ataques por tentativa, especialmente para senhas previsíveis; prefira frases-senha únicas e longas. O bloqueio de tentativas existente não deve ser removido.
+- Nenhum valor secreto é salvo em `localStorage`, cookies do cliente, logs ou atributos de URL. O token de ativação ainda precisa coincidir com o Secret da Vercel.
+- Envelopes criptográficos anteriores continuam válidos; não reescrever envelopes/backup ao alterar a interface. A versão segue em desenvolvimento e não está auditada para credenciais reais.

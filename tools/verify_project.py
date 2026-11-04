@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.4.1'
+assert p['name']=='drilemoz-vault' and p['version']=='0.4.2'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -72,3 +72,17 @@ assert "<BootstrapSecretField label=\"Token de acesso Vercel\"" in page
 assert "<BootstrapSecretField label=\"MONGODB_URI\"" in page
 assert 'Importar ENV' in page and 'navigator.clipboard.readText()' in page
 print('Importador ENV e ações protegidas 0.4.1: presentes (verificação textual).')
+
+# Conta inicial: interface, backend e cofre devem aceitar 10 caracteres.
+page = (ROOT/'src/app/page.tsx').read_text()
+auth = (ROOT/'src/lib/auth.ts').read_text()
+crypto = (ROOT/'src/lib/crypto-client.ts').read_text()
+assert page.count('<AccountSecretField label=') == 3, 'Token e duas senhas devem ter campos protegidos'
+assert 'accountSecretCount' in page and 'accountSecretReveal' in page
+assert 'minimum={32}' in page and page.count('minimum={10}') == 2
+assert 'loginPassword.length<10' in page and 'vaultPassword.length<10' in page
+assert "s.length >= 10 && s.length <= 256" in auth, 'Backend deve validar mínimo de 10'
+assert "passphrase.length < 10 || passphrase.length > 256" in crypto, 'Criptografia deve validar mínimo de 10'
+assert 'Nova senha de login (10+ caracteres)' in page, 'Recuperação também deve seguir a regra de login'
+assert 'VAULT / v0.4.2' in page
+print('Campos da conta e mínimo de senha: coerentes (inspeção textual).')

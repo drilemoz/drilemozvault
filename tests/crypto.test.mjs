@@ -31,6 +31,17 @@ test('cifra/descriptografa registros com PBKDF2 e AES-GCM',async()=>{
   await assert.rejects(decryptItem(key,bad));
 });
 
+test('senha de cofre de 10 caracteres é aceita, com recuperação preservada',async()=>{
+  const recovery=generateRecoveryCode();
+  await assert.rejects(createVault('123456789', recovery), /10 e 256/);
+  const password='Teste10ABC'; // somente fixture, nunca credencial real
+  assert.equal(password.length, 10);
+  const {envelope}=await createVault(password,recovery);
+  assert.ok(await unlockVault(envelope,password));
+  assert.ok(await unlockRecovery(envelope,recovery));
+  await assert.rejects(createVault('X'.repeat(257),recovery), /10 e 256/);
+});
+
 test('códigos de recuperação diferentes têm verificadores diferentes',async()=>{
   assert.notEqual(await recoveryVerifier(generateRecoveryCode()),await recoveryVerifier(generateRecoveryCode()));
   await assert.rejects(recoveryVerifier('test-only'));

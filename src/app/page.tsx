@@ -209,7 +209,7 @@ export default function Page(){
     });
   }
   async function setupPrepare(){await perform(async()=>{
-    if(loginPassword.length<12||vaultPassword.length<14||username.length<3||setupToken.length<32){throw new Error('Confira os campos. Token: 32+ caracteres; login: 12+; cofre: 14+.');}
+    if(loginPassword.length<10||loginPassword.length>256||vaultPassword.length<10||vaultPassword.length>256||username.length<3||setupToken.length<32){throw new Error('Confira os campos. Token: 32+ caracteres; login e cofre: mínimo 10, máximo 256.');}
     if(loginPassword===vaultPassword)throw new Error('A senha de login e a senha do cofre precisam ser diferentes.');
     const code=generateRecoveryCode();setRecoveryCode(code);setAck(false);setMode('recovery-display');
   });}
@@ -325,7 +325,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.1</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.2</small></span></div>
       <div className="headerRight"><span className="statusPill"><span className="statusDot"/> EM DESENVOLVIMENTO</span>
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
     </header>
@@ -448,11 +448,11 @@ export default function Page(){
     {mode==='setup'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CONFIGURAÇÃO INICIAL · CONTA</span><h1>Crie seu cofre pessoal.</h1><p className="muted">Uma única conta, sem e-mail e sem celular. Use dados fictícios até concluir a auditoria de segurança.</p>
       <form onSubmit={e=>{e.preventDefault();void setupPrepare();}} className="formGrid">
         <Field label="Usuário" value={username} onChange={setUsername} placeholder="usuario" autoComplete="username"/>
-        <Field label="Token de ativação (ENV VAULT_SETUP_TOKEN)" value={setupToken} onChange={setSetupToken} type="password" autoComplete="off"/>
+        <AccountSecretField label="Token de ativação (VAULT_SETUP_TOKEN)" value={setupToken} onChange={setSetupToken} minimum={32} maximum={512} autoComplete="off"/>
         <details className="setupHelp"><summary>Onde conseguir o token de ativação?</summary><p>Ele aparece uma única vez na última tela da instalação guiada, depois de salvar as variáveis na Vercel. É diferente do token de acesso Vercel. Se perdeu o token, a recuperação exige o proprietário da hospedagem; não cole a chave em chats ou imagens.</p></details>
-        <Field label="Senha de login (12+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
-        <Field label="Senha do cofre (14+ caracteres)" value={vaultPassword} onChange={setVaultPassword} type="password" autoComplete="new-password"/>
-        <div className="info">A senha do cofre fica no navegador. A senha de login autentica no servidor por verificação de hash.</div>
+        <AccountSecretField label="Senha de login" value={loginPassword} onChange={setLoginPassword} minimum={10} maximum={256} autoComplete="new-password"/>
+        <AccountSecretField label="Senha do cofre" value={vaultPassword} onChange={setVaultPassword} minimum={10} maximum={256} autoComplete="new-password"/>
+        <div className="info">Agora é possível usar senhas com 10 caracteres. Não há limite de apenas 10: senhas longas e únicas são mais seguras. A senha do cofre fica no navegador; a senha de login é verificada pelo servidor por hash. Não reutilize as duas.</div>
         <button className="primary" disabled={busy}>{busy?'Preparando…':'Gerar chave de recuperação'}</button>
       </form><button className="linkButton" type="button" onClick={()=>void startBootstrap()}>Reconfigurar conexão antes de criar a conta</button></div></main>}
     {mode==='recovery-display'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CÓDIGO DE EMERGÊNCIA</span><h1>Guarde fora do celular.</h1><p className="muted">Anote em papel e guarde em local seguro. Se perder o aparelho e o e-mail, este código permite recuperar o acesso e os registros.</p>
@@ -470,7 +470,7 @@ export default function Page(){
     {mode==='recover'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">RECUPERAÇÃO OFFLINE</span><h1>Recuperar acesso.</h1><p className="muted">Informe seu código físico de 256 bits para redefinir a senha de login. O código em si não será enviado ao servidor.</p>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void recoverLogin();}}>
         <Field label="Código de recuperação" value={recoveryCode} onChange={setRecoveryCode} type="password" autoComplete="off"/>
-        <Field label="Nova senha de login (12+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
+        <Field label="Nova senha de login (10+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
         <button className="primary" disabled={busy}>{busy?'Validando…':'Redefinir acesso'}</button>
       </form><button className="linkButton" onClick={()=>setMode('login')}>Voltar ao login</button></div></main>}
     {mode==='locked'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">COFRE TRANCADO</span><h1>Desbloquear registros.</h1><p className="muted">Olá, <b>{username}</b>. A chave que descriptografa seus registros não está armazenada no servidor.</p>
@@ -536,6 +536,33 @@ function Field({label,value,onChange,type='text',placeholder,autoComplete}:{labe
   return <label className="field"><span>{label}</span><input value={value} onChange={e=>onChange(e.target.value)} type={type} placeholder={placeholder} autoComplete={autoComplete??'off'} spellCheck={false} maxLength={20000}/></label>;
 }
 
+
+/** Campo de ativação com contagem e revelação explícita. Nenhum segredo é persistido. */
+function AccountSecretField({label,value,onChange,minimum,maximum,autoComplete}:{
+  label:string;value:string;onChange:(value:string)=>void;minimum:number;maximum:number;autoComplete:string;
+}) {
+  const inputId=useId();
+  const countId=useId();
+  const [visible,setVisible]=useState(false);
+  const count=value.length;
+  return <div className="field accountSecretField">
+    <div className="accountSecretHeading">
+      <label htmlFor={inputId}>{label}</label>
+      <span id={countId} className={`accountSecretCount${count>=minimum&&count<=maximum?' ready':''}`}>
+        {count} caracteres · mínimo {minimum}
+      </span>
+    </div>
+    <div className="accountSecretInput">
+      <input id={inputId} type={visible?'text':'password'} value={value}
+        onChange={e=>onChange(e.target.value)} autoComplete={autoComplete}
+        autoCapitalize="off" spellCheck={false} maxLength={maximum} aria-describedby={countId}/>
+      <button type="button" className="accountSecretReveal" onClick={()=>setVisible(v=>!v)}
+        aria-label={`${visible?'Ocultar':'Mostrar'} ${label}`} aria-pressed={visible}>
+        {visible?'Ocultar':'Mostrar'}
+      </button>
+    </div>
+  </div>;
+}
 
 /** Ações explícitas para campos de infraestrutura; sem persistir ou registrar o valor. */
 function BootstrapSecretField({label,value,onChange,onError,placeholder,disabled=false}:{

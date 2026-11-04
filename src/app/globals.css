@@ -79,3 +79,14 @@ html[data-theme='light'] .statusPill{background:#d9f3e9;color:#11604d;border-col
 .bootstrapEnvImport span{font-size:12px;line-height:1.4}
 .bootstrapEnvHint{color:var(--muted);font-size:13px;line-height:1.55;margin:0}
 @media(max-width:380px){.bootstrapSecretActions{gap:5px}.bootstrapSecretActions button{font-size:12px}}
+/* Conta inicial: contador e revelação acessíveis para token e senhas. */
+.accountSecretField{min-width:0}
+.accountSecretHeading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.accountSecretHeading label{font-size:13px;font-weight:700}
+.accountSecretCount{color:var(--muted);font-size:12px;white-space:nowrap}
+.accountSecretCount.ready{color:var(--teal)}
+.accountSecretInput{position:relative;min-width:0}
+.accountSecretInput input{width:100%;min-width:0;padding-right:91px}
+.accountSecretReveal{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--ink);font-size:12px;font-weight:700}
+.accountSecretReveal:hover{border-color:var(--teal)}
+@media(max-width:380px){.accountSecretHeading{align-items:flex-start}.accountSecretCount{white-space:normal}}

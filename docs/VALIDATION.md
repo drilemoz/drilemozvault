@@ -1,3 +1,14 @@
+# Registro de validação — v0.4.2 (04/11/2026)
+
+- Modificações: contador de caracteres e Mostrar/Ocultar na criação da conta; mínimo de login e cofre reduzido para 10, mantendo máximo de 256; backend e criptografia sincronizados.
+- Testes Node de criptografia e bootstrap: **27/27 aprovados**.
+- `python3 tools/verify_project.py`: **aprovado**.
+- Análise de sintaxe TypeScript/TSX: **24 arquivos sem erros sintáticos** (não equivale a `npm run typecheck`).
+- `npm run typecheck`: **não concluído** — faltam `next`, `mongodb` e `@types/node` no ambiente. `npm run build` e `npm audit`: **pendentes do CI** com dependências instaladas.
+- Segurança: nenhuma credencial real foi incluída, nem alteradas as coleções ou o formato dos backups. Versão não auditada para segredos reais.
+
+---
+
 # Registro de validação — v0.4.1 (04/11/2026)
 
 - `npm test`: **26/26 testes aprovados**, incluindo 6 casos de parser/UI da importação ENV.
