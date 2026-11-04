@@ -3,97 +3,150 @@ import { MongoClient } from 'mongodb';
 import { NextRequest } from 'next/server';
 import { json, body } from '@/lib/http';
 import { bootstrapMetadata, makeProductionEnv, validateAtlasInput } from '@/lib/bootstrap-config';
+import { authorizedDatabases, inspectVaultSchema, prepareVaultSchema, VAULT_COLLECTIONS } from '@/lib/bootstrap-schema';
 import { users } from '@/lib/mongo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** This GET returns no credential, only feature availability. */
 export async function GET() {
   return json({ ...bootstrapMetadata(), needsRedeploy: true });
 }
 
-/** Only the holder of a valid Vercel project token can install connection secrets.
- * A Vercel access token is used once and NEVER written to storage or logs.
- */
+type BootstrapAction = 'test' | 'inspect' | 'prepare' | 'save' | 'redeploy';
+type VercelProject = { id?: unknown; name?: unknown };
+
+function vercelScope(): {projectId: string; teamId?: string; scope: string} {
+  const projectId = process.env.VERCEL_PROJECT_ID!;
+  const teamId = process.env.VERCEL_ORG_ID?.startsWith('team_') ? process.env.VERCEL_ORG_ID : undefined;
+  return {projectId, teamId, scope: teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''};
+}
+
+async function verifyProjectAccess(token: string, projectId: string, scope: string): Promise<VercelProject | null> {
+  const response = await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${scope}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) return null;
+  const project = await response.json() as VercelProject;
+  return project.id === projectId ? project : null;
+}
+
+async function alreadyHasOwner(): Promise<boolean> {
+  try {
+    const owner = await (await users()).findOne({ _id: 'owner' }, { projection: { _id: 1 } });
+    return !!owner;
+  } catch {
+    // Current deployment may not have MongoDB credentials yet. The TARGET DB is
+    // checked separately and an occupied vault DB is always rejected.
+    return false;
+  }
+}
+
+/** Site-authorized setup for exactly the deployed project. Never accepts an arbitrary project ID. */
 export async function POST(req: NextRequest) {
   try {
     if (!bootstrapMetadata().available) {
-      return json({ error: 'Instalação online indisponível: habilite as variáveis de sistema da Vercel (VERCEL_PROJECT_ID) em Produção.' }, 503);
+      return json({ error: 'Instalação online indisponível. Ative VERCEL_PROJECT_ID nas variáveis de sistema da Vercel e publique novamente.' }, 503);
     }
-    const data = await body(req);
-    const action = data.action;
+    const data = await body(req); // Same-Origin and JSON only.
+    const action = data.action as BootstrapAction;
     const token = data.vercelToken;
-    if ((action !== 'test' && action !== 'save') || typeof token !== 'string' ||
-        !/^[\w.-]{20,512}$/.test(token) ||
-        !validateAtlasInput(data.mongoUri, data.database)) {
-      return json({ error: 'Confira os campos de conexão e autorização.' }, 400);
+    if (!['test', 'inspect', 'prepare', 'save', 'redeploy'].includes(action) ||
+        typeof token !== 'string' || !/^[\w.-]{20,512}$/.test(token)) {
+      return json({ error: 'Confira o token da Vercel e a operação solicitada.' }, 400);
     }
-    // Prove access to THIS deployed Vercel project. Never accept a project ID from the user.
-    const projectId = process.env.VERCEL_PROJECT_ID!;
-    const teamId = process.env.VERCEL_ORG_ID?.startsWith('team_') ? process.env.VERCEL_ORG_ID : undefined;
-    const scope = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
-    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
-    const ownerResponse = await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${scope}`, {
-      headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
-    });
-    if (!ownerResponse.ok) return json({ error: 'Token Vercel sem acesso ao projeto implantado.' }, 403);
-    const project = await ownerResponse.json() as { id?: unknown };
-    if (project.id !== projectId) return json({ error: 'O token não autoriza este projeto.' }, 403);
-    // Once an owner exists, setup is permanently locked. Configuration recovery
-    // belongs to the Vercel owner panel, not an anonymous public endpoint.
-    try {
-      const account = await (await users()).findOne({ _id: 'owner' }, { projection: { _id: 1 } });
-      if (account) return json({ error: 'Instalação encerrada: o cofre já possui administrador.' }, 409);
-    } catch {
-      // Missing/invalid old connection: authorized Vercel owner can repair it.
-      // Target Atlas is separately tested below; never assume old DB is empty.
+    const {projectId, teamId, scope} = vercelScope();
+    const project = await verifyProjectAccess(token, projectId, scope);
+    if (!project) return json({ error: 'Token sem acesso ao projeto Vercel implantado.' }, 403);
+    if (await alreadyHasOwner()) return json({ error: 'Instalação encerrada: o cofre já possui administrador.' }, 409);
+
+    // Optional attempt to trigger a NEW Production build. A response means
+    // "requested", never "READY"; manual redeploy is always available.
+    if (action === 'redeploy') {
+      const projectName = project.name;
+      if (typeof projectName !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,99}$/.test(projectName)) {
+        return json({ error: 'Nome do projeto não disponível para publicação automática. Use Deployments na Vercel.' }, 422);
+      }
+      const params = new URLSearchParams({projectId, target: 'production', limit: '15'});
+      if (teamId) params.set('teamId', teamId);
+      const deploymentsResponse = await fetch(`https://api.vercel.com/v6/deployments?${params}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
+      });
+      if (!deploymentsResponse.ok) return json({ error: 'Não foi possível consultar os deploys. Abra Deployments na Vercel.' }, 502);
+      const listing = await deploymentsResponse.json() as {deployments?: Array<{uid?: string; id?: string; projectId?: string; target?: string; state?: string; readyState?: string}>};
+      const previous = listing.deployments?.find(d => d.projectId === projectId && d.target === 'production' &&
+        (d.state === 'READY' || d.readyState === 'READY') && /^dpl_[\w-]{8,}$/.test(d.uid ?? d.id ?? ''));
+      const deploymentId = previous?.uid ?? previous?.id;
+      if (!deploymentId) return json({ error: 'Nenhum deploy de Produção pronto para republicar. Use Deployments na Vercel.' }, 422);
+      const request = await fetch(`https://api.vercel.com/v13/deployments?forceNew=1${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deploymentId, name: projectName, target: 'production', withLatestCommit: true }),
+        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
+      });
+      if (!request.ok) return json({ error: 'A Vercel não aceitou a nova implantação. Faça um Redeploy de Produção no painel.' }, 502);
+      const result = await request.json() as {id?: unknown; readyState?: unknown};
+      return json({ requested: true, deploymentId: typeof result.id === 'string' ? result.id : null,
+        state: typeof result.readyState === 'string' ? result.readyState : 'QUEUED',
+        message: 'Deploy solicitado, ainda não confirmado como READY.' });
     }
-    // Avoid leaking URI, server names or driver stack traces to callers/logs.
+
+    if (!validateAtlasInput(data.mongoUri, data.database)) {
+      return json({ error: 'Confira a URI SRV do Atlas e o nome do banco. Não use bancos reservados.' }, 400);
+    }
     const client = new MongoClient(data.mongoUri as string, {
       maxPoolSize: 1, minPoolSize: 0, serverSelectionTimeoutMS: 6500,
       connectTimeoutMS: 6500, waitQueueTimeoutMS: 6500,
     });
-    let connected = false;
+    let step: 'connect'|'inspect'|'prepare'|'save' = 'connect';
     try {
       await client.connect();
-      await client.db(data.database as string).command({ ping: 1 });
-      const existing = await client.db(data.database as string).collection<{ _id: string }>('users').findOne({ _id: 'owner' }, { projection: { _id: 1 } });
-      if (existing) return json({ error: 'O banco escolhido já contém um administrador. Não é permitido sobrescrevê-lo por este assistente.' }, 409);
-      connected = true;
+      const db = client.db(data.database as string);
+      await db.command({ ping: 1 });
+      step = 'inspect';
+      const inspection = await inspectVaultSchema(db);
+      if (!inspection.safe) return json({ error: 'Este banco já contém dados nas coleções do cofre. Selecione um banco vazio para não sobrescrever registros.' }, 409);
+      if (action === 'test' || action === 'inspect') {
+        const catalog = await authorizedDatabases(client);
+        return json({ connected: true, database: data.database, ...catalog,
+          existingCollections: inspection.existing, missingCollections: VAULT_COLLECTIONS.filter(x => !inspection.existing.includes(x)) });
+      }
+      if (action === 'prepare') {
+        step = 'prepare';
+        const result = await prepareVaultSchema(db);
+        return json({ prepared: true, ...result, database: data.database });
+      }
+      if (action !== 'save') return json({ error: 'Operação inválida.' }, 400);
+      if (!VAULT_COLLECTIONS.every(n => inspection.existing.includes(n))) {
+        return json({ error: 'Prepare as três coleções no passo anterior antes de salvar as ENV.' }, 409);
+      }
+      step = 'save';
+      const setupToken = randomBytes(32).toString('hex');
+      const sessionSecret = process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32
+        ? undefined : randomBytes(32).toString('hex');
+      const env = makeProductionEnv({ uri: data.mongoUri as string, database: data.database as string,
+        setupToken, sessionSecret });
+      const response = await fetch(`https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/env?upsert=true${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(env),
+        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) return json({ error: 'A Vercel não confirmou as ENV. Verifique os nomes no projeto antes de tentar novamente.' }, 502);
+      return json({ saved: true, setupToken, needsRedeploy: true, savedNames: env.map(v => v.key) });
     } catch {
-      connected = false;
-    } finally { await client.close().catch(() => undefined); }
-    if (action === 'test') {
-      return connected
-        ? json({ connected: true })
-        : json({ connected: false, error: 'Não foi possível testar o Atlas. Confira usuário, senha, rede e cluster.' }, 422);
+      const message = step === 'connect' ? 'Conexão com o Atlas indisponível. Confira usuário, senha, rede e cluster.' :
+        step === 'inspect' ? 'Não foi possível consultar as coleções do banco com este usuário.' :
+        step === 'prepare' ? 'Não foi possível preparar as coleções. Confira o privilégio readWrite no banco escolhido.' :
+        'Não foi possível concluir a instalação. Confira no painel se as ENV foram gravadas.';
+      return json({ error: message }, 422);
+    } finally {
+      await client.close().catch(() => undefined);
     }
-    if (!connected) {
-      return json({ error: 'Teste de conexão não aprovado. Corrija a conexão no Atlas antes de salvar.' }, 422);
-    }
-    const setupToken = randomBytes(32).toString('hex');
-    const sessionSecret = process.env.SESSION_SECRET?.length && process.env.SESSION_SECRET.length >= 32
-      ? undefined : randomBytes(32).toString('hex');
-    const env = makeProductionEnv({
-      uri: data.mongoUri as string,
-      database: data.database as string,
-      setupToken,
-      sessionSecret,
-    });
-    const writeResponse = await fetch(`https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/env?upsert=true${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`, {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(env),
-      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(14000),
-    });
-    if (!writeResponse.ok) {
-      return json({ error: 'A Vercel não confirmou todas as variáveis. Confira ENV no projeto antes de tentar novamente.' }, 502);
-    }
-    // One-time display, not persisted by us. The user must keep it until account creation.
-    return json({ saved: true, setupToken, needsRedeploy: true, savedNames: env.map(v => v.key) });
   } catch {
-    // Never print exceptions containing credentials, PAT, hostname or URI.
-    return json({ error: 'Operação indisponível. Confira a autorização e a conexão.' }, 503);
+    // Never log the request, token, connection URI, database password or stack.
+    return json({ error: 'Operação indisponível. Confira a autorização, a conexão e a hospedagem.' }, 503);
   }
 }

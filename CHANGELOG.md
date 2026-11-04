@@ -1,3 +1,13 @@
+## 0.4.0 — instalação com ajuda, banco selecionável e coleções automáticas (04/11/2026)
+
+- Assistente com 5 etapas, ajuda contextual e links oficiais para obter o token Vercel e a URI MongoDB Atlas.
+- Teste da conexão e listagem restrita a bancos autorizados, com entrada manual quando a listagem não é permitida.
+- Criação não destrutiva das coleções `users`, `entries`, `vault_settings` e seus índices; recusa banco com registros nas coleções do cofre.
+- Gravação de ENV na Vercel, token de ativação exibido uma vez e opção de solicitar um novo deploy de Produção.
+- Pedido de deploy não é confundido com READY; opção de redeploy manual sempre disponível.
+- Compatibilidade do formato cifrado e dos backups preservada; nenhum segredo real incluído.
+- Typecheck completo, build Next.js, integração Vercel/Atlas e auditoria de segurança continuam pendentes no CI/produção.
+
 ## 0.3.0 — instalação guiada pela web (03/11/2026)
 
 - Assistente de infraestrutura acessível quando a conexão MongoDB ainda não está configurada; orientações também disponíveis quando o serviço está indisponível ou antes de criar a conta.

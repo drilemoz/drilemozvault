@@ -43,6 +43,11 @@ export default function Page(){
   const [bootstrapTested,setBootstrapTested]=useState(false);
   const [bootstrapSaved,setBootstrapSaved]=useState(false);
   const [bootstrapEnabled,setBootstrapEnabled]=useState(true);
+  const [bootstrapDatabases,setBootstrapDatabases]=useState<string[]>([]);
+  const [bootstrapListingAvailable,setBootstrapListingAvailable]=useState(false);
+  const [bootstrapCollections,setBootstrapCollections]=useState<string[]>([]);
+  const [bootstrapPrepared,setBootstrapPrepared]=useState(false);
+  const [bootstrapDeployRequested,setBootstrapDeployRequested]=useState(false);
   const [loginPassword,setLoginPassword]=useState('');
   const [vaultPassword,setVaultPassword]=useState('');
   const [recoveryCode,setRecoveryCode]=useState('');
@@ -112,23 +117,44 @@ export default function Page(){
       setBootstrapStep(0);
       setBootstrapSaved(false);
       setBootstrapTested(false);
+      setBootstrapPrepared(false);
+      setBootstrapDeployRequested(false);
+      setBootstrapCollections([]);
+      setBootstrapDatabases([]);
+      setBootstrapVercelToken('');
+      setBootstrapMongoUri('');
       setMode('bootstrap');
     });
   }
   async function testBootstrap() {
     await perform(async () => {
-      const result=await call<{connected:boolean}>('/api/bootstrap','POST',{
+      const result=await call<{connected:boolean;databases:string[];listingAvailable:boolean;existingCollections:string[]}>('/api/bootstrap','POST',{
         action:'test',vercelToken:bootstrapVercelToken,
         mongoUri:bootstrapMongoUri,database:bootstrapDb,
       });
       if (!result.connected) throw new Error('O MongoDB não respondeu ao teste.');
       setBootstrapTested(true);
+      setBootstrapDatabases(result.databases ?? []);
+      setBootstrapListingAvailable(result.listingAvailable ?? false);
+      setBootstrapCollections(result.existingCollections ?? []);
       setBootstrapStep(2);
+    });
+  }
+  async function prepareBootstrap() {
+    await perform(async () => {
+      const result=await call<{prepared:boolean;collections:string[]}>('/api/bootstrap','POST',{
+        action:'prepare',vercelToken:bootstrapVercelToken,
+        mongoUri:bootstrapMongoUri,database:bootstrapDb,
+      });
+      if (!result.prepared) throw new Error('Não foi possível preparar as coleções.');
+      setBootstrapCollections(result.collections);
+      setBootstrapPrepared(true);
+      setBootstrapStep(3);
     });
   }
   async function saveBootstrap() {
     await perform(async () => {
-      if (!bootstrapTested) throw new Error('Teste a conexão com o Atlas antes de continuar.');
+      if (!bootstrapPrepared) throw new Error('Prepare as coleções do banco antes de salvar.');
       const result=await call<{saved:boolean;setupToken:string}>('/api/bootstrap','POST',{
         action:'save',vercelToken:bootstrapVercelToken,
         mongoUri:bootstrapMongoUri,database:bootstrapDb,
@@ -136,10 +162,21 @@ export default function Page(){
       if (!result.saved || !result.setupToken) throw new Error('A configuração não foi confirmada.');
       setSetupToken(result.setupToken);
       setBootstrapSaved(true);
-      setBootstrapStep(3);
-      // Descartar o token da Vercel e as credenciais Atlas após salvar.
-      setBootstrapVercelToken('');
+      setBootstrapStep(4);
+      // The Atlas connection is no longer required in browser memory.
       setBootstrapMongoUri('');
+      // Keep the Vercel token only in memory for the OPTIONAL user-triggered redeploy.
+      // It is never written to localStorage, cookies or the MongoDB.
+    });
+  }
+  async function requestBootstrapRedeploy() {
+    await perform(async () => {
+      const result=await call<{requested:boolean;state:string}>('/api/bootstrap','POST',{
+        action:'redeploy',vercelToken:bootstrapVercelToken,
+      });
+      if (!result.requested) throw new Error('A Vercel não confirmou a solicitação.');
+      setBootstrapDeployRequested(true);
+      setBootstrapVercelToken('');
     });
   }
   async function setupPrepare(){await perform(async()=>{
@@ -259,7 +296,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.3.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.0</small></span></div>
       <div className="headerRight"><span className="statusPill"><span className="statusDot"/> EM DESENVOLVIMENTO</span>
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
     </header>
@@ -277,50 +314,99 @@ export default function Page(){
         <button className="secondary" onClick={()=>void startBootstrap()}>Configurar conexão pelo site</button>
       </div></div></main>}
     {mode==='bootstrap'&&<main className="authwrap"><div className="panel authpanel">
-      <span className="eyebrow">INSTALAÇÃO GUIADA · {bootstrapStep+1} DE 4</span>
+      <span className="eyebrow">INSTALAÇÃO GUIADA · {bootstrapStep+1} DE 5</span>
       <div className="bootstrapProgress" aria-label="Progresso da instalação">
-        {['Autorização','MongoDB Atlas','Verificação','Próximo deploy'].map((label,i)=><span key={label} className={bootstrapStep===i?'current':i<bootstrapStep?'completed':''}>{i+1}</span>)}
+        {['Vercel','Atlas','Banco','Coleções','Ativação'].map((label,i)=><span key={label} title={label} className={bootstrapStep===i?'current':i<bootstrapStep?'completed':''}>{i+1}</span>)}
       </div>
       {!bootstrapEnabled ? <>
-        <h1>Habilite a instalação online.</h1>
-        <p className="muted">A Vercel precisa disponibilizar a variável de sistema <code>VERCEL_PROJECT_ID</code> para identificar com segurança este projeto. Em Vercel → Settings → Environment Variables, ative “Automatically expose System Environment Variables” e gere um novo deploy de Produção.</p>
-        <div className="info">A conexão não pode ser salva apenas dentro do MongoDB: o servidor precisa dela antes de abrir o banco. Nenhum Secret será gravado no GitHub.</div>
+        <h1>Ative a configuração guiada.</h1>
+        <p className="muted">É necessário identificar o projeto Vercel automaticamente. Nas configurações da Vercel, habilite a exposição das variáveis de sistema, incluindo <code>VERCEL_PROJECT_ID</code>, para Produção e faça um novo deploy.</p>
+        <details className="setupHelp" open><summary>Como habilitar isso?</summary>
+          <ol><li>Abra <a href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">seu painel Vercel</a> e selecione o projeto.</li>
+          <li>Entre em <b>Settings → Environment Variables</b> e habilite <b>Automatically expose System Environment Variables</b>, se disponível.</li>
+          <li>Faça um novo deploy em Produção para aplicar a configuração; volte aqui e atualize.</li></ol></details>
         <button className="primary" onClick={()=>location.reload()}>Verificar novamente</button>
       </> : bootstrapSaved ? <>
-        <h1>Configuração enviada à Vercel.</h1>
-        <p className="muted">Anote agora o token de ativação. Ele será solicitado ao criar a conta após o próximo deploy e não poderá ser recuperado nesta página.</p>
+        <h1>Banco preparado e configuração salva.</h1>
+        <p className="muted">Seu token de ativação será necessário para criar a primeira conta. Guarde-o agora: depois que sair desta página, ele não será exibido novamente.</p>
         <div className="recoveryCode" role="status">{setupToken}</div>
-        <div className="bootstrapButtons"><button className="secondary" onClick={()=>void copySecret(setupToken)}>Copiar token uma vez</button></div>
-        <div className="info">Próximo passo obrigatório: Vercel → Deployments → Redeploy Production. Alterações das ENV não atingem o deploy atual. Após atualizar a página, siga o assistente para criar sua conta e seu código de recuperação em papel.</div>
-        <button className="primary" onClick={()=>location.reload()}>Já publiquei um novo deploy</button>
+        <div className="bootstrapButtons"><button className="secondary" onClick={()=>void copySecret(setupToken)}>Copiar token de ativação</button></div>
+        <div className="info">As ENV da Vercel foram cadastradas para <b>Produção</b>, mas o site atual ainda usa a configuração antiga. É obrigatório publicar uma nova versão. O status do novo deploy precisa chegar a <b>READY</b> antes de prosseguir.</div>
+        {bootstrapDeployRequested && <p className="positiveMessage" role="status">A Vercel aceitou o pedido de um novo deploy. Verifique se ele ficou READY no painel, pois o pedido não confirma a publicação.</p>}
+        <div className="bootstrapButtons">
+          {!bootstrapDeployRequested&&bootstrapVercelToken&&<button className="primary" disabled={busy} onClick={()=>void requestBootstrapRedeploy()}>{busy?'Solicitando…':'Solicitar novo deploy'}</button>}
+          <a className="secondary actionLink" href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Abrir Vercel</a>
+        </div>
+        <details className="setupHelp"><summary>Como conferir o novo deploy e continuar?</summary><ol>
+          <li>Vercel → projeto → <b>Deployments</b>. Se a solicitação automática falhar, escolha <b>Redeploy</b> no último deploy de Produção.</li>
+          <li>Confirme que o status é <b>READY</b> e que as variáveis existem em <b>Production</b>.</li>
+          <li>Volte ao site, atualize e informe o token de ativação para criar seu usuário, sua senha e o código de recuperação offline.</li>
+          <li>Revogue o token temporário em <b>Account → Tokens</b> depois de terminar a instalação.</li>
+        </ol></details>
+        <button className="secondary full" onClick={()=>{setBootstrapVercelToken('');location.reload();}}>Já está READY? Verificar site</button>
       </> : bootstrapStep===0 ? <>
         <h1>Autorize esta instalação.</h1>
-        <p className="muted">Use um token temporário da Vercel com acesso a este projeto. Ele será verificado pela API oficial e não será armazenado pelo cofre.</p>
+        <p className="muted">Use um token temporário da <b>Vercel</b> com acesso a este projeto. Não é o token do GitHub nem a senha da sua conta.</p>
         <form className="formGrid" onSubmit={e=>{e.preventDefault();setBootstrapStep(1);}}>
           <Field label="Token de acesso Vercel" type="password" value={bootstrapVercelToken} onChange={setBootstrapVercelToken} autoComplete="off" placeholder="Cole seu token temporário"/>
-          <div className="info">Somente um token autorizado para este projeto pode configurar a conexão. Revogue o token depois da instalação. Não use capturas ou logs contendo credenciais.</div>
+          <details className="setupHelp" open><summary>Onde conseguir o token temporário da Vercel?</summary>
+            <ol><li>Entre em <a href="https://vercel.com/account/tokens" target="_blank" rel="noopener noreferrer">Vercel → Account → Tokens</a> com a conta proprietária do projeto.</li>
+            <li>Toque em <b>Create Token</b> e use um nome como <b>Drilemoz Vault - instalação</b>.</li>
+            <li>Selecione o escopo da <b>conta pessoal</b> (ou equipe que realmente hospeda o projeto). Escolha validade curta, se oferecida.</li>
+            <li>Copie o token gerado e cole no campo acima. Ele poderá ser mostrado apenas nessa criação.</li>
+            <li>Após concluir, retorne a Tokens e <b>revogue</b> o acesso temporário.</li></ol>
+            <p>O token concede acesso à API da Vercel. Não o compartilhe em prints, chats ou repositórios.</p>
+          </details>
           <button className="primary" disabled={bootstrapVercelToken.length<20}>Próximo: MongoDB</button>
         </form>
       </> : bootstrapStep===1 ? <>
         <h1>Conecte o MongoDB Atlas.</h1>
-        <p className="muted">Informe a URI obtida em Atlas → Connect → Drivers. O assistente aceita exclusivamente endereços SRV do Atlas (<code>*.mongodb.net</code>) e exigirá um teste bem-sucedido.</p>
+        <p className="muted">Cole a URI de conexão do seu cluster. A senha está dentro da URI; não é necessário preencher usuário e senha novamente.</p>
         <form className="formGrid" onSubmit={e=>{e.preventDefault();void testBootstrap();}}>
-          <Field label="MONGODB_URI" type="password" value={bootstrapMongoUri} onChange={v=>{setBootstrapMongoUri(v);setBootstrapTested(false);}} autoComplete="off" placeholder="mongodb+srv://usuario:senha@cluster.exemplo.mongodb.net/"/>
-          <Field label="MONGODB_DB" value={bootstrapDb} onChange={v=>{setBootstrapDb(v);setBootstrapTested(false);}} placeholder="drilemoz_vault" autoComplete="off"/>
-          <div className="info">Os dados serão testados no servidor sem salvar credenciais no MongoDB. Se houver erro de autenticação ou rede, revise o Atlas sem abrir acesso irrestrito por IP.</div>
-          <div className="bootstrapButtons"><button type="button" className="secondary" onClick={()=>setBootstrapStep(0)}>Voltar</button><button className="primary" disabled={busy}>{busy?'Testando…':'Testar conexão'}</button></div>
+          <Field label="MONGODB_URI" type="password" value={bootstrapMongoUri} onChange={v=>{setBootstrapMongoUri(v);setBootstrapTested(false);setBootstrapPrepared(false);}} autoComplete="off" placeholder="mongodb+srv://usuario:SENHA@cluster.exemplo.mongodb.net/"/>
+          <details className="setupHelp" open><summary>Onde conseguir a URI do Atlas?</summary>
+            <ol><li>Entre em <a href="https://cloud.mongodb.com/" target="_blank" rel="noopener noreferrer">MongoDB Atlas</a>, abra seu projeto e o cluster.</li>
+            <li>Em <b>Database Access</b>, crie ou confira um usuário com permissão <b>readWrite</b> no banco do Vault.</li>
+            <li>Em <b>Clusters → Connect → Drivers</b>, escolha <b>Node.js</b> e copie a string <code>mongodb+srv://...</code>.</li>
+            <li>Substitua o campo de senha pela senha atual do usuário de banco. Se ela contiver caracteres especiais, aplique URL-encoding.</li>
+            <li>Em <b>Network Access</b>, garanta que o servidor autorizado consegue conectar. Não libere acesso irrestrito apenas para contornar bloqueios.</li></ol>
+            <p>A URI ficará como Secret na Vercel. Se alguma senha foi compartilhada, troque-a no Atlas primeiro.</p>
+          </details>
+          <div className="bootstrapButtons"><button type="button" className="secondary" onClick={()=>setBootstrapStep(0)}>Voltar</button><button className="primary" disabled={busy || bootstrapMongoUri.length<24}>{busy?'Testando…':'Testar conexão'}</button></div>
         </form>
+      </> : bootstrapStep===2 ? <>
+        <h1>Escolha o banco de dados.</h1>
+        <p className="muted">Você pode escolher um banco existente com autorização de acesso ou criar um novo informando outro nome. O Atlas só materializa o banco quando criamos as coleções.</p>
+        {bootstrapDatabases.length>0&&<div className="dbOptions"><b>Bancos acessíveis</b>
+          {bootstrapDatabases.map(db=><button key={db} type="button" className={bootstrapDb===db?'dbSelected':'dbOption'} onClick={()=>{setBootstrapDb(db);setBootstrapPrepared(false);}}>{db}{bootstrapDb===db?' ✓':''}</button>)}
+        </div>}
+        {!bootstrapListingAvailable&&<div className="info">Seu usuário do Atlas não permite listar bancos ou não existem bancos acessíveis. Você ainda pode digitar um nome manualmente.</div>}
+        <div className="formGrid">
+          <Field label="Nome do banco" value={bootstrapDb} onChange={v=>{setBootstrapDb(v);setBootstrapPrepared(false);}} autoComplete="off" placeholder="drilemoz_vault"/>
+          <details className="setupHelp"><summary>Como escolher ou criar o banco?</summary>
+            <ol><li>Para um banco novo, use <code>drilemoz_vault</code> ou outro nome próprio, sem espaços.</li>
+            <li>O usuário do Atlas precisa ter <b>readWrite</b> nesse banco para criar coleções e índices.</li>
+            <li>Um banco usado por outro aplicativo não será apagado, mas o assistente recusará coleções do Vault que já contenham dados.</li></ol>
+          </details>
+          <div className="info">Ao continuar, serão criadas somente <code>users</code>, <code>entries</code> e <code>vault_settings</code> e seus índices. Nenhum banco será apagado.</div>
+          <div className="bootstrapButtons"><button className="secondary" type="button" onClick={()=>setBootstrapStep(1)}>Voltar</button><button className="primary" type="button" disabled={busy || !/^[a-zA-Z][a-zA-Z0-9_-]{0,62}$/.test(bootstrapDb)} onClick={()=>void prepareBootstrap()}>{busy?'Preparando…':'Criar/verificar coleções'}</button></div>
+        </div>
       </> : <>
-        <h1>Revise e grave a configuração.</h1>
-        <p className="muted">Conexão validada. Serão salvas apenas variáveis de Produção na Vercel: <code>MONGODB_URI</code>, <code>MONGODB_DB</code>, <code>VAULT_SETUP_TOKEN</code> e, se necessário, <code>SESSION_SECRET</code>.</p>
-        <div className="info">Segredos como URI e token de ativação serão do tipo Secret. O login e a senha mestra serão configurados depois do novo deploy. Nunca grave a URI no próprio banco.</div>
-        <div className="bootstrapButtons"><button className="secondary" onClick={()=>setBootstrapStep(1)}>Voltar</button><button className="primary" disabled={busy} onClick={()=>void saveBootstrap()}>{busy?'Salvando…':'Gravar na Vercel'}</button></div>
+        <h1>Confira e salve.</h1>
+        <p className="muted">Banco <b>{bootstrapDb}</b> preparado. As três coleções existem e foram verificadas:</p>
+        <div className="preparedList">{bootstrapCollections.map(c=><div key={c}>✓ <code>{c}</code></div>)}</div>
+        <p className="muted">A Vercel receberá as variáveis <code>MONGODB_URI</code> (Secret), <code>MONGODB_DB</code> (Config), <code>VAULT_SETUP_TOKEN</code> (Secret) e, se necessário, <code>SESSION_SECRET</code> (Secret).</p>
+        <details className="setupHelp" open><summary>Onde encontrar essas variáveis depois?</summary>
+          <p>Abra <a href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Vercel → projeto → Settings → Environment Variables</a>. Os valores Secret não poderão ser recuperados pelo painel. O token de ativação será mostrado uma vez depois de salvar.</p>
+        </details>
+        <div className="bootstrapButtons"><button className="secondary" onClick={()=>setBootstrapStep(2)}>Voltar</button><button className="primary" disabled={busy||!bootstrapPrepared} onClick={()=>void saveBootstrap()}>{busy?'Salvando…':'Salvar configuração'}</button></div>
       </>}
     </div></main>}
     {mode==='setup'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CONFIGURAÇÃO INICIAL · CONTA</span><h1>Crie seu cofre pessoal.</h1><p className="muted">Uma única conta, sem e-mail e sem celular. Use dados fictícios até concluir a auditoria de segurança.</p>
       <form onSubmit={e=>{e.preventDefault();void setupPrepare();}} className="formGrid">
         <Field label="Usuário" value={username} onChange={setUsername} placeholder="usuario" autoComplete="username"/>
         <Field label="Token de ativação (ENV VAULT_SETUP_TOKEN)" value={setupToken} onChange={setSetupToken} type="password" autoComplete="off"/>
+        <details className="setupHelp"><summary>Onde conseguir o token de ativação?</summary><p>Ele aparece uma única vez na última tela da instalação guiada, depois de salvar as variáveis na Vercel. É diferente do token de acesso Vercel. Se perdeu o token, a recuperação exige o proprietário da hospedagem; não cole a chave em chats ou imagens.</p></details>
         <Field label="Senha de login (12+ caracteres)" value={loginPassword} onChange={setLoginPassword} type="password" autoComplete="new-password"/>
         <Field label="Senha do cofre (14+ caracteres)" value={vaultPassword} onChange={setVaultPassword} type="password" autoComplete="new-password"/>
         <div className="info">A senha do cofre fica no navegador. A senha de login autentica no servidor por verificação de hash.</div>

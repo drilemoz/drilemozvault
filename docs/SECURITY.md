@@ -52,3 +52,13 @@ Categorias de conectividade não identificam automaticamente bloqueio por IP; va
 - Se já existe administrador no banco atual, o endpoint bloqueia reconfiguração. Se o banco atual está inacessível, o proprietário autenticado do projeto na Vercel pode recuperar as ENV; o sistema nunca apaga dados no Atlas.
 - A Vercel continua como armazenamento independente das ENV de infraestrutura. Só as preferências e registros cifrados vão ao MongoDB. A nova versão não automatiza autorização de IP do Atlas, não salva PAT em `vault_settings` e não dispensa auditoria externa.
 - Limitação: antes do bootstrap, há um endpoint público de formulário; a escrita exige comprovação de permissão da Vercel. Use WAF/rate limit e monitore a aplicação. Não há garantia de rate limiting distribuído embutido na edição 0.3.0.
+
+
+## Instalação 0.4.0 — riscos e medidas
+
+- A tela de cadastro do token Vercel inclui instruções e link oficial; o token tem os privilégios da conta e é destinado somente à instalação. Não o coloque em screenshots, exportações, logs ou no GitHub. Revogue-o depois de concluir a instalação.
+- Autorização da API é verificada a cada requisição antes de conectar ao banco de destino, criar coleções ou solicitar deploy; somente o projeto da implantação pode ser alterado.
+- A leitura de bancos usa `listDatabases` com `authorizedDatabases: true`; se indisponível, a entrada manual não permite consultar bancos terceiros sem as permissões do usuário Atlas.
+- A preparação não apaga bancos/coleções, insere documentos ou altera registros existentes. Ela recusa coleções do cofre já preenchidas e exige permissão para criar índices no banco escolhido. Restauração/migração de banco existente precisa ser tratada separadamente.
+- O redeploy automático é **opcional, explícito e melhor esforço**: a API pode falhar ou enfileirar um build que nunca fique READY; o administrador deve confirmar a publicação e a configuração atual no painel Vercel.
+- O código não contém rate limit distribuído confiável para o endpoint de instalação; WAF/monitoramento e auditoria continuam necessários antes de uso real.

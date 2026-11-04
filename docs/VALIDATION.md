@@ -1,3 +1,14 @@
+# Registro de validação — v0.4.0 (04/11/2026)
+
+- `node --experimental-strip-types --test tests/*.test.mjs`: **20/20 testes aprovados** (base anterior e novos testes de criação/listagem segura de coleções).
+- `python3 tools/verify_project.py`: **aprovado** após atualizar os contratos para a versão 0.4.0.
+- Análise sintática: **23 arquivos TypeScript/TSX sem diagnósticos de sintaxe** com o compilador TypeScript disponível. Módulos `bootstrap-config.ts` e `bootstrap-schema.ts` passaram em typecheck isolado com declarações mínimas simuladas do MongoDB e do ambiente Node. Isso não equivale ao build completo.
+- `npm install --offline`: falhou com **ENOTCACHED** para `@types/node`, sem dependências disponíveis no cache. Portanto `npm run typecheck`, `npm audit`, `npm run build` e teste real Vercel/Atlas **não puderam ser realizados aqui**.
+- A API só confirma que recebeu uma **solicitação** de deploy. Não executou chamadas Vercel nem MongoDB reais neste ambiente; nenhum ambiente de produção foi alterado.
+- **Não aprovado para armazenar segredos reais** sem auditoria e correção dos riscos de rede, ataques de instalação, CSP/dependências e recuperação.
+
+---
+
 # Registro de validação — v0.3.0 (03/11/2026)
 
 ## Nova instalação guiada

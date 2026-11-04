@@ -1,8 +1,22 @@
-# Drilemoz Vault — 0.3.0 (instalação guiada)
+# Drilemoz Vault — 0.4.0 (instalação guiada e preparação do Atlas)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
+
+## 0.4.0 — configuração pelo próprio portal (04/11/2026)
+
+A instalação é dividida em **cinco etapas** e cada tela contém ajuda acessível pelo navegador:
+
+1. **Vercel:** obtenha um token em [vercel.com/account/tokens](https://vercel.com/account/tokens) → **Create Token**. Nome sugerido: `Drilemoz Vault - instalação`. Selecione o escopo que inclui o projeto, escolha expiração curta quando oferecida, copie uma única vez e cole no portal. **Este NÃO é um token GitHub.** Revogue-o no painel depois de terminar. O servidor verifica o acesso ao **VERCEL_PROJECT_ID da implantação atual** antes de iniciar qualquer alteração.
+2. **MongoDB Atlas:** entre em [cloud.mongodb.com](https://cloud.mongodb.com), abra o cluster → **Connect → Drivers → Node.js** e obtenha `mongodb+srv://...`. O usuário deve ter `readWrite` no banco escolhido (configuração em **Database Access**). Em **Network Access**, autorize apenas origens apropriadas — não abra acesso amplo para resolver erro. Troque senhas expostas anteriormente.
+3. **Banco:** após testar a URI, o assistente tenta listar **somente bases de dados autorizadas**. Se o Atlas não permitir a listagem, continua possível informar `drilemoz_vault` manualmente. O nome `admin`, `config`, `local` e `test` é recusado. O assistente só cria no banco escolhido as coleções `users`, `entries`, `vault_settings`; cria índices úteis e **nunca exclui coleções ou dados**. Recusa coleções do Vault já preenchidas.
+4. **Salvar infraestrutura:** a Vercel recebe `MONGODB_URI` como Secret, `MONGODB_DB` como Config, `VAULT_SETUP_TOKEN` como Secret e `SESSION_SECRET` como Secret quando ausente. São valores **exclusivos de Production** e a conexão não é guardada dentro do MongoDB. O token de ativação do cofre é mostrado uma vez.
+5. **Publicar e ativar:** o portal permite **solicitar** um novo deploy de Produção com o token Vercel ainda temporariamente na memória; essa solicitação não confirma que o deploy ficou `READY`. Se falhar, use Vercel → projeto → **Deployments → Redeploy**. Após o build ficar pronto, reabra o portal, informe o token de ativação e crie usuário, senhas e código de recuperação fora do celular.
+
+**Importante:** a ativação automática não consegue criar ou pagar pelo cluster Atlas, editar as regras de IP ou garantir que a Vercel aplicou as novas ENV. O pedido de deploy não comprova funcionamento. Se o deploy falhar, nenhuma credencial será inserida no GitHub e os dados existentes no Atlas não serão apagados. Não reutilize o mesmo token de Vercel para operação contínua.
+
+**Segurança:** o formulário de configuração é exposto publicamente até a criação do administrador, mas exige autorização do proprietário do projeto para operações de bootstrap. É necessário WAF/limitação de abuso, revisão de frontend e auditoria antes de guardar dados reais.
 
 ## 0.3.0 — Instalação guiada pelo próprio site
 

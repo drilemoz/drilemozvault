@@ -1,6 +1,6 @@
-# Drilemoz Vault 0.3.0 — coleções do MongoDB
+# Drilemoz Vault 0.4.0 — coleções do MongoDB
 
-No MongoDB, dados são organizados em *coleções* e *documentos*, não tabelas e linhas de SQL. Estas coleções serão criadas pelo sistema quando houver gravação. **Não** crie índices novos, altere usuários ou cole coleções manualmente para começar.
+No MongoDB, dados são organizados em *coleções* e *documentos*, não tabelas e linhas de SQL. Na instalação guiada 0.4.0, estas coleções são criadas explicitamente no banco escolhido (sem documentos) e os índices `entries(ownerId, updatedAt)` e `vault_settings(ownerId)` são configurados. Não são criadas tabelas SQL nem são excluídos bancos ou coleções existentes.
 
 | Coleção | Chave | Conteúdo | Visibilidade do servidor |
 |---|---|---|---|
@@ -42,3 +42,8 @@ O JSON `drilemoz-vault-backup` versão 1 continua usando a mesma estrutura de re
 ## Instalação guiada 0.3.0
 
 O assistente coleta a URI apenas transitoriamente, testa o Atlas e envia Secret/Config para a Vercel. **Não existe coleção que contenha a URI do MongoDB ou o PAT da Vercel.** O banco mantém `users`, `entries` e `vault_settings`, sem migração. A criação de conta só é feita após deploy que tenha recebido as ENV.
+
+
+## Instalação guiada 0.4.0
+
+A URI fica na Vercel. O assistente testa a conexão, lista os bancos autorizados quando permitido, aceita um nome novo e cria apenas as três coleções do Vault com índices. Se qualquer uma dessas coleções já possuir documentos, ele recusa a preparação para preservar dados; não há conversão automática de banco antigo. Após preparação, as ENV são salvas, um novo deploy é necessário e o token de ativação permite criar a conta.

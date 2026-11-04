@@ -10,7 +10,7 @@ export type BootstrapVariable = {
 
 export function validateAtlasInput(uri: unknown, database: unknown): boolean {
   if (typeof uri !== 'string' || uri.length > 4096 || uri.length < 24 ||
-      typeof database !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_-]{0,62}$/.test(database)) return false;
+      (typeof database !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_-]{0,62}$/.test(database) || ['admin', 'config', 'local', 'test'].includes(database.toLowerCase()))) return false;
   try {
     const url = new URL(uri);
     // Atlas SRV only; reject arbitrary network targets, HTTP, localhost, TLS downgrades,

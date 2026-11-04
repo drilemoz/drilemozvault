@@ -52,3 +52,18 @@ html[data-theme='light'] .statusPill{background:#d9f3e9;color:#11604d;border-col
 .bootstrapButtons{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
 .bootstrapButtons button{flex:1;min-width:145px}
 @media(max-width:480px){.bootstrapButtons{flex-direction:column}.bootstrapButtons button{width:100%}}
+
+/* Instalação 0.4: ajuda acessível sem componentes externos ou scripts de terceiros. */
+.setupHelp { background: rgba(91, 186, 164, .065); border: 1px solid rgba(123, 215, 195, .28); border-radius: 16px; padding: 16px 18px; line-height: 1.55; margin: 14px 0; }
+.setupHelp summary { cursor: pointer; font-weight: 650; color: var(--text, #e7f4f3); }
+.setupHelp ol { padding-left: 22px; margin: 12px 0; }
+.setupHelp li { margin: 8px 0; }
+.setupHelp p { margin: 10px 0 0; }
+.setupHelp a { color: #73dcc4; overflow-wrap: anywhere; text-decoration: underline; }
+.dbOptions { display: flex; flex-wrap: wrap; gap: 9px; margin: 16px 0; }
+.dbOptions > b { flex-basis: 100%; }
+.dbOptions button { border: 1px solid #395d67; color: inherit; background: rgba(90,130,140,.12); border-radius: 12px; padding: 10px 14px; }
+.dbOptions button.dbSelected { border-color: #65daba; background: rgba(78,194,157,.18); }
+.preparedList { display: grid; gap: 8px; padding: 12px 0; color: #70d6bb; }
+.actionLink { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.positiveMessage { color: #6de2b9; line-height: 1.5; }

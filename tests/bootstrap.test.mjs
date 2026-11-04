@@ -44,8 +44,8 @@ test('preserva SESSION_SECRET se já estiver configurado no deployment', () => {
 test('bootstrap usa apenas projeto da implantação e não registra credenciais', () => {
   const route = readFileSync(new URL('../src/app/api/bootstrap/route.ts',import.meta.url),'utf8');
   assert.match(route, /process\.env\.VERCEL_PROJECT_ID/);
-  assert.match(route, /project\.id !== projectId/);
-  assert.match(route, /existing\) return json/);
+  assert.match(route, /project\.id === projectId/);
+  assert.match(route, /alreadyHasOwner\(\)/);
   assert.doesNotMatch(route, /console\.(log|warn|error)/);
   assert.doesNotMatch(route, /localStorage|sessionStorage|NEXT_PUBLIC_MONGODB_URI/);
 });

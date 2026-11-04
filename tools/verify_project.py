@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='drilemoz-vault' and p['version']=='0.3.0'
+assert p['name']=='drilemoz-vault' and p['version']=='0.4.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -51,11 +51,14 @@ print('Contrato de integração das preferências online: presente.')
 # Instalação guiada obrigatoriamente sem credenciais embutidas.
 bootstrap=(ROOT/'src/app/api/bootstrap/route.ts').read_text()
 page=(ROOT/'src/app/page.tsx').read_text()
+assert (ROOT/'src/lib/bootstrap-schema.ts').exists()
+assert (ROOT/'tests/bootstrap-schema.test.mjs').exists()
 assert (ROOT/'src/lib/bootstrap-config.ts').exists() and (ROOT/'tests/bootstrap.test.mjs').exists()
 assert 'process.env.VERCEL_PROJECT_ID' in bootstrap
-assert 'project.id !== projectId' in bootstrap and 'existing) return json' in bootstrap
+assert 'project.id === projectId' in bootstrap and 'await alreadyHasOwner()' in bootstrap
 assert 'validateAtlasInput' in bootstrap and 'makeProductionEnv' in bootstrap
 assert all(name in (ROOT/'src/lib/bootstrap-config.ts').read_text() for name in ('VAULT_SETUP_TOKEN', 'SESSION_SECRET'))
-assert "mode==='bootstrap'" in page
+assert 'prepareVaultSchema' in bootstrap and 'authorizedDatabases' in bootstrap
+assert "mode==='bootstrap'" in page and 'Onde conseguir o token temporário' in page
 assert 'VERCEL_PROJECT_ID' in (ROOT/'README.md').read_text()
-print('Contrato do assistente de infraestrutura: presente (inspeção textual).')
+print('Contrato do assistente de infraestrutura 0.4.0: presente (inspeção textual).')
