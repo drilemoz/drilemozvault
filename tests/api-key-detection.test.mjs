@@ -51,5 +51,6 @@ test('fluxo contém confirmação, nome de conta separado e reutiliza gravação
   assert.match(page,/saveWizard/);
   assert.match(page,/await encryptItem\(key,record\)/);
   assert.match(types,/accountName\?: string/);
-  assert.doesNotMatch(wizard,/localStorage|sessionStorage|console\.log|fetch\(/);
+  assert.doesNotMatch(wizard,/localStorage|sessionStorage|console\.log/);
+  assert.match(wizard,/consent:true/); // Verificação externa opcional exige consentimento. 
 });

@@ -1,3 +1,13 @@
+# 0.15.0 — Verificação de chaves com consentimento (04/11/2026)
+
+- Testar a sugestão local de serviço, a seleção manual, a confirmação explícita para consultar e a possibilidade de ignorar a verificação.
+- Verificar endpoints simulados dos seis provedores, incluindo 401 inválido, 403/429 inconclusivo, falha de rede e resposta gigante. Nenhuma chave real foi usada nos testes locais.
+- Validar detecção de duplicata exata (individual e grupo ENV), confirmação de cópia e opção de salvar chave rejeitada, sem apagar registros antigos.
+- Confirmar que `verification`, `verificationHistory`, `apiScopes` e `apiExpiresAt` ficam cifrados; edição do segredo/serviço invalida metadados; até 10 eventos no histórico, sem conteúdo secreto.
+- **Pendente:** execução completa em CI com dependências, testes reais em ambiente de homologação e validação da interface em dispositivos.
+
+---
+
 # 0.14.0 — Cadastro guiado de APIs (04/11/2026)
 
 - `npm test`: **73/73 aprovados** localmente (68 anteriores + 5 novos). Testes novos: formatos específicos, ambiguidade, desconhecidos, privacidade/integração estática e roundtrip criptografado de `accountName` separado de `project`/`account` legado.

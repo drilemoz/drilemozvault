@@ -1,3 +1,17 @@
+# Meu Cofre — 0.15.0
+
+**Nova verificação inteligente de APIs:** após colar a chave, confira o serviço sugerido localmente. Na etapa Serviço, marque o consentimento e clique **Verificar chave agora** para realizar uma consulta HTTPS ao endpoint oficial daquele provedor. A verificação nunca ocorre automaticamente, e você pode prosseguir sem realizá-la. Serviços inicialmente disponíveis: GitHub, GitLab.com, OpenAI, OpenRouter, Cloudflare API Token e Hugging Face. O reconhecimento por prefixo não comprova autenticidade.
+
+Ao verificar, a chave sai temporariamente do navegador e passa pelo servidor do **seu** Meu Cofre até o serviço escolhido, via HTTPS. O servidor não grava esse segredo e só devolve metadados permitidos, mas não se trata de uma operação inteiramente local: **não habilite para credenciais que você não autoriza transmitir**. Não são feitas consultas em massa nem testes em vários serviços. Um HTTP 401 indica autenticação rejeitada; limites, falta de permissão, falhas e indisponibilidade retornam **inconclusivo**. Ser autenticada num endpoint não garante permissão em todos os serviços.
+
+Quando informado pelo provedor, o assistente sugere o nome da conta, mostra escopos e expiração. O usuário confirma/edita a conta. Se a mesma chave já estiver em outro registro ou pacote ENV, o salvamento exige uma confirmação extra. É possível salvar uma chave rejeitada após aviso e confirmação explícita.
+
+Os registros novos guardam status, data, escopos e expiração **somente cifrados**. Nos detalhes de uma chave de API, é possível autorizar nova verificação e consultar as últimas 10 ocorrências sem salvar segredos nos eventos. O resultado de uma consulta é uma fotografia daquele momento. Edições de chave ou serviço tornam o status anterior obsoleto e removem os metadados antigos.
+
+O backup `drilemoz-vault-backup` versão 1 e o MongoDB permanecem compatíveis: todos os metadados novos são campos opcionais do item cifrado. O proxy exige sessão autenticada e mesma origem; usa endpoints fixos, timeout, respostas reduzidas e limitação por instância. **A limitação por instância não é um rate-limit global em ambientes serverless.**
+
+---
+
 # Meu Cofre — 0.14.0
 
 **Novo cadastro guiado de chaves de API:** em **＋ Novo**, o assistente oferece quatro etapas: **1. Colar a chave**, **2. Conferir serviço e nome do registro**, **3. Definir nome da conta e projeto opcional**, **4. Revisar e salvar cifrado**. Para logins, notas e outras credenciais, use **Cadastro manual** na primeira etapa; editar registros existentes continua com o formulário anterior.

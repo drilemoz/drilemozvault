@@ -1,3 +1,9 @@
+# 0.15.0 — Metadados de verificação cifrados (opcionais)
+
+O objeto `VaultItem` mantém `account` legado (projeto), `accountName` (apelido), `project` e recebe `verification?` (status valid/invalid/inconclusive, `checkedAt`, `provider`, `reason`), `verificationHistory?` (até 10 desses eventos), `apiScopes?:string[]` e `apiExpiresAt?:string`. Todos esses dados são parte do mesmo JSON cifrado em AES-GCM no navegador antes de ir ao MongoDB. Nenhuma coleção, índice, formato de backup nem migração são necessários. Registros antigos permanecem sem esses campos.
+
+---
+
 # 0.14.0 — Conta de serviço separada de projeto, sem migração
 
 O campo **opcional** `accountName?: string` identifica o apelido da conta no cadastro guiado de APIs. Esse campo integra **somente o JSON decifrado no navegador** e é criptografado junto a `title`, `secret`, `service` e `project` por AES-GCM; o servidor continua vendo apenas `id`, IV, bytes cifrados e timestamps. O campo existente `account` permanece **projeto legado** para compatibilidade com registros e backups antigos; para os novos registros guiados, `account = project` e `accountName` representa a conta escolhida. A importação ENV, a edição manual e a movimentação em lote continuam funcionando como antes. Nenhuma migração, nova coleção ou alteração do backup v1.

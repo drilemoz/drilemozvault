@@ -1,3 +1,15 @@
+## 0.15.0 — Identificação e verificação inteligente de chaves (04/11/2026)
+
+- O assistente de cadastro permite verificação remota **opcional** e consentida por provedor confirmado, sem consulta automática ao colar a chave. Provedores: GitHub, GitLab.com, OpenAI, OpenRouter, Cloudflare API Token e Hugging Face; o resto continua manual.
+- Novo proxy `POST /api/verify-key` exige sessão, mesma origem e consentimento. Endpoints HTTPS fixos, GET apenas, sem redirecionamento, respostas filtradas, timeout e limite de requisições por instância. O valor original não é armazenado no servidor.
+- Preenchimento sugerido do nome da conta quando o provedor retornar login; o usuário pode editar. Exibição de escopos e expiração apenas quando o endpoint os informar; não deduzir privilégios de cabeçalhos vazios.
+- Detecção local de duplicatas por valor exato, incluindo grupos ENV, com confirmação para permitir cópia adicional. Para chave explicitamente rejeitada, exigir confirmação antes de salvar.
+- Histórico cifrado por registro (máximo 10 eventos); nova verificação manual nos detalhes atualiza o histórico. O editor manual invalida o status quando a chave ou o provedor mudar.
+- Metadados opcionais no VaultItem, backup v1 e três coleções MongoDB preservados. Novos testes com chamadas simuladas, sem credenciais reais.
+- Build remoto e testes em provedores reais permanecem pendentes até validar via GitHub Actions.
+
+---
+
 ## 0.14.0 — Cadastro guiado de APIs e reconhecimento local (04/11/2026)
 
 - Assistente de cadastro com quatro telas (colar chave, confirmar serviço e nome, identificar conta/projeto, revisão com segredo oculto). Mantém alternativa de cadastro manual.

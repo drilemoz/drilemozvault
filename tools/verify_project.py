@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.14.0'
+assert p['name']=='meu-cofre' and p['version']=='0.15.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -16,7 +16,7 @@ assert (ROOT/'.env.example').is_file()
 assert 'MONGODB_URI' in (ROOT/'.env.example').read_text()
 assert 'SESSION_SECRET' in (ROOT/'.env.example').read_text()
 assert 'NEXT_PUBLIC_MONGODB_URI' not in ''.join(x.read_text() for x in (ROOT/'src').rglob('*.ts'))
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==13
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
 assert (ROOT/'src/lib/status-diagnostics.ts').is_file()
 assert (ROOT/'tests/status-diagnostics.test.mjs').is_file()
 status = (ROOT/'src/app/api/status/route.ts').read_text()
@@ -94,7 +94,7 @@ assert 'quickRecordModal' in page and 'selectedRecord.secret' in page
 assert all(value in settings for value in ("'compact'", "'cards'", "'table'"))
 assert "view: 'compact'" in crypto and 'viewSelection' in crypto
 assert '.compactRecordRow' in css and '.quickSecretBox' in css
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==13, 'Rotas API alteradas indevidamente'
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14, 'Rotas API alteradas indevidamente'
 print('0.7.0: modos de visualização, grupos e detalhes rápidos presentes (checagem estática).')
 # 0.8.0 — categorias, favoritos e seleção múltipla continuam dentro do registro cifrado.
 assert 'favorite?: boolean' in (ROOT/'src/lib/types.ts').read_text()
@@ -114,7 +114,7 @@ dialog=(ROOT/'src/components/EnvImportDialog.tsx').read_text()
 assert all(k in page for k in ('planEnvImport','decodeEnvBundle','quickEnvEntry','saveGroupEdit'))
 assert all(k in dialog for k in ('Um registro por serviço','Permitir selecionar duplicatas','onImport(selected.map'))
 assert 'findEnvDuplicate' in (ROOT/'src/lib/env-bundles.ts').read_text()
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==13
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
 print('0.9.0: modos de importação, revisão de duplicatas e painel de grupos preservados (checagem textual).')
 
 # 0.10.0: identidade reutilizável por instalação.
@@ -173,5 +173,20 @@ assert 'showApiWizard' in page and 'ApiKeyWizard' in page and 'saveWizard' in pa
 assert 'accountName?: string' in (ROOT/'src/lib/types.ts').read_text()
 assert 'account:project.trim()' in (ROOT/'src/components/ApiKeyWizard.tsx').read_text()
 assert 'await encryptItem(key,record)' in page
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==13
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
 print('0.14.0: assistente local cifrado preserva registros, backup e API existentes.')
+
+# 0.15.0: novo endpoint é estritamente opcional, autenticado e baseado em allowlist.
+shared=(ROOT/'src/lib/api-verification.ts').read_text()
+server=(ROOT/'src/lib/api-verification-server.ts').read_text()
+route=(ROOT/'src/app/api/verify-key/route.ts').read_text()
+wizard=(ROOT/'src/components/ApiKeyWizard.tsx').read_text()
+assert (ROOT/'tests/api-verification.test.mjs').exists()
+assert all(name in server for name in ('https://api.github.com/user','https://api.openai.com/v1/models','https://openrouter.ai/api/v1/key'))
+assert "redirect:'error'" in server and "method:'GET'" in server
+assert "await getSession()" in route and 'body(req,9000)' in route and 'data.consent!==true' in route
+assert 'findKeyDuplicates' in wizard and 'allowDuplicate' in wizard and 'verificationMeta' in wizard
+assert 'reverifySaved' in page and 'appendVerificationHistory' in page
+assert 'verificationHistory?: VerificationEvent[]' in (ROOT/'src/lib/types.ts').read_text()
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
+print('0.15.0: verificação opcional, metadados cifrados, histórico e proteção contra duplicatas preservados.')

@@ -1,3 +1,15 @@
+# 0.15.0 — Privacidade da verificação opcional
+
+A verificação é um ato explícito: nunca é automática. Ao confirmar, o navegador transmite a chave via HTTPS para `POST /api/verify-key`, e o backend autenticado a repassa apenas ao host HTTPS fixo correspondente ao serviço escolhido. A chave fica temporariamente em trânsito e na memória do servidor; não é salva em MongoDB, logs da aplicação, URLs, cookies ou backups em texto claro. Não prometer confidencialidade ponta a ponta **durante** essa consulta.
+
+A rota aplica sessão, same-origin, limite de payload, seleção por allowlist, `redirect:error`, GET de leitura, timeout e leitura limitada do corpo da resposta. O rate limit em memória é apenas por instância; produção com tráfego maior requer limitador distribuído. A resposta ao cliente descarta objetos e mensagens arbitrárias do provedor. Status 403 e 429 são inconclusivos. Não há execução automática periódica, nem consulta a provedores não configurados.
+
+Tokens Cloudflare para a API de gerenciamento podem ser verificados, mas **chaves de acesso R2/S3 não**; o campo Cloudflare / R2 continua apenas manual. Uma instância GitLab self-managed também não é consultada.
+
+O resultado e histórico dos últimos 10 eventos são cifrados no navegador com os mesmos algoritmos existentes, sem mudança de backup v1. Ao trocar a chave/serviço manualmente, as informações de verificação deixam de ser confiáveis e são apagadas.
+
+---
+
 # 0.14.0 — Identificação local e privacidade de chaves de API
 
 O assistente de cadastro **não faz requisições de validação** nem consulta contas de serviços externos. Usa prefixos conhecidos de credenciais em memória no navegador desbloqueado, faz sugestões corrigíveis e exige confirmação manual quando o formato não é exclusivo. A validade, o provedor e o titular **não são comprovados** pela detecção. O segredo não aparece na revisão e não vai para logs, URLs, armazenamento local ou preferências; no salvamento, segue o fluxo de criptografia AES-GCM preexistente. Cancelar ou bloquear desmonta o assistente e descarta seu estado temporário. O apelido da conta `accountName` é cifrado no mesmo registro, nunca gravado em dados públicos do administrador.

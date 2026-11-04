@@ -1,3 +1,17 @@
+# Meu Cofre — regras da versão 0.15.0
+
+- Versão atual **0.15.0**. A próxima alteração deve incrementar SemVer e sincronizar interface, testes e documentação.
+- Preservar a identificação LOCAL do prefixo da chave. Somente clicar em **Verificar** após marcar consentimento expresso autoriza a transmissão do segredo; revalidar um registro salvo requer confirmação independente.
+- O serviço é escolhido e confirmado pelo usuário. Não construir destinos a partir de texto digitado: a rota autenticada usa somente endpoints HTTPS fixos em `api-verification-server.ts`, sem redirecionamento e com tempo de espera limitado.
+- O proxy recebe segredo temporariamente em memória. Evitar qualquer log, URL com token, analytics, cookie, persistência, erro bruto ou dados de resposta não autorizados. Isso é uma exceção consentida ao processamento totalmente no navegador, não uma promessa de zero conhecimento durante a verificação.
+- Atualmente há consulta opcional para GitHub, GitLab.com, OpenAI, OpenRouter, Cloudflare API Token e Hugging Face. Hospedagens GitLab self-managed, chaves AWS de pares e serviços sem verificador não devem receber tentativas automáticas.
+- Resposta HTTP 401 é classificada como rejeitada; 403/429, falha de rede e formatos inesperados são **inconclusivos**, jamais certeza de chave inválida. Um sucesso em endpoint de leitura não garante todas as permissões nem expiração futura.
+- Nome da conta, escopos, expiração, status e histórico ficam cifrados no VaultItem, sem nova coleção. Guardar somente as 10 últimas verificações (data, serviço, status e motivo). Não inventar escopos/expiração quando indisponíveis.
+- Detectar duplicatas de valor exato no navegador desbloqueado, inclusive em pacotes ENV. Exigir confirmação explícita para salvar uma segunda cópia; não substituir nem expor segredo de registros existentes.
+- Ao editar chave ou serviço manualmente, invalidar metadados e histórico antigos. Continuar mantendo backup v1, chaves de recuperação, reinício da instalação, autenticação e limite de 500 registros.
+
+---
+
 # Meu Cofre — regras da versão 0.14.0
 
 - Versão atual: **0.14.0**. Próxima alteração deve incrementar SemVer e sincronizar código, documentação, validadores e testes.

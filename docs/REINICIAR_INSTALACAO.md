@@ -1,4 +1,4 @@
-# Reiniciar o Meu Cofre do zero na instalação atual — 0.14.0
+# Reiniciar o Meu Cofre do zero na instalação atual — 0.15.0
 
 1. Entre como administrador e desbloqueie o cofre.
 2. Opcional, mas recomendado: em Configurações, use **Exportar** para baixar um backup criptografado; guarde em local seguro.

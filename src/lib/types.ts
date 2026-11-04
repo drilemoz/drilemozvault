@@ -4,6 +4,7 @@ export type VaultEnvelope = {
   password: WrappedKey;
   recovery: WrappedKey;
 };
+import type {VerificationEvent} from './api-verification';
 export type VaultItem = {
   id: string;
   title: string;
@@ -12,6 +13,10 @@ export type VaultItem = {
   service?: string; // fornecedor, opcional para preservar backups v1
   accountName?: string; // apelido da conta: cifrado e distinto do campo legado account/projeto
   project?: string; // nome do projeto, diferente do serviço
+  verification?: VerificationEvent; // resultado mais recente, nunca tratado como verificação permanente
+  verificationHistory?: VerificationEvent[]; // últimas 10 tentativas; sem segredo nem payload bruto
+  apiScopes?: string[]; // somente quando o provedor disponibilizar; acesso real pode ser mais restrito
+  apiExpiresAt?: string; // opcional; não inventar data de expiração
   favorite?: boolean; // opcional e cifrado: registros antigos continuam válidos
   secret: string;
   url: string;
