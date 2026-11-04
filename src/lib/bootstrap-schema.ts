@@ -1,6 +1,6 @@
 import type { Db, MongoClient } from 'mongodb';
 
-/** Only collections owned by Drilemoz Vault may be prepared by the wizard. */
+/** Only collections owned by Meu Cofre may be prepared by the wizard. */
 export const VAULT_COLLECTIONS = ['users', 'entries', 'vault_settings'] as const;
 export type VaultCollection = (typeof VAULT_COLLECTIONS)[number];
 

@@ -263,3 +263,10 @@ html[data-theme='light'] .recordSecretInput input{background:#fff;color:#1c3040;
 .groupEditRow{display:flex;gap:7px;align-items:center}
 .groupEditRow input{flex:1;min-width:0}
 @media(max-width:640px){.importEntryFields{grid-template-columns:1fr}.quickEnvGroup{max-height:50vh}.groupEditRow button{padding:9px}}
+
+/* 0.10.0: identidade personalizável por instalação. */
+.instanceIdentity{margin-bottom:16px}
+.identityFields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.identityFields .field small{display:block;margin-top:5px}
+.brand b{max-width:50vw;overflow-wrap:anywhere;letter-spacing:.3px}
+@media(max-width:640px){.identityFields{grid-template-columns:1fr}.brand b{font-size:14px;max-width:44vw}}

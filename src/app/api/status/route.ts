@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { users } from '@/lib/mongo';
 import { json } from '@/lib/http';
 import { classifyStatusFailure } from '@/lib/status-diagnostics';
+import { readInstanceBrand } from '@/lib/instance-brand';
 
 export const runtime = 'nodejs';
 export async function GET() {
@@ -9,8 +10,8 @@ export async function GET() {
     return json({error:'SESSION_SECRET não configurado na hospedagem (mínimo de 32 caracteres).'},503);
   }
   try {
-    const initialized = !!(await (await users()).findOne({ _id: 'owner' }, { projection: { _id: 1 } }));
-    return json({ initialized, databaseName: process.env.MONGODB_DB });
+    const account = await (await users()).findOne({ _id: 'owner' }, { projection: { _id: 1, vaultName: 1, vaultDescription: 1 } });
+    return json({ initialized:!!account, databaseName: process.env.MONGODB_DB, ...readInstanceBrand(account) });
   } catch (cause) {
     const reference = randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
     const category = classifyStatusFailure(cause, {

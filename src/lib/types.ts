@@ -21,6 +21,8 @@ export type SealedRecord = { id: string; iv: string; data: string; updatedAt?: s
 export type UserRecord = {
   _id: string;
   username: string;
+  vaultName?: string; // identidade pública personalizável por instalação
+  vaultDescription?: string;
   passwordSalt: string;
   passwordHash: string;
   recoveryVerifierHash: string;

@@ -1,3 +1,11 @@
+# Regras 0.10.0 — Meu Cofre personalizável
+
+- Nome de apresentação padrão **Meu Cofre**. Cada instalação pode ter título e descrição próprios, escolhidos na instalação e editáveis somente por administrador autenticado. Não transformar isso em cadastro público ou multiusuário sem solicitação explícita.
+- A identidade da instalação é pública e armazenada no `users/owner`; nunca nela colocar token, senha ou URI.
+- `drilemoz-vault-backup`, `DV1-` e parâmetros de derivação são identificadores legados de compatibilidade, NÃO renomear sem migração testada.
+- Preservar conta única por implantação, três coleções, ENV de infraestrutura e histórico de versionamento.
+- Atualizar a versão 0.10.0 em README/CHANGELOG/VALIDATION, código e testes; não alegar build sem executá-lo.
+
 # Regras 0.9.0 — importador ENV com revisão de duplicatas e pacotes opcionais
 
 - Preservar os modos individual e agrupado e a prévia **sem valores**. Grupos ficam no mesmo objeto VaultItem cifrado com marcador `drilemoz-env-bundle-v1`, sem nova coleção e sem mudança no backup v1.

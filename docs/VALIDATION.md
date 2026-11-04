@@ -1,3 +1,11 @@
+## 0.10.0 — nome Meu Cofre e identidade da instalação (04/11/2026)
+
+- Testes locais de migração de marca antiga, validação de nome e descrição, controle de acesso à edição e compatibilidade dos formatos de backup.
+- `node --experimental-strip-types --test tests/*.test.mjs`: **52/52 testes aprovados**, incluindo identidade e regressões da criptografia. Não substitui teste HTTP real.
+- `python3 tools/verify_project.py`: **aprovado**, incluindo rotas e compatibilidade do backup legado.
+- Verificação sintática de **30 arquivos TS/TSX** via `typescript.transpileModule`: sem erros; não substitui typecheck completo.
+- `npm run typecheck` **não foi concluído**: faltam dependências do projeto (`next`, `@types/node`, React etc.) neste ambiente; mensagens de módulos não encontrados não são aprovação nem diagnóstico do código. Pendentes no CI: `npm ci`, `npm run typecheck`, `npm run build`, teste real Vercel/Atlas e inspeção visual no celular.
+
 ## 0.9.0 — importação ENV com grupos e revisão (04/11/2026)
 
 - `node --experimental-strip-types --test tests/*.test.mjs`: **48/48 testes locais aprovados** (dados fictícios, duplicatas, agrupamento/mesclagem, substituição, limite de tamanho, cifra e filtros).

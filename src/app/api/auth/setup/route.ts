@@ -5,6 +5,7 @@ import { goodPassword, goodUsername, newSalt, passwordDigest, setSession, sha256
 import { isEnvelope } from '@/lib/validation';
 import type { UserRecord } from '@/lib/types';
 import { prepareVaultSchema } from '@/lib/bootstrap-schema';
+import { validateInstanceBrand, DEFAULT_VAULT_NAME, DEFAULT_VAULT_DESCRIPTION } from '@/lib/instance-brand';
 export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   try {
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
     if (!goodUsername(data.username) || !goodPassword(data.loginPassword) || !isEnvelope(data.envelope) || !validVerifier(data.recoveryVerifier)) {
       return json({ error: 'Confira nome, senha e informações criptográficas.' }, 400);
     }
+    const brand = validateInstanceBrand({vaultName:data.vaultName ?? DEFAULT_VAULT_NAME, vaultDescription:data.vaultDescription ?? DEFAULT_VAULT_DESCRIPTION});
     const coll = await users();
     if (await coll.findOne({ _id: 'owner' }, { projection: { _id: 1 } })) return json({ error: 'Cofre já configurado.' }, 409);
     try { await prepareVaultSchema(await database()); } catch {
@@ -23,7 +25,7 @@ export async function POST(req: NextRequest) {
     }
     const salt = newSalt();
     const user: UserRecord = {
-      _id: 'owner', username: data.username,
+      _id: 'owner', username: data.username, ...brand,
       passwordSalt: salt, passwordHash: await passwordDigest(data.loginPassword, salt),
       recoveryVerifierHash: sha256(data.recoveryVerifier), envelope: data.envelope,
       failedAttempts: 0, lockUntil: null, sessionVersion: 1, createdAt: new Date(),

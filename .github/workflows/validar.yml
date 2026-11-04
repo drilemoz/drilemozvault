@@ -1,4 +1,4 @@
-name: Validar Drilemoz Vault
+name: Validar Meu Cofre
 on:
   push:
     branches: [main]

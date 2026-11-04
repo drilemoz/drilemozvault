@@ -1,3 +1,7 @@
+## 0.10.0 — marca personalizada e separação por instalação
+
+Cada hospedagem tem sua conta administradora única e seu banco de dados; o software pode ser reutilizado por outras pessoas em instâncias independentes. Nome e descrição são públicos, mas só a sessão autenticada os altera. O fluxo de criação inicial continua de primeira reivindicação: não deixe uma implantação vazia publicamente acessível durante a instalação. Nenhuma mudança no esquema de criptografia ou recuperação legado.
+
 ## 0.9.0 — limites e segurança dos pacotes ENV
 
 - A importação ocorre somente na memória do navegador desbloqueado. A prévia não mostra valores; o parser não interpola comandos nem executa código. O banco recebe exclusivamente registros AES-GCM existentes.

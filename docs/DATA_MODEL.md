@@ -1,3 +1,7 @@
+## 0.10.0 — identidade pública de cada instalação
+
+O documento único `users/owner` recebe `vaultName` (máximo 48 caracteres) e `vaultDescription` (máximo 100). Esses dados **não são secretos** e podem ser consultados em `/api/status` para exibir a marca na tela de login. Alteração restrita a sessão válida por `PUT /api/instance`. Instalações anteriores recebem valores padrão sem migração; `entries` e `vault_settings` permanecem iguais.
+
 ## 0.9.0 — grupos ENV opcionais dentro de `entries`
 
 Cada **grupo ENV** é um registro `entries` normal, cifrado com AES-GCM como qualquer outro `VaultItem`. **Não existe nova coleção nem alteração da API.** O campo `secret` do objeto decifrado no navegador contém JSON com marcador estável `drilemoz-env-bundle-v1` e a lista de `{name, value, category}`. Nome do serviço e projeto permanecem dentro do registro cifrado, nunca como índices em texto claro no Atlas.

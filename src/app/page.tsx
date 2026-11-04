@@ -8,6 +8,8 @@ import { decodeEnvBundle, encodeEnvBundle, planEnvImport } from '@/lib/env-bundl
 import type { EnvBundleEntry, ImportMode } from '@/lib/env-bundles';
 import { groupByService, isServiceGroupExpanded, filterRecords, listRecordProjects, recordWithProject, getRecordProject } from '@/lib/record-view';
 import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault, decryptOnlineSettings, encryptOnlineSettings, defaultOnlineSettings, rewrapVaultWithRecovery } from '@/lib/crypto-client';
+import { DEFAULT_VAULT_NAME, DEFAULT_VAULT_DESCRIPTION, validateInstanceBrand } from '@/lib/instance-brand';
+import InstanceIdentityPanel from '@/components/InstanceIdentityPanel';
 
 type Mode = 'loading'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
 type Category = VaultItem['category'];
@@ -38,6 +40,8 @@ export default function Page(){
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [username,setUsername]=useState('');
+  const [vaultName,setVaultName]=useState(DEFAULT_VAULT_NAME);
+  const [vaultDescription,setVaultDescription]=useState(DEFAULT_VAULT_DESCRIPTION);
   const [envelope,setEnvelope]=useState<VaultEnvelope|null>(null);
   const [key,setKey]=useState<CryptoKey|null>(null);
   const [configuredDatabase,setConfiguredDatabase]=useState('');
@@ -88,8 +92,10 @@ export default function Page(){
 
   useEffect(()=>{void (async()=>{
     try{
-      const status=await call<{initialized:boolean;databaseName?:string}>('/api/status');
+      const status=await call<{initialized:boolean;databaseName?:string;vaultName?:string;vaultDescription?:string}>('/api/status');
       setConfiguredDatabase(status.databaseName ?? '');
+      setVaultName(status.vaultName || DEFAULT_VAULT_NAME);
+      setVaultDescription(status.vaultDescription || DEFAULT_VAULT_DESCRIPTION);
       if(!status.initialized){setMode('setup');return;}
       try{
         const user=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/me');
@@ -100,6 +106,8 @@ export default function Page(){
       setMode('error');
     }
   })();},[]);
+  useEffect(()=>{document.title = `${vaultName} | Meu Cofre`;},[vaultName]);
+
   useEffect(()=>{
     // Não persiste tokens, senha ou chave de criptografia no navegador.
     document.documentElement.dataset.theme = mode==='open' ? settings.theme : 'dark';
@@ -152,8 +160,9 @@ export default function Page(){
     const code=generateRecoveryCode();
     const created=await createVault(loginPassword,code);
     const verifier=await recoveryVerifier(code);
+    const brand=validateInstanceBrand({vaultName,vaultDescription});
     const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/setup','POST',{
-      username,loginPassword,envelope:created.envelope,recoveryVerifier:verifier,
+      username,loginPassword,envelope:created.envelope,recoveryVerifier:verifier,...brand,
     });
     fromData(data,setUsername,setEnvelope);
     setKey(created.key);setItems([]);setRecoveryCode(code);setAck(false);
@@ -211,6 +220,13 @@ export default function Page(){
       : {...defaultOnlineSettings, projects: []};
     setSettings(loaded);
     setSettingsReadFailed(false);
+  }
+  async function saveInstanceBrand(next: {vaultName:string;vaultDescription:string}): Promise<void> {
+    if (mode !== 'open') throw new Error('Entre no cofre para alterar sua identidade.');
+    const brand=validateInstanceBrand(next);
+    await call('/api/instance','PUT',brand);
+    setVaultName(brand.vaultName);
+    setVaultDescription(brand.vaultDescription);
   }
   async function saveSettings(nextSettings: OnlineSettings): Promise<void> {
     if (!key || mode !== 'open') throw new Error('Desbloqueie o cofre para alterar as configurações.');
@@ -302,7 +318,7 @@ export default function Page(){
     const output={format:'drilemoz-vault-backup',version:1,exportedAt:new Date().toISOString(),envelope,items:records,settings:encryptedSettings};
     const blob=new Blob([JSON.stringify(output,null,2)],{type:'application/json'});
     const url=URL.createObjectURL(blob);
-    const link=document.createElement('a');link.href=url;link.download=`drilemoz-vault-${new Date().toISOString().slice(0,10)}.vault-backup.json`;
+    const link=document.createElement('a');link.href=url;link.download=`meu-cofre-${new Date().toISOString().slice(0,10)}.vault-backup.json`;
     link.click();URL.revokeObjectURL(url);
     setImportMsg('Backup criptografado exportado. Guarde junto do recuperador offline em local seguro.');
   });}
@@ -367,7 +383,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ VAULT</b><small>v0.9.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>{vaultName}</b><small>v0.10.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -380,10 +396,12 @@ export default function Page(){
       <button className="primary" onClick={()=>location.reload()}>Verificar conexão</button>
     </div></main>}
     {mode==='setup'&&<main className="authwrap"><div className="panel authpanel">
-      <span className="eyebrow">INSTALAÇÃO INICIAL</span><h1>Crie seu cofre.</h1>
+      <span className="eyebrow">INSTALAÇÃO INICIAL</span><h1>Configure seu cofre.</h1>
       <p className="muted">Defina seu usuário e uma única senha. O banco será preparado automaticamente.</p>
       <div className="positiveMessage" role="status">✓ MongoDB conectado{configuredDatabase?` · Banco: ${configuredDatabase}`:''}</div>
       <form onSubmit={e=>{e.preventDefault();void installVault();}} className="formGrid">
+        <Field label="Nome do cofre" value={vaultName} onChange={setVaultName} placeholder="Meu Cofre" maxLength={48}/>
+        <Field label="Descrição curta" value={vaultDescription} onChange={setVaultDescription} placeholder="Suas credenciais organizadas" maxLength={100}/>
         <Field label="Usuário" value={username} onChange={setUsername} placeholder="usuario" autoComplete="username"/>
         <AccountSecretField label="Senha de acesso" value={loginPassword} onChange={setLoginPassword} minimum={10} maximum={256} autoComplete="new-password"/>
         <button className="primary" disabled={busy||username.length<3||loginPassword.length<10}>
@@ -403,7 +421,7 @@ export default function Page(){
         {busy?'Abrindo…':'Entrar no cofre'}
       </button>
     </div></main>}
-    {mode==='login'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">ACESSO PRIVADO</span><h1>Bem-vindo de volta.</h1><p className="muted">Entre sem depender de e-mail ou autenticação no celular.</p>
+    {mode==='login'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">ACESSO PRIVADO</span><h1>Bem-vindo de volta.</h1><p className="muted">{vaultDescription}</p>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void login();}}>
         <Field label="Usuário" value={username} onChange={setUsername} autoComplete="username" placeholder="Seu usuário"/>
         <Field label="Senha de acesso" value={loginPassword} onChange={setLoginPassword} type={showLoginPassword?'text':'password'} autoComplete="current-password"/>
@@ -497,6 +515,7 @@ export default function Page(){
       </section>
       </>}
       {section==='settings'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">PREFERÊNCIAS</span><h2>Configurações</h2></div><button className="secondary tiny" type="button" onClick={()=>setSection('records')}>← Registros</button></div>
+        <InstanceIdentityPanel current={{vaultName,vaultDescription}} onSave={saveInstanceBrand}/>
         {settingsReadFailed&&<p className="settingsError" role="alert">Preferências não carregadas. Bloqueie e desbloqueie o cofre antes de salvar.</p>}
         <OnlineSettingsPanel current={settings} onSave={saveSettings} saving={settingsBusy||settingsReadFailed}/>
         <section className="backupBar"><div><h3>Backup criptografado</h3><p>Exportar ou restaurar um backup. Esta opção é diferente de importar variáveis ENV.</p></div><div className="backupActions"><input type="file" hidden ref={fileRef} accept="application/json,.json" onChange={async e=>{const file=e.target.files?.[0];if(file)await importBackup(file);e.target.value='';}}/><button className="secondary" type="button" onClick={()=>fileRef.current?.click()} disabled={busy}>Restaurar</button><button className="secondary" type="button" onClick={()=>void exportBackup()} disabled={busy}>Exportar</button></div></section>
@@ -510,7 +529,7 @@ export default function Page(){
         </details>
       </section>}
       {importMsg&&<div className="notice" role="status">{importMsg}<button className="textOnly" onClick={()=>setImportMsg('')}>✕</button></div>}
-      <p className="footnote">Drilemoz Vault · Dados criptografados no navegador.</p>
+      <p className="footnote">{vaultName} · Dados criptografados no navegador.</p>
     </main>}
     {error&&mode!=='error'&&<div className="errorToast" role="alert">{error}<button onClick={()=>setError('')} aria-label="Fechar aviso">×</button></div>}
     {selectedRecord&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedRecord(null);}}>
@@ -577,8 +596,8 @@ export default function Page(){
     {showEnvImport&&mode==='open'&&<EnvImportDialog existing={items} onClose={()=>setShowEnvImport(false)} onImport={importEnvEntries}/>}
   </div>;
 }
-function Field({label,value,onChange,type='text',placeholder,autoComplete}:{label:string;value:string;onChange:(s:string)=>void;type?:string;placeholder?:string;autoComplete?:string}){
-  return <label className="field"><span>{label}</span><input value={value} onChange={e=>onChange(e.target.value)} type={type} placeholder={placeholder} autoComplete={autoComplete??'off'} spellCheck={false} maxLength={20000}/></label>;
+function Field({label,value,onChange,type='text',placeholder,autoComplete,maxLength=20000}:{label:string;value:string;onChange:(s:string)=>void;type?:string;placeholder?:string;autoComplete?:string;maxLength?:number}){
+  return <label className="field"><span>{label}</span><input value={value} onChange={e=>onChange(e.target.value)} type={type} placeholder={placeholder} autoComplete={autoComplete??'off'} spellCheck={false} maxLength={maxLength}/></label>;
 }
 
 

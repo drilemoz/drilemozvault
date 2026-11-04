@@ -1,3 +1,21 @@
+# Meu Cofre — versão 0.10.0
+
+Cofre pessoal web reutilizável. Esta versão substitui o nome exibido **Drilemoz Vault** por **Meu Cofre**, mas permite que cada pessoa configure o título e a descrição de sua própria instalação.
+
+## Instalação por outras pessoas
+
+Cada instalador cria sua própria implantação e um banco MongoDB separado, configura `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET` na hospedagem, publica o código e acessa o site. Na tela única de instalação, informa **Nome do cofre**, **Descrição curta**, **Usuário** e **Senha de acesso**. Após criar a conta, guarda o código de recuperação. Não precisa de token Vercel adicional.
+
+Esta é uma aplicação **de uma conta administradora por instalação**. Não há cadastro público ou compartilhamento multiusuário dentro da mesma implantação. Se desejar distribuir o projeto, cada pessoa poderá publicar sua própria cópia; habilitar múltiplas contas será uma evolução separada.
+
+Em **Configurações → Nome e apresentação**, o dono pode renomear a instalação e mudar a descrição. A identidade pública (não secreta) é lida do documento `users/owner`; não há nova coleção, nova ENV ou alteração nos segredos criptografados. Bancos anteriores sem esses campos exibem **Meu Cofre** como padrão.
+
+**Compatibilidade:** para permitir abrir backups anteriores, os identificadores internos `drilemoz-vault-backup`, `DV1-` e as informações criptográficas legadas foram preservados. O novo nome não altera o URL, domínio ou nome do repositório GitHub — essas operações são independentes.
+
+**Instalação pública:** sem bloqueio de ativação na 0.10.0, um site ainda vazio pode ser reivindicado pelo primeiro visitante. Restrinja o acesso durante a instalação inicial e conclua a criação da conta antes de divulgar o endereço.
+
+---
+
 ## Novidades 0.9.0 — importador ENV com revisão inteligente (04/11/2026)
 
 - **Dois modos de importação:** salvar cada variável como um registro independente ou criar um **grupo ENV por serviço**. Um grupo contém as variáveis do serviço no mesmo registro AES-GCM; na visualização, cada variável possui Mostrar/Ocultar e Copiar próprios.

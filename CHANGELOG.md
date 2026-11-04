@@ -1,3 +1,13 @@
+## 0.10.0 — Meu Cofre, identidade personalizável (04/11/2026)
+
+- Nome público padrão alterado de Drilemoz Vault para **Meu Cofre**; pacote de aplicação e arquivos distribuíveis renomeados.
+- Cadastro inicial agora aceita nome e descrição da instalação, além de usuário e senha única.
+- Configurações permitem mudar nome e descrição a qualquer momento. O título aparece inclusive no login de outros aparelhos, pois os dois campos não são segredos.
+- A alteração é autorizada somente para a conta administradora autenticada; não habilita registro público ou acesso entre instalações.
+- Nome e descrição armazenados no documento de usuário já existente; sem nova coleção, ENV ou migração.
+- Código de recuperação DV1, identidade criptográfica, nomes internos legados do backup e registros permanecem compatíveis.
+- Testes de validação da marca, acesso autenticado e recuperação existentes; build Next.js completo ainda sujeito ao CI.
+
 ## 0.9.0 — importação ENV revisada e grupos protegidos (04/11/2026)
 
 - Adicionados dois formatos de importação: registros individuais ou grupos criptografados por serviço.
