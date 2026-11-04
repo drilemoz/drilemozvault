@@ -419,3 +419,11 @@ html[data-theme='light'] .recordSelectCheck{accent-color:var(--brand-accent)}
   .browserImportList{max-height:40dvh}
   .browserBulkEmail>.secondary,.emailSelectRow>.secondary{width:100%}
 }
+
+/* 0.17.0 — recuperação protegida e portátil. */
+.backupPasswordModal{width:min(550px,calc(100vw - 24px));max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.backupPasswordModal .formGrid{gap:14px}
+.backupPasswordModal .field{min-width:0}
+.backupPasswordModal .field input{width:100%;min-width:0}
+.backupPasswordModal .modalActions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:520px){.backupPasswordModal .modalActions{display:grid;grid-template-columns:1fr}.backupPasswordModal .modalActions button{width:100%}}

@@ -65,7 +65,7 @@ test('marca pública sem Base64 no status e edição restrita ao usuário autent
 });
 test('backup e esquema de banco preservados sem novos Secrets',()=>{
   const page=source('src/app/page.tsx');
-  assert.match(page,/format:'drilemoz-vault-backup'/);
+  assert.match(readFileSync('src/lib/portable-backup.ts','utf8'),/drilemoz-vault-backup/);
   assert.match(page,/InstanceIdentityPanel/);
   assert.match(source('src/app/api/auth/setup/route.ts'),/insertOne\(user\)/);
   assert.doesNotMatch(source('src/app/api/instance/route.ts'),/process\.env\.[A-Z_]+=|createCollection/);

@@ -1,3 +1,13 @@
+# Backup portátil 0.17.0
+
+- v2 JSON: `{format:"meu-cofre-portable-backup",version:2,kdf:{name:"PBKDF2",hash:"SHA-256",iterations:600000,salt},cipher:{name:"AES-256-GCM",iv,data}}`. `data` é AES-GCM do objeto `{version,exportedAt,items,settings,brand}`; nenhuma coleção nova.
+- `items` são `VaultItem[]` descriptografados apenas em memória no browser e recifrados para a instalação de destino antes do `POST /api/backup/restore`.
+- `settings` são `OnlineSettings` com `emails`. `brand` é `InstanceBrand` com `logoImage` e `iconImage` explicitamente nulos quando inexistentes. O administrador, `UserRecord.envelope` e os segredos de implantação NÃO fazem parte do arquivo.
+- Compatibilidade v1: exportação original `drilemoz-vault-backup` permanece legível; seus itens e preferências são importados com chave antiga, aparência do destino preservada.
+- A importação substitui atomicamente entradas, preferências e marca (v2), validando antes do MongoDB. A senha e recuperação da conta destino permanecem intactas.
+
+---
+
 # 0.16.0 — E-mails associados e logins de navegador
 
 - `VaultItem.email?:string`: e-mail escolhido para o registro, cifrado com o item. `VaultItem.loginUsername?:string`: usuário de login, que pode ser apelido e não deve ser sobrescrito com e-mail ou `accountName`.

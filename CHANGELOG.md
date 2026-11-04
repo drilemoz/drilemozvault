@@ -1,3 +1,14 @@
+## 0.17.0 — Backup portátil criptografado e restauração integral (04/11/2026)
+
+- Novo backup v2 cifrado **integralmente no navegador** com senha exclusiva (PBKDF2-SHA-256, 600.000 iterações, AES-256-GCM, salt e IV aleatórios); o arquivo JSON contém apenas parâmetros criptográficos e conteúdo cifrado. O código de recuperação e as credenciais administrativas não são exportados.
+- Captura registros, e-mails, projetos, preferências, nome, descrição, cor, logo e ícone; leitura completa e validação antes de disponibilizar o download, sem exportação parcial silenciosa.
+- Restauração v2 com senha própria, independente do cofre de origem; backup v1 continua aceito com a senha ou código original. Todos os registros são descriptografados e validados localmente, recifrados na chave da instalação nova, e substituídos em transação MongoDB autenticada, com confirmação explícita.
+- A restauração v2 restaura também preferências e identidade visual; v1 preserva a identidade visual do destino. A senha, o usuário, o código de recuperação e a infraestrutura de hospedagem do destino permanecem intactos. Não requer coleção nova.
+- Atualizado `tools/recuperar-offline.html` para v2 e v1, incluindo campos de e-mail, usuário, projetos, grupos ENV e identidade quando disponível. A recuperação não é exclusiva do app: a senha correta permite usar um leitor compatível.
+- Testes com dados fictícios para senha incorreta, integridade AES-GCM, v1 entre instalações, limites, validação da restauração e simulação da transação. Build completo e integração real Vercel/Atlas pendentes.
+
+---
+
 ## 0.16.0 — CSV de navegadores e catálogo de e-mails associados (04/11/2026)
 
 - Importador CSV local para formatos com cabeçalhos compatíveis com Chrome/Google, Edge, Firefox e Safari/Senhas da Apple. Parser com aspas escapadas, CRLF, multiline, BOM, separador alternativo e limites; prévia sem senhas, seleção, atribuição de e-mails, duplicatas conservadoras e substituição explicitamente confirmada.

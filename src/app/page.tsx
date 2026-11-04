@@ -20,6 +20,8 @@ import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVe
 import { DEFAULT_VAULT_NAME, DEFAULT_VAULT_DESCRIPTION, DEFAULT_ACCENT_COLOR, accentForeground, validateInstanceBrand } from '@/lib/instance-brand';
 import type { InstanceBrand } from '@/lib/instance-brand';
 import InstanceIdentityPanel from '@/components/InstanceIdentityPanel';
+import BackupDialog from '@/components/BackupDialog';
+import {encryptPortableBackup,readBackupFile,normalizeBackupBrand,PORTABLE_BACKUP_MAX_BYTES} from '@/lib/portable-backup';
 
 type Mode = 'loading'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
 type Category = VaultItem['category'];
@@ -99,6 +101,8 @@ export default function Page(){
   const [resetDialogOpen,setResetDialogOpen]=useState(false);
   const [resetBusy,setResetBusy]=useState(false);
   const fileRef=useRef<HTMLInputElement|null>(null);
+  const [backupDialog,setBackupDialog]=useState<'export'|'restore'|null>(null);
+  const [backupFile,setBackupFile]=useState<File|null>(null);
 
   useEffect(()=>{
     const query=window.matchMedia('(max-width: 640px)');
@@ -162,7 +166,7 @@ export default function Page(){
     const interval = window.setInterval(()=>{
       if(Date.now()-lastActivity >= settings.autoLockMinutes*60_000){
         // Trava ao sair ou ao voltar após longo período sem atividade.
-        setKey(null);setItems([]);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
+        setKey(null);setItems([]);setBackupDialog(null);setBackupFile(null);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
       }
     },5_000);
     return ()=>{events.forEach(ev=>window.removeEventListener(ev,touch));window.clearInterval(interval);};
@@ -298,7 +302,7 @@ export default function Page(){
     const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
     await openWithKey(vaultKey);
   });}
-  function lock(){sessionEpochRef.current++;setKey(null);setItems([]);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
+  function lock(){sessionEpochRef.current++;setKey(null);setItems([]);setBackupDialog(null);setBackupFile(null);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
   async function confirmResetInstallation(){
     if(resetBusy || !resetDialogOpen || mode!=='open')return;
     setResetBusy(true);setError('');
@@ -312,7 +316,7 @@ export default function Page(){
       setResetDialogOpen(false);
     } finally {setResetBusy(false);}
   }
-  async function logout(){sessionEpochRef.current++;await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
+  async function logout(){sessionEpochRef.current++;await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setBackupDialog(null);setBackupFile(null);setEditor(null);setShowApiWizard(false);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setShowBrowserImport(false);setSearch('');setSearchExpanded(false);setFiltersExpanded(false);setFilter('all');setServiceFilter('all');setProjectFilter('all');setFavoritesOnly(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem,onSaved?:()=>void){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
     if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
@@ -371,40 +375,62 @@ export default function Page(){
     });
   }
   async function copySecret(text:string){try{await navigator.clipboard.writeText(text);setImportMsg('Copiado. A área de transferência pode ser acessada por outros aplicativos.');}catch{setImportMsg('Não foi possível copiar neste navegador.');}}
-  async function exportBackup(){await perform(async()=>{
-    if(!envelope||!key)throw new Error('Desbloqueie o cofre primeiro.');
-    const records=(await call<{items:SealedRecord[]}>('/api/items')).items;
-    const encryptedSettings=(await call<{settings:SealedSettings|null}>('/api/settings')).settings;
-    const output={format:'drilemoz-vault-backup',version:1,exportedAt:new Date().toISOString(),envelope,items:records,settings:encryptedSettings};
-    const blob=new Blob([JSON.stringify(output,null,2)],{type:'application/json'});
+  async function exportBackup(password:string){await perform(async()=>{
+    if(!envelope||!key||mode!=='open')throw new Error('Desbloqueie o cofre primeiro.');
+    if(settingsReadFailed)throw new Error('As configurações atuais não puderam ser lidas. Corrija o problema antes do backup.');
+    const [records,settingsResponse,rawBrand]=await Promise.all([
+      call<{items:SealedRecord[]}>('/api/items'),
+      call<{settings:SealedSettings|null}>('/api/settings'),
+      call<InstanceBrand>('/api/instance'),
+    ]);
+    if(records.items.length>500)throw new Error('Número de registros excedido.');
+    const decrypted=await Promise.all(records.items.map(record=>decryptItem(key,record)));
+    const actualSettings=settingsResponse.settings
+      ? await decryptOnlineSettings(key,settingsResponse.settings)
+      : {...defaultOnlineSettings};
+    const brand=normalizeBackupBrand(rawBrand);
+    const output=await encryptPortableBackup({version:2,exportedAt:new Date().toISOString(),
+      items:decrypted,settings:actualSettings,brand},password);
+    const blob=new Blob([JSON.stringify(output)],{type:'application/json'});
     const url=URL.createObjectURL(blob);
-    const link=document.createElement('a');link.href=url;link.download=`meu-cofre-${new Date().toISOString().slice(0,10)}.vault-backup.json`;
-    link.click();URL.revokeObjectURL(url);
-    setImportMsg('Backup criptografado exportado. Guarde junto do recuperador offline em local seguro.');
+    const link=document.createElement('a');link.href=url;
+    link.download=`meu-cofre-${new Date().toISOString().slice(0,10)}.vault-backup-v2.json`;
+    link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+    setBackupDialog(null);setBackupFile(null);
+    setImportMsg('Backup v2 protegido por senha exclusiva exportado. Guarde a senha em local seguro e teste sua recuperação antes de apagar dados.');
   });}
-  async function importBackup(file:File){await perform(async()=>{
-    if(!key||!envelope)throw new Error('Desbloqueie o cofre primeiro.');
-    if(file.size>10_000_000)throw new Error('Backup excede o limite de importação de 10 MB.');
-    const value:unknown=JSON.parse(await file.text());
-    if(!value||typeof value!=='object')throw new Error('Backup inválido.');
-    const b=value as {format?:string;version?:number;items?:SealedRecord[];envelope?:VaultEnvelope;settings?:SealedSettings|null};
-    if(b.format!=='drilemoz-vault-backup'||b.version!==1||!Array.isArray(b.items)||!b.envelope)throw new Error('Backup inválido.');
-    // Impede restaurar registros cifrados com outra chave que não pertence à conta atual.
-    if(JSON.stringify(b.envelope)!==JSON.stringify(envelope))throw new Error('Backup de outro cofre. Use o recuperador offline para consultar os dados.');
-    const restoredSettings=b.settings ? await decryptOnlineSettings(key,b.settings) : null;
-    let count=0;
-    for(const record of b.items){
-      if(items.some(it=>it.id===record.id))continue;
-      const item=await decryptItem(key,record);
-      const sealed=await encryptItem(key,item);
-      await call('/api/items','POST',sealed);count++;
-    }
+  async function importBackup(file:File,password:string){await perform(async()=>{
+    if(!key||!envelope||mode!=='open')throw new Error('Desbloqueie o cofre primeiro.');
+    if(file.size>PORTABLE_BACKUP_MAX_BYTES)throw new Error('Backup excede o limite de importação de 10 MB.');
+    let parsed:unknown;
+    try{parsed=JSON.parse(await file.text()) as unknown;}
+    catch{throw new Error('Arquivo JSON inválido ou corrompido.');}
+    const restored=await readBackupFile(parsed,password);
+    if(!window.confirm(`ATENÇÃO: esta restauração substituirá TODOS os ${items.length} registros existentes pelos ${restored.items.length} do backup v${restored.version}. `+
+       'Preferências e catálogo de e-mails serão substituídos. A identidade visual também será restaurada nos backups v2. '+
+       'A senha de acesso, código de recuperação, administrador e infraestrutura atuais serão preservados. Continuar?'))return;
+    // Tudo é descriptografado, validado e recifrado ANTES da transação de substituição.
+    const sealed=await Promise.all(restored.items.map(item=>encryptItem(key,item)));
+    const prefs=restored.settings??{...defaultOnlineSettings};
+    const encryptedPrefs=await encryptOnlineSettings(key,prefs);
+    await call('/api/backup/restore','POST',{
+      confirmReplace:true,items:sealed,settings:encryptedPrefs,
+      ...(restored.brand?{brand:restored.brand}:{}),
+    });
     await loadItems(key);
-    if(restoredSettings && confirm('Este backup contém configurações online. Deseja substituir suas preferências atuais pelas do arquivo?')){
-      await call('/api/settings','PUT',await encryptOnlineSettings(key,restoredSettings));
-      setSettings(restoredSettings);
+    setSettings(prefs);setSettingsReadFailed(false);
+    if(restored.brand){
+      setVaultName(restored.brand.vaultName);
+      setVaultDescription(restored.brand.vaultDescription);
+      setAccentColor(restored.brand.accentColor);
+      setHasLogo(!!restored.brand.logoImage);
+      setHasIcon(!!restored.brand.iconImage);
+      setBrandRevision(v=>v+1);
     }
-    setImportMsg(`${count} registros restaurados. Os itens já existentes foram preservados.`);
+    setSearch('');setFilter('all');setServiceFilter('all');setProjectFilter('all');
+    setSelectedIds([]);setSelectionMode(false);setSelectedRecord(null);setEditor(null);
+    setBackupDialog(null);setBackupFile(null);
+    setImportMsg(`Backup v${restored.version} restaurado: ${restored.items.length} registros. Os dados atuais foram substituídos atomicamente.`);
   });}
 
   /** Não persiste CSV, senhas em texto puro ou relatórios no servidor. */
@@ -503,7 +529,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.16.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.17.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -675,7 +701,7 @@ export default function Page(){
         {settingsReadFailed&&<p className="settingsError" role="alert">Preferências não carregadas. Bloqueie e desbloqueie o cofre antes de salvar.</p>}
         <OnlineSettingsPanel current={settings} onSave={saveSettings} saving={settingsBusy||settingsReadFailed}/>
         <button className="secondary" type="button" onClick={()=>setSection('emails')}>✉ Gerenciar meus e-mails</button>
-        <section className="backupBar"><div><h3>Backup criptografado</h3><p>Exportar ou restaurar um backup. Esta opção é diferente de importar variáveis ENV.</p></div><div className="backupActions"><input type="file" hidden ref={fileRef} accept="application/json,.json" onChange={async e=>{const file=e.target.files?.[0];if(file)await importBackup(file);e.target.value='';}}/><button className="secondary" type="button" onClick={()=>fileRef.current?.click()} disabled={busy}>Restaurar</button><button className="secondary" type="button" onClick={()=>void exportBackup()} disabled={busy}>Exportar</button></div></section>
+        <section className="backupBar"><div><h3>Backup portátil com senha própria (v2)</h3><p>Inclui registros, e-mails, preferências, nome, cor, logotipo e ícone. Para recuperar numa nova instalação, configure primeiro um administrador e depois restaure o arquivo. A restauração substitui os dados atuais; aceita arquivos v1.</p></div><div className="backupActions"><input type="file" hidden ref={fileRef} accept="application/json,.json" onChange={e=>{const file=e.target.files?.[0];if(file){setBackupFile(file);setBackupDialog('restore');}e.target.value='';}}/><button className="secondary" type="button" onClick={()=>fileRef.current?.click()} disabled={busy}>Restaurar</button><button className="secondary" type="button" onClick={()=>setBackupDialog('export')} disabled={busy}>Exportar backup protegido</button></div></section>
         <details className="advancedDetails"><summary>Estrutura dos dados · Avançado</summary>
           <p className="muted">O MongoDB guarda documentos cifrados; esta seção não executa consultas diretas.</p>
           <div className="schemaGrid">
@@ -696,6 +722,10 @@ export default function Page(){
       {importMsg&&<div className="notice" role="status">{importMsg}<button className="textOnly" onClick={()=>setImportMsg('')}>✕</button></div>}
       <p className="footnote">{vaultName} · Dados criptografados no navegador.</p>
     </main>}
+    {backupDialog&&mode==='open'&&<BackupDialog mode={backupDialog} file={backupFile} busy={busy}
+      onCancel={()=>{setBackupDialog(null);setBackupFile(null);}}
+      onExport={exportBackup}
+      onRestore={async password=>{if(!backupFile)throw new Error('Selecione um arquivo.');await importBackup(backupFile,password);}}/>}
     {error&&mode!=='error'&&<div className="errorToast" role="alert">{error}<button onClick={()=>setError('')} aria-label="Fechar aviso">×</button></div>}
     {resetDialogOpen&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!resetBusy)setResetDialogOpen(false);}}>
       <div className="modal resetConfirmModal" role="alertdialog" aria-modal="true" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-description" onKeyDown={e=>{if(e.key==='Escape'&&!resetBusy){e.preventDefault();setResetDialogOpen(false);}}}>

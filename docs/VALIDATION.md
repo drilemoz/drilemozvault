@@ -1,3 +1,11 @@
+# 0.17.0 — Backup v2 e recuperação entre instalações (04/11/2026)
+
+- Testes adicionados em `tests/portable-backup.test.mjs` e `tests/backup-restore.test.mjs`: cifragem AES-GCM/PBKDF2, ausência de dados em plaintext no JSON, senha incorreta, corrupção de conteúdo, formato v1 de outra instalação, abertura em recuperador offline, IDs e limites, confirmação de substituição, sessão antiga e contrato de transação.
+- Testes de transação utilizam um MongoDB simulado, sem alterar banco do usuário. O comando `npm test` e a verificação estrutural devem ser aprovados novamente antes da entrega.
+- PENDENTE: execução de typecheck Next.js completo e build com dependências instaladas; teste real end-to-end com MongoDB Atlas que suporte transações, importação/restauração em browser/Android e inspeção visual da interface. Nunca declarar testes não realizados como aprovados.
+
+---
+
 # 0.16.0 — CSV de navegadores e associação de e-mails (04/11/2026)
 
 - Testes locais `node --experimental-strip-types --test tests/*.test.mjs` incluem Chrome/Edge, Firefox, Safari/Apple, aspas e separadores, duplicatas, limite de registros, catálogo de e-mails, campos opcionais e ENV com diferentes e-mails por variável. Usam somente credenciais fictícias.

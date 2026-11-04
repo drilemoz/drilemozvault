@@ -1,3 +1,15 @@
+# Meu Cofre — versão 0.17.0
+
+## Backup completo protegido por senha
+
+Em **Configurações → Backup portátil**, escolha **Exportar backup protegido** e digite uma senha exclusiva de pelo menos 12 caracteres, diferente da senha do site. O arquivo `.vault-backup-v2.json` contém registros, senhas, chaves de API, e-mails e associação por variável ENV, preferências, nome, descrição, cor, logo e ícone. O JSON exportado contém somente metadados de criptografia e bytes cifrados; toda a criptografia é executada no navegador. Guarde a senha e teste a recuperação. O arquivo pode ser aberto por qualquer programa compatível que conheça a senha — não é possível garantir exclusividade técnica do Meu Cofre.
+
+Para restaurar, configure um usuário administrador **na nova instalação**, desbloqueie o cofre, acesse **Configurações → Restaurar**, selecione o JSON e digite a senha exclusiva do arquivo. Após a confirmação, **todos os registros atuais são substituídos** por aqueles do backup em transação MongoDB. O conteúdo é descriptografado no navegador e reencriptado com a chave da instalação de destino antes do envio. A transação inclui as preferências e a identidade visual. O usuário administrador, a senha de login, código de recuperação e variáveis da hospedagem **não** são importados: permanecem os do destino.
+
+Backups antigos v1 (`drilemoz-vault-backup`) podem ser importados com a senha ou código de recuperação da instalação original. Eles não incluem identidade visual; esta permanece como está no destino. `tools/recuperar-offline.html` abre tanto v2 quanto v1 sem Vercel/MongoDB, quando o navegador local permitir Web Crypto. **Antes de restaurar, exporte um backup do cofre atual:** a operação substitui dados. A restauração exige MongoDB com suporte a transações, e não foi validada com Atlas real nesta entrega.
+
+---
+
 # Meu Cofre — 0.16.0
 
 ## Importar senhas dos navegadores

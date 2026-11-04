@@ -1,3 +1,13 @@
+# 0.17.0 — Segurança do backup portátil
+
+O formato v2 criptografa todo o payload localmente com AES-256-GCM e senha exclusiva derivada por PBKDF2-SHA-256 (600.000 iterações, salt aleatório de 16 bytes, IV de 12 bytes). Nenhum segredo, e-mail ou imagem é exposto em texto claro no arquivo JSON. A senha de backup não é transmitida ao servidor nem incluída no arquivo. A criptografia por senha depende da força da senha; PBKDF2 não impede ataques offline com senhas fracas.
+
+A restauração exige sessão admin, `Origin` e `Content-Type` aceitos e confirmação explícita, envia somente registros/preferências cifrados no cliente e a identidade pública da instalação e utiliza transação MongoDB. Valida tamanho, IDs duplicados e assinaturas de imagens no servidor. A senha da conta administrativa e o código de recuperação atual não são alterados. A restauração substitui TODOS os dados, portanto deve ser precedida de backup do estado atual. Se o MongoDB não aceitar transações, a operação falha em vez de prosseguir parcialmente.
+
+O recuperador offline v1/v2 permite exportar a independência de hospedagem, mas uma senha conhecida também permite leitura por outros programas. Não há bloqueio tecnicamente absoluto "somente neste aplicativo".
+
+---
+
 # 0.16.0 — Importação local de senhas e catálogo privado de e-mails
 
 - O CSV do navegador não é um backup cifrado: contém credenciais em texto puro no disco. A interface alerta sobre os riscos, lê no navegador já desbloqueado, esconde as senhas na prévia e cifra cada login com AES-GCM antes de chamar `POST /api/items` ou `PUT /api/items/[id]`.

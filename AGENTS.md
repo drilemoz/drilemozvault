@@ -1,3 +1,15 @@
+# Meu Cofre — regras da versão 0.17.0
+
+- A exportação padrão deve ser **v2 portátil**, criptografada localmente com senha exclusiva de 12 a 256 caracteres, PBKDF2-SHA-256 (600 mil iterações), salt aleatório e AES-256-GCM com IV aleatório. Nunca incluir senha, código de recuperação, hash, envelope de autenticação nem plaintext no JSON exportado.
+- Incluir no backup v2 **todos os registros cifrados na exportação**, preferências (incluindo e-mails), nome, descrição, cor, logotipo e ícone. Validar tudo antes de gerar; não exportar silenciosamente dados parciais quando preferências/registros não puderem ser descriptografados.
+- Backups v1 `drilemoz-vault-backup` permanecem LEGÍVEIS usando senha/código da instalação de origem, inclusive em outra instalação. Não modificar identificadores ou derivação v1.
+- Em uma nova instalação o administrador cria uma conta e código de recuperação próprios primeiro. A importação v2 usa sua senha exclusiva para descriptografar localmente e recriptografa todos os registros com a chave da instalação de destino. A autenticação do cofre de destino permanece intacta.
+- Restaurar como **substituição integral**, somente após consentimento explícito, em uma transação MongoDB protegida por sessão+mesma origem. Não sobrescrever sem confirmação, não restaurar parcialmente, não apagar outras coleções, banco, credenciais administrativas ou Secrets da Vercel. Rejeitar duplicatas, mais de 500 registros, imagens inválidas ou payload excessivo antes da transação.
+- v1 não continha visual: preserve a marca da instalação de destino ao restaurá-lo. v2 inclui visual, inclusive ausência explícita de ícone/logotipo. Recuperador offline deve ler ambos e mostrar e-mails e novos campos, sem chamadas de rede. O formato é aberto para ferramentas com senha correta: não prometer proteção exclusiva por aplicativo.
+- Testes e documentação devem registrar limites: necessidade de suporte a transações no Atlas, compilação Next.js e fluxo end-to-end pendentes quando não executados. Não validar com segredos reais.
+
+---
+
 # Meu Cofre — regras da versão 0.16.0
 
 - Versão atual **0.16.0**. Atualizar interface, testes, documentos e SemVer a cada alteração; preservar histórico e regras anteriores.

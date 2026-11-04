@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.16.0'
+assert p['name']=='meu-cofre' and p['version']=='0.17.0'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -16,7 +16,7 @@ assert (ROOT/'.env.example').is_file()
 assert 'MONGODB_URI' in (ROOT/'.env.example').read_text()
 assert 'SESSION_SECRET' in (ROOT/'.env.example').read_text()
 assert 'NEXT_PUBLIC_MONGODB_URI' not in ''.join(x.read_text() for x in (ROOT/'src').rglob('*.ts'))
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==15
 assert (ROOT/'src/lib/status-diagnostics.ts').is_file()
 assert (ROOT/'tests/status-diagnostics.test.mjs').is_file()
 status = (ROOT/'src/app/api/status/route.ts').read_text()
@@ -94,7 +94,7 @@ assert 'quickRecordModal' in page and 'selectedRecord.secret' in page
 assert all(value in settings for value in ("'compact'", "'cards'", "'table'"))
 assert "view: 'compact'" in crypto and 'viewSelection' in crypto
 assert '.compactRecordRow' in css and '.quickSecretBox' in css
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14, 'Rotas API alteradas indevidamente'
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==15, 'Rotas API alteradas indevidamente'
 print('0.7.0: modos de visualização, grupos e detalhes rápidos presentes (checagem estática).')
 # 0.8.0 — categorias, favoritos e seleção múltipla continuam dentro do registro cifrado.
 assert 'favorite?: boolean' in (ROOT/'src/lib/types.ts').read_text()
@@ -114,7 +114,7 @@ dialog=(ROOT/'src/components/EnvImportDialog.tsx').read_text()
 assert all(k in page for k in ('planEnvImport','decodeEnvBundle','quickEnvEntry','saveGroupEdit'))
 assert all(k in dialog for k in ('Um registro por serviço','Permitir selecionar duplicatas','onImport(selected.map'))
 assert 'findEnvDuplicate' in (ROOT/'src/lib/env-bundles.ts').read_text()
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==15
 print('0.9.0: modos de importação, revisão de duplicatas e painel de grupos preservados (checagem textual).')
 
 # 0.10.0: identidade reutilizável por instalação.
@@ -125,7 +125,7 @@ assert 'vaultName' in (ROOT/'src/app/api/auth/setup/route.ts').read_text()
 assert 'publicInstanceBrand' in (ROOT/'src/app/api/status/route.ts').read_text()
 assert 'getSession()' in (ROOT/'src/app/api/instance/route.ts').read_text()
 assert 'Meu Cofre' in (ROOT/'src/app/layout.tsx').read_text()
-assert 'drilemoz-vault-backup' in (ROOT/'src/app/page.tsx').read_text(), 'Formato legado deve continuar compatível'
+assert 'drilemoz-vault-backup' in (ROOT/'src/lib/portable-backup.ts').read_text(), 'Formato legado deve continuar compatível'
 print('0.10.0: marca pública personalizável e backup legado preservados.')
 
 # 0.11.0: identidade visual opcional, tema claro e API de imagens protegida por formato.
@@ -137,7 +137,7 @@ assert "theme: 'light'" in (ROOT/'src/lib/crypto-client.ts').read_text()
 assert "mode==='open' ? settings.theme : 'light'" in (ROOT/'src/app/page.tsx').read_text()
 assert "getSession()" in (ROOT/'src/app/api/instance/route.ts').read_text()
 assert "validateBrandImages(values)" in (ROOT/'src/app/api/instance/route.ts').read_text()
-assert 'drilemoz-vault-backup' in (ROOT/'src/app/page.tsx').read_text()
+assert 'drilemoz-vault-backup' in (ROOT/'src/lib/portable-backup.ts').read_text()
 print('0.11.0: identidade visual pública, escrita autenticada, tema inicial claro e backup preservado.')
 
 # 0.12.0: os filtros só aparecem quando solicitados; sem chips horizontais.
@@ -173,7 +173,7 @@ assert 'showApiWizard' in page and 'ApiKeyWizard' in page and 'saveWizard' in pa
 assert 'accountName?: string' in (ROOT/'src/lib/types.ts').read_text()
 assert 'account:project.trim()' in (ROOT/'src/components/ApiKeyWizard.tsx').read_text()
 assert 'await encryptItem(key,record)' in page
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==15
 print('0.14.0: assistente local cifrado preserva registros, backup e API existentes.')
 
 # 0.15.0: novo endpoint é estritamente opcional, autenticado e baseado em allowlist.
@@ -188,7 +188,7 @@ assert "await getSession()" in route and 'body(req,9000)' in route and 'data.con
 assert 'findKeyDuplicates' in wizard and 'allowDuplicate' in wizard and 'verificationMeta' in wizard
 assert 'reverifySaved' in page and 'appendVerificationHistory' in page
 assert 'verificationHistory?: VerificationEvent[]' in (ROOT/'src/lib/types.ts').read_text()
-assert len(list((ROOT/'src/app/api').rglob('route.ts')))==14
+assert len(list((ROOT/'src/app/api').rglob('route.ts')))==15
 print('0.15.0: verificação opcional, metadados cifrados, histórico e proteção contra duplicatas preservados.')
 
 # 0.16.0: integra importação local CSV e e-mails cifrados, mantendo formato v1.
@@ -205,3 +205,21 @@ for name in ('importBrowserEntries','showBrowserImport','EmailsPanel','registerE
     assert name in page
 assert "version:1" in (ROOT/'src/lib/crypto-client.ts').read_text()
 print('0.16.0: importador CSV e e-mails cifrados integrados, backup v1 preservado.')
+
+# 0.17.0: backup v2 portátil e restauração atômica autenticada.
+assert (ROOT/'src/lib/portable-backup.ts').is_file()
+assert (ROOT/'src/lib/restore-backup.ts').is_file()
+assert (ROOT/'src/app/api/backup/restore/route.ts').is_file()
+assert (ROOT/'src/components/BackupDialog.tsx').is_file()
+assert (ROOT/'tests/portable-backup.test.mjs').is_file()
+assert (ROOT/'tests/backup-restore.test.mjs').is_file()
+backup=(ROOT/'src/lib/portable-backup.ts').read_text()
+restore=(ROOT/'src/lib/restore-backup.ts').read_text()
+route=(ROOT/'src/app/api/backup/restore/route.ts').read_text()
+page=(ROOT/'src/app/page.tsx').read_text()
+assert all(x in backup for x in ('meu-cofre-portable-backup','AES-256-GCM','PBKDF2','readBackupFile','drilemoz-vault-backup'))
+assert all(x in restore for x in ('withTransaction','ownerSessionVersion','deleteMany','insertMany','vault_settings','validateRestoreInput'))
+assert all(x in route for x in ('getSession()','body(req,12_000_000)','validateRestoreInput','replaceVaultFromBackup'))
+assert all(x in page for x in ('encryptPortableBackup','readBackupFile','BackupDialog','confirmReplace:true'))
+assert 'meu-cofre-portable-backup' in (ROOT/'tools/recuperar-offline.html').read_text()
+print('0.17.0: formatos v1/v2, validação de senha, recriptografia e transação autenticada presentes.')

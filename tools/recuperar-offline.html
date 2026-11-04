@@ -3,13 +3,77 @@
 :root{color-scheme:dark}*{box-sizing:border-box}body{font-family:system-ui,sans-serif;max-width:780px;margin:0 auto;background:#0d1724;color:#eaf8f9;padding:24px;line-height:1.6}h1{font-size:1.6rem}p{color:#adc2ca}.pane{background:#172534;border:1px solid #345265;border-radius:15px;padding:22px;margin-top:18px}input,button{font:inherit}input[type=password],input[type=file]{display:block;width:100%;padding:12px;margin:10px 0 20px;background:#0c1826;color:white;border:1px solid #3e6578;border-radius:8px}button{padding:12px 20px;border-radius:9px;background:#71e6c4;color:#092523;border:0;font-weight:700;cursor:pointer}.item{border-bottom:1px solid #31495a;padding:14px 0;overflow-wrap:anywhere}.item b{display:block;color:#71e6c4}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dde7eb}#message{color:#ffc5a3}.small{font-size:.8rem;color:#a0b0b9}label{display:block}
 </style></head><body>
 <h1>⬡ Meu Cofre — recuperação offline</h1>
-<p>Este arquivo funciona sem Vercel, MongoDB, e-mail ou celular original. Abra em um navegador local, selecione seu backup e digite o código de recuperação ou a senha de acesso (ou a antiga senha do cofre). <strong>Não envie o arquivo de backup nem o código a terceiros.</strong></p>
-<div class="pane"><label>Backup criptografado <input id="file" type="file" accept=".json,.vault-backup.json,application/json"></label><label>Código de recuperação ou senha de acesso (ou a antiga senha do cofre) <input id="pass" type="password" autocomplete="off" spellcheck="false"></label><button id="unlock">Descriptografar somente neste aparelho</button><p id="message" role="status"></p></div>
-<div id="results" class="pane" hidden><h2>Registros recuperados</h2><p class="small">Os segredos ficam visíveis neste dispositivo. Feche a página após consultar.</p><div id="items"></div></div>
+<p>Este arquivo funciona sem Vercel, MongoDB, e-mail ou celular original. Abra em um navegador local, selecione seu backup e digite a senha exclusiva do arquivo v2 ou a senha/código de recuperação usado na instalação original v1. <strong>Não envie o arquivo de backup nem o código a terceiros.</strong></p>
+<div class="pane"><label>Backup criptografado <input id="file" type="file" accept=".json,.vault-backup.json,application/json"></label><label>Senha exclusiva (backup v2) ou senha/código de recuperação do cofre de origem (backup v1) <input id="pass" type="password" autocomplete="off" spellcheck="false"></label><button id="unlock">Descriptografar somente neste aparelho</button><p id="message" role="status"></p></div>
+<div id="results" class="pane" hidden><h2>Registros recuperados</h2><p class="small">Os segredos ficam visíveis neste dispositivo. Feche a página após consultar. O conteúdo não é transmitido à rede.</p><div id="brand"></div><div id="settings"></div><div id="items"></div></div>
 <script>
-const enc=new TextEncoder();const dec=new TextDecoder();const $=id=>document.getElementById(id);function bytes(str){let s=str.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s.padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0))}function ab(u){return Uint8Array.from(u).buffer}
-async function passwordKey(pass,salt){const raw=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:ab(bytes(salt)),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt'])}
+'use strict';
+const enc=new TextEncoder(),dec=new TextDecoder(),$=id=>document.getElementById(id);
+const MAX=10000000, ITER=600000;
+function bytes(str){if(typeof str!=='string'||!/^[A-Za-z0-9_-]+$/.test(str))throw Error('Base64URL inválido');const s=str.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s.padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));}
+function ab(u){return Uint8Array.from(u).buffer}
+async function passwordKey(pass,salt){const raw=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:ab(bytes(salt)),iterations:ITER,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt'])}
 async function recoveryKey(code,salt){if(!/^DV1-[A-Za-z0-9_-]{43}$/.test(code))throw Error('Código de recuperação inválido');const raw=await crypto.subtle.importKey('raw',ab(bytes(code.slice(4))),'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',salt:ab(bytes(salt)),info:enc.encode('drilemoz-vault-recovery-v1'),hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt'])}
-function show(value,container){const e=document.createElement('div');e.className='item';const title=document.createElement('b');title.textContent=value.title||'Sem título';e.appendChild(title);for(const [label,key] of [['Categoria','category'],['Conta','account'],['Valor','secret'],['URL','url'],['Notas','notes']]){if(typeof value[key]==='string'&&value[key]){const line=document.createElement('div');line.textContent=`${label}: ${value[key]}`;e.appendChild(line)}}container.appendChild(e)}
-$('unlock').addEventListener('click',async()=>{const message=$('message');message.textContent='';$('results').hidden=true;$('items').replaceChildren();try{if(!crypto.subtle)throw Error('Este navegador não permite Web Crypto em arquivos locais. Use um navegador compatível, sem enviar o backup à internet.');const f=$('file').files?.[0];if(!f||f.size>10000000)throw Error('Escolha um backup menor que 10 MB');const v=JSON.parse(await f.text());if(v.format!=='drilemoz-vault-backup'||v.version!==1||!Array.isArray(v.items)||!v.envelope||v.items.length>500)throw Error('Arquivo inválido');const code=$('pass').value;let wrap,wrapKey;if(code.startsWith('DV1-')){wrap=v.envelope.recovery;wrapKey=await recoveryKey(code,wrap.salt)}else{wrap=v.envelope.password;wrapKey=await passwordKey(code,wrap.salt)}const dek=await crypto.subtle.decrypt({name:'AES-GCM',iv:ab(bytes(wrap.iv))},wrapKey,ab(bytes(wrap.data)));const itemKey=await crypto.subtle.importKey('raw',dek,'AES-GCM',false,['decrypt']);let count=0;for(const r of v.items){if(!r.id||!r.iv||!r.data)throw Error('Registro inválido');const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:ab(bytes(r.iv))},itemKey,ab(bytes(r.data)));const item=JSON.parse(dec.decode(plaintext));if(item.id!==r.id)throw Error('Registro não corresponde ao backup');show(item,$('items'));count++}$('pass').value='';$('results').hidden=false;message.textContent=`${count} registro(s) recuperados localmente.`}catch(e){message.textContent='Não foi possível abrir o backup: '+(e instanceof Error?e.message:'falha de leitura');$('results').hidden=true;$('items').replaceChildren()}});
+function line(container,label,value){if(typeof value!=='string'||!value)return;const div=document.createElement('div');div.textContent=label+': '+value;container.appendChild(div);}
+function show(value,container){const e=document.createElement('div');e.className='item';const title=document.createElement('b');title.textContent=value.title||'Sem título';e.appendChild(title);
+  for(const [label,key] of [['Categoria','category'],['Serviço','service'],['Conta','accountName'],['Projeto','project'],['E-mail','email'],['Usuário','loginUsername'],['Valor protegido','secret'],['URL','url'],['Notas','notes'],['Expiração','apiExpiresAt']]){line(e,label,value[key]);}
+  if(typeof value.secret==='string' && value.secret.startsWith('{"kind":"drilemoz-env-bundle-v1"')){try{
+    const bundle=JSON.parse(value.secret);if(bundle.kind==='drilemoz-env-bundle-v1'&&Array.isArray(bundle.entries)){
+      for(const entry of bundle.entries){line(e,'Variável',entry.name);line(e,'E-mail da variável',entry.email);line(e,'Conteúdo da variável',entry.value);}
+    }
+  }catch{ /* segredo não é necessariamente JSON */ }}
+  container.appendChild(e);
+}
+function renderExtra(value){const brand=$('brand'),prefs=$('settings');
+  if(value.brand){const h=document.createElement('h3');h.textContent='Identidade visual';brand.appendChild(h);
+    line(brand,'Nome',value.brand.vaultName);line(brand,'Descrição',value.brand.vaultDescription);line(brand,'Cor',value.brand.accentColor);
+    for(const field of ['logoImage','iconImage']){if(typeof value.brand[field]==='string'&&/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value.brand[field])){
+      const img=document.createElement('img');img.src=value.brand[field];img.alt=field==='logoImage'?'Logotipo':'Ícone';img.style.cssText='width:72px;height:72px;object-fit:contain;margin:8px';brand.appendChild(img);
+    }}
+  }
+  if(value.settings){const h=document.createElement('h3');h.textContent='Preferências e e-mails';prefs.appendChild(h);
+    line(prefs,'Tema',value.settings.theme);line(prefs,'Visualização',value.settings.view);
+    const projects=Array.isArray(value.settings.projects)?value.settings.projects:[];
+    line(prefs,'Projetos',projects.join(', '));
+    const mails=Array.isArray(value.settings.emails)?value.settings.emails:[];
+    for(const entry of mails){if(entry&&typeof entry.email==='string')line(prefs,'E-mail cadastrado',entry.email+(entry.label?' ('+entry.label+')':''));}
+  }
+}
+async function unpack(value,pass){
+  if(value&&value.format==='meu-cofre-portable-backup'&&value.version===2){
+    const kdf=value.kdf,cipher=value.cipher;
+    if(!kdf||kdf.name!=='PBKDF2'||kdf.hash!=='SHA-256'||kdf.iterations!==ITER||!cipher||cipher.name!=='AES-256-GCM')throw Error('Formato portátil desconhecido');
+    const salt=bytes(kdf.salt),iv=bytes(cipher.iv),data=bytes(cipher.data);
+    if(salt.length!==16||iv.length!==12||data.length>MAX)throw Error('Parâmetros inválidos');
+    try{const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:ab(iv)},await passwordKey(pass,kdf.salt),ab(data));
+      const content=JSON.parse(dec.decode(plain));
+      if(content.version!==2||!Array.isArray(content.items)||content.items.length>500)throw Error('Conteúdo inválido');
+      return {items:content.items,settings:content.settings,brand:content.brand,version:2};
+    }catch{throw Error('Senha do backup incorreta ou arquivo danificado');}
+  }
+  if(value&&value.format==='drilemoz-vault-backup'&&value.version===1&&Array.isArray(value.items)&&value.envelope&&value.items.length<=500){
+    const wrap=pass.startsWith('DV1-')?value.envelope.recovery:value.envelope.password;
+    const key=pass.startsWith('DV1-')?await recoveryKey(pass,wrap.salt):await passwordKey(pass,wrap.salt);
+    let dek;try{dek=await crypto.subtle.decrypt({name:'AES-GCM',iv:ab(bytes(wrap.iv))},key,ab(bytes(wrap.data)))}
+    catch{throw Error('Senha/código da instalação de origem inválidos ou arquivo danificado');}
+    const itemKey=await crypto.subtle.importKey('raw',dek,'AES-GCM',false,['decrypt']);
+    const items=[];for(const r of value.items){
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:ab(bytes(r.iv))},itemKey,ab(bytes(r.data)));
+      const item=JSON.parse(dec.decode(plain));if(item.id!==r.id)throw Error('Registro não corresponde ao backup');items.push(item);
+    }
+    let settings=null;if(value.settings){const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:ab(bytes(value.settings.iv))},itemKey,ab(bytes(value.settings.data)));settings=JSON.parse(dec.decode(plain));}
+    return {items,settings,brand:null,version:1};
+  }
+  throw Error('Formato de backup não reconhecido');
+}
+$('unlock').addEventListener('click',async()=>{const message=$('message');message.textContent='';$('results').hidden=true;$('items').replaceChildren();$('settings').replaceChildren();$('brand').replaceChildren();
+  try{if(!crypto.subtle)throw Error('Web Crypto indisponível para arquivo local neste navegador. Tente outro navegador local compatível.');
+    const f=$('file').files?.[0];if(!f||f.size>MAX)throw Error('Escolha um backup de até 10 MB');
+    const value=JSON.parse(await f.text());const result=await unpack(value,$('pass').value);
+    if(!result.items.every(it=>it&&typeof it==='object'&&typeof it.id==='string'))throw Error('Dados inválidos');
+    for(const item of result.items)show(item,$('items'));
+    renderExtra(result);$('pass').value='';$('results').hidden=false;
+    message.textContent=`Backup v${result.version}: ${result.items.length} registro(s) recuperados localmente.`;
+  }catch(e){message.textContent='Não foi possível abrir: '+(e instanceof Error?e.message:'falha de leitura');$('results').hidden=true;$('items').replaceChildren();$('settings').replaceChildren();$('brand').replaceChildren();}
+});
 </script></body></html>

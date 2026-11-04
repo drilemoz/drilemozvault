@@ -31,7 +31,7 @@ test('identidade não modifica formatos de criptografia, backup ou recuperação
   const crypto=readFileSync('src/lib/crypto-client.ts','utf8');
   const page=readFileSync('src/app/page.tsx','utf8');
   assert.match(crypto,/DV1-/);
-  assert.match(page,/format:'drilemoz-vault-backup'/);
+  assert.match(readFileSync('src/lib/portable-backup.ts','utf8'),/drilemoz-vault-backup/);
   assert.match(page,/Nome do cofre/);
   assert.match(page,/InstanceIdentityPanel/);
 });
