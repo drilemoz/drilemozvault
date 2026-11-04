@@ -1,4 +1,13 @@
-# Registro de validação — v0.4.3 (04/11/2026)
+# Registro de validação — v0.4.4 (04/11/2026)
+
+- Removida exigência de `VAULT_SETUP_TOKEN` em cadastro; token Vercel continua conferido com projeto real antes de emitir autorização.
+- Cookie temporário tem assinatura HMAC e expiração, é limitado ao projeto, `HttpOnly`, `SameSite Strict` e `Secure` em produção.
+- O código de recuperação não é gerado antes da autorização. Conta única, senha única, recuperação e backups preservados.
+- **Testes executados:** `npm test` **37/37 aprovados**; `python3 tools/verify_project.py` **aprovado**; análise sintática de **27 arquivos TypeScript/TSX** sem erros com o compilador global. `npm install --offline` não conseguiu instalar `@types/node` (`ENOTCACHED`). Portanto `npm run typecheck`, `npm audit` e `npm run build` permanecem pendentes no CI. Integração real Vercel/Atlas não executada.
+
+---
+
+# Registro anterior — v0.4.3 (04/11/2026)
 
 - Cadastro com uma senha, login com desbloqueio automático, compatibilidade com contas legadas e recuperação em duas fases incluídos no código.
 - Testes criptográficos da troca de senha preservando dados e backup v1: **32/32 aprovados** com `npm test`, incluindo testes de contrato da tela e da API de recuperação.

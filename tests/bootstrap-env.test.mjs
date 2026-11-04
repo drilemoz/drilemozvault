@@ -36,7 +36,7 @@ test('rejeita aspas quebradas, banco proibido e arquivo acima do limite', () => 
 test('interface disponibiliza importar ENV, colar, limpar e mostrar nos dois campos de bootstrap', () => {
   const page=readFileSync(new URL('../src/app/page.tsx', import.meta.url),'utf8');
   assert.match(page,/function BootstrapSecretField\(/);
-  assert.equal((page.match(/<BootstrapSecretField\s+label=/g)||[]).length,2);
+  assert.equal((page.match(/<BootstrapSecretField\s+label=/g)||[]).length,3); // Assistente, MongoDB e reautorização
   assert.match(page,/>Importar ENV</);
   assert.match(page,/navigator\.clipboard\.readText\(\)/);
   assert.match(page,/>Colar</);

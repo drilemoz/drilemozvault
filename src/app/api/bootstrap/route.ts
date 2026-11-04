@@ -5,6 +5,7 @@ import { json, body } from '@/lib/http';
 import { bootstrapMetadata, makeProductionEnv, validateAtlasInput } from '@/lib/bootstrap-config';
 import { authorizedDatabases, inspectVaultSchema, prepareVaultSchema, VAULT_COLLECTIONS } from '@/lib/bootstrap-schema';
 import { users } from '@/lib/mongo';
+import { setSetupAccess } from '@/lib/setup-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,7 +14,7 @@ export async function GET() {
   return json({ ...bootstrapMetadata(), needsRedeploy: true });
 }
 
-type BootstrapAction = 'test' | 'inspect' | 'prepare' | 'save' | 'redeploy';
+type BootstrapAction = 'test' | 'inspect' | 'prepare' | 'save' | 'redeploy' | 'authorize';
 type VercelProject = { id?: unknown; name?: unknown };
 
 function vercelScope(): {projectId: string; teamId?: string; scope: string} {
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     const data = await body(req); // Same-Origin and JSON only.
     const action = data.action as BootstrapAction;
     const token = data.vercelToken;
-    if (!['test', 'inspect', 'prepare', 'save', 'redeploy'].includes(action) ||
+    if (!['test', 'inspect', 'prepare', 'save', 'redeploy', 'authorize'].includes(action) ||
         typeof token !== 'string' || !/^[\w.-]{20,512}$/.test(token)) {
       return json({ error: 'Confira o token da Vercel e a operação solicitada.' }, 400);
     }
@@ -60,6 +61,28 @@ export async function POST(req: NextRequest) {
     const project = await verifyProjectAccess(token, projectId, scope);
     if (!project) return json({ error: 'Token sem acesso ao projeto Vercel implantado.' }, 403);
     if (await alreadyHasOwner()) return json({ error: 'Instalação encerrada: o cofre já possui administrador.' }, 409);
+
+    // Para quem já concluiu a ligação com o Atlas (inclusive versões anteriores),
+    // basta confirmar o MESMO token temporário da Vercel. Não existe um segundo
+    // token de ativação digitado pelo usuário.
+    if (action === 'authorize') {
+      let signingSecret = process.env.SESSION_SECRET;
+      let needsRedeploy = false;
+      if (!signingSecret || signingSecret.length < 32) {
+        signingSecret = randomBytes(32).toString('hex');
+        const envResponse = await fetch(`https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/env?upsert=true${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify([{key:'SESSION_SECRET',value:signingSecret,type:'sensitive',target:['production']}]),
+          cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
+        });
+        if (!envResponse.ok) return json({error:'Não foi possível configurar a sessão na Vercel.'}, 502);
+        needsRedeploy = true;
+      }
+      const result = json({ authorized: !needsRedeploy, needsRedeploy });
+      setSetupAccess(result, signingSecret, projectId);
+      return result;
+    }
 
     // Optional attempt to trigger a NEW Production build. A response means
     // "requested", never "READY"; manual redeploy is always available.
@@ -123,11 +146,10 @@ export async function POST(req: NextRequest) {
         return json({ error: 'Prepare as três coleções no passo anterior antes de salvar as ENV.' }, 409);
       }
       step = 'save';
-      const setupToken = randomBytes(32).toString('hex');
       const sessionSecret = process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32
         ? undefined : randomBytes(32).toString('hex');
       const env = makeProductionEnv({ uri: data.mongoUri as string, database: data.database as string,
-        setupToken, sessionSecret });
+        sessionSecret });
       const response = await fetch(`https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/env?upsert=true${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -135,7 +157,9 @@ export async function POST(req: NextRequest) {
         cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) return json({ error: 'A Vercel não confirmou as ENV. Verifique os nomes no projeto antes de tentar novamente.' }, 502);
-      return json({ saved: true, setupToken, needsRedeploy: true, savedNames: env.map(v => v.key) });
+      const result = json({ saved: true, needsRedeploy: true, savedNames: env.map(v => v.key) });
+      setSetupAccess(result, sessionSecret ?? process.env.SESSION_SECRET!, projectId);
+      return result;
     } catch {
       const message = step === 'connect' ? 'Conexão com o Atlas indisponível. Confira usuário, senha, rede e cluster.' :
         step === 'inspect' ? 'Não foi possível consultar as coleções do banco com este usuário.' :

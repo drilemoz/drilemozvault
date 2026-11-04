@@ -36,7 +36,9 @@ export default function Page(){
   const [username,setUsername]=useState('');
   const [envelope,setEnvelope]=useState<VaultEnvelope|null>(null);
   const [key,setKey]=useState<CryptoKey|null>(null);
-  const [setupToken,setSetupToken]=useState('');
+  const [setupAuthorized,setSetupAuthorized]=useState(false);
+  const [setupNotice,setSetupNotice]=useState('');
+  const [setupVercelToken,setSetupVercelToken]=useState('');
   const [bootstrapStep,setBootstrapStep]=useState(0);
   const [bootstrapVercelToken,setBootstrapVercelToken]=useState('');
   const [bootstrapMongoUri,setBootstrapMongoUri]=useState('');
@@ -73,7 +75,13 @@ export default function Page(){
   useEffect(()=>{void (async()=>{
     try{
       const status=await call<{initialized:boolean}>('/api/status');
-      if(!status.initialized){setMode('setup');return;}
+      if(!status.initialized){
+        try {
+          const access=await call<{authorized:boolean}>('/api/auth/setup');
+          setSetupAuthorized(access.authorized);
+        } catch { setSetupAuthorized(false); }
+        setMode('setup');return;
+      }
       try{
         const user=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/me');
         fromData(user,setUsername,setEnvelope);setMode('locked');
@@ -184,12 +192,11 @@ export default function Page(){
   async function saveBootstrap() {
     await perform(async () => {
       if (!bootstrapPrepared) throw new Error('Prepare as coleções do banco antes de salvar.');
-      const result=await call<{saved:boolean;setupToken:string}>('/api/bootstrap','POST',{
+      const result=await call<{saved:boolean}>('/api/bootstrap','POST',{
         action:'save',vercelToken:bootstrapVercelToken,
         mongoUri:bootstrapMongoUri,database:bootstrapDb,
       });
-      if (!result.saved || !result.setupToken) throw new Error('A configuração não foi confirmada.');
-      setSetupToken(result.setupToken);
+      if (!result.saved) throw new Error('A configuração não foi confirmada.');
       setBootstrapSaved(true);
       setBootstrapStep(4);
       // The Atlas connection is no longer required in browser memory.
@@ -208,10 +215,24 @@ export default function Page(){
       setBootstrapVercelToken('');
     });
   }
+  async function authorizeSetup(){await perform(async()=>{
+    const result=await call<{authorized:boolean;needsRedeploy:boolean}>('/api/bootstrap','POST',{
+      action:'authorize',vercelToken:setupVercelToken,
+    });
+    setSetupVercelToken('');
+    setSetupAuthorized(result.authorized);
+    setSetupNotice(result.needsRedeploy
+      ? 'A sessão inicial foi preparada. Publique um novo deploy de Produção (READY), atualize esta página e continue.'
+      : 'Instalação autorizada neste navegador. Agora crie sua conta.');
+  });}
   async function setupPrepare(){await perform(async()=>{
-    if(loginPassword.length<10||loginPassword.length>256||username.length<3||setupToken.length<32){
-      throw new Error('Confira os campos. Token: 32+ caracteres; senha: mínimo 10 e máximo 256.');
+    if(loginPassword.length<10||loginPassword.length>256||username.length<3){
+      throw new Error('Confira o nome de usuário e a senha (10 a 256 caracteres).');
     }
+    // Confere o direito de ativação ANTES de gerar o código de recuperação.
+    const access=await call<{authorized:boolean}>('/api/auth/setup');
+    setSetupAuthorized(access.authorized);
+    if(!access.authorized) throw new Error('Autorize a instalação com seu token da Vercel antes de continuar.');
     const code=generateRecoveryCode();setRecoveryCode(code);setAck(false);setMode('recovery-display');
   });}
   async function finishSetup(){await perform(async()=>{
@@ -220,10 +241,10 @@ export default function Page(){
     const result=await createVault(loginPassword,recoveryCode);
     const verifier=await recoveryVerifier(recoveryCode);
     const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/setup','POST',{
-      username,setupToken,loginPassword,envelope:result.envelope,recoveryVerifier:verifier,
+      username,loginPassword,envelope:result.envelope,recoveryVerifier:verifier,
     });
     fromData(data,setUsername,setEnvelope);setKey(result.key);setItems([]);
-    setSetupToken('');setLoginPassword('');setVaultPassword('');setSection('records');setSettings({...defaultOnlineSettings,projects:[]});setSettingsReadFailed(false);setMode('open');
+    setSetupAuthorized(false);setSetupVercelToken('');setLoginPassword('');setVaultPassword('');setSection('records');setSettings({...defaultOnlineSettings,projects:[]});setSettingsReadFailed(false);setMode('open');
   });}
   async function login(){await perform(async()=>{
     const data=await call<{username:string;envelope:VaultEnvelope}>('/api/auth/login','POST',{username,loginPassword});
@@ -349,7 +370,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.3</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ</b><small>VAULT / v0.4.4</small></span></div>
       <div className="headerRight"><span className="statusPill"><span className="statusDot"/> EM DESENVOLVIMENTO</span>
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
     </header>
@@ -381,9 +402,7 @@ export default function Page(){
         <button className="primary" onClick={()=>location.reload()}>Verificar novamente</button>
       </> : bootstrapSaved ? <>
         <h1>Banco preparado e configuração salva.</h1>
-        <p className="muted">Seu token de ativação será necessário para criar a primeira conta. Guarde-o agora: depois que sair desta página, ele não será exibido novamente.</p>
-        <div className="recoveryCode" role="status">{setupToken}</div>
-        <div className="bootstrapButtons"><button className="secondary" onClick={()=>void copySecret(setupToken)}>Copiar token de ativação</button></div>
+        <p className="muted">Instalação autorizada neste navegador. Não existe outro token para copiar ou digitar no cadastro da conta.</p>
         <div className="info">As ENV da Vercel foram cadastradas para <b>Produção</b>, mas o site atual ainda usa a configuração antiga. É obrigatório publicar uma nova versão. O status do novo deploy precisa chegar a <b>READY</b> antes de prosseguir.</div>
         {bootstrapDeployRequested && <p className="positiveMessage" role="status">A Vercel aceitou o pedido de um novo deploy. Verifique se ele ficou READY no painel, pois o pedido não confirma a publicação.</p>}
         <div className="bootstrapButtons">
@@ -393,7 +412,7 @@ export default function Page(){
         <details className="setupHelp"><summary>Como conferir o novo deploy e continuar?</summary><ol>
           <li>Vercel → projeto → <b>Deployments</b>. Se a solicitação automática falhar, escolha <b>Redeploy</b> no último deploy de Produção.</li>
           <li>Confirme que o status é <b>READY</b> e que as variáveis existem em <b>Production</b>.</li>
-          <li>Volte ao site, atualize e informe o token de ativação para criar seu usuário, sua senha e o código de recuperação offline.</li>
+          <li>Volte ao site e atualize. A autorização será reconhecida automaticamente neste navegador. Se ela expirar, basta reautorizar com o token da Vercel.</li>
           <li>Revogue o token temporário em <b>Account → Tokens</b> depois de terminar a instalação.</li>
         </ol></details>
         <button className="secondary full" onClick={()=>{setBootstrapVercelToken('');location.reload();}}>Já está READY? Verificar site</button>
@@ -462,9 +481,9 @@ export default function Page(){
         <h1>Confira e salve.</h1>
         <p className="muted">Banco <b>{bootstrapDb}</b> preparado. As três coleções existem e foram verificadas:</p>
         <div className="preparedList">{bootstrapCollections.map(c=><div key={c}>✓ <code>{c}</code></div>)}</div>
-        <p className="muted">A Vercel receberá as variáveis <code>MONGODB_URI</code> (Secret), <code>MONGODB_DB</code> (Config), <code>VAULT_SETUP_TOKEN</code> (Secret) e, se necessário, <code>SESSION_SECRET</code> (Secret).</p>
+        <p className="muted">A Vercel receberá <code>MONGODB_URI</code> (Secret), <code>MONGODB_DB</code> (Config) e, se necessário, <code>SESSION_SECRET</code> (Secret). Não é necessário criar outro token de ativação.</p>
         <details className="setupHelp" open><summary>Onde encontrar essas variáveis depois?</summary>
-          <p>Abra <a href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Vercel → projeto → Settings → Environment Variables</a>. Os valores Secret não poderão ser recuperados pelo painel. O token de ativação será mostrado uma vez depois de salvar.</p>
+          <p>Abra <a href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Vercel → projeto → Settings → Environment Variables</a>. Os valores Secret não poderão ser recuperados pelo painel. A permissão de ativação fica em cookie temporário protegido, somente neste navegador.</p>
         </details>
         <div className="bootstrapButtons"><button className="secondary" onClick={()=>setBootstrapStep(2)}>Voltar</button><button className="primary" disabled={busy||!bootstrapPrepared} onClick={()=>void saveBootstrap()}>{busy?'Salvando…':'Salvar configuração'}</button></div>
       </>}
@@ -472,11 +491,20 @@ export default function Page(){
     {mode==='setup'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CONFIGURAÇÃO INICIAL · CONTA</span><h1>Crie seu cofre pessoal.</h1><p className="muted">Uma única conta, sem e-mail e sem celular. Use dados fictícios até concluir a auditoria de segurança.</p>
       <form onSubmit={e=>{e.preventDefault();void setupPrepare();}} className="formGrid">
         <Field label="Usuário" value={username} onChange={setUsername} placeholder="usuario" autoComplete="username"/>
-        <AccountSecretField label="Token de ativação (VAULT_SETUP_TOKEN)" value={setupToken} onChange={setSetupToken} minimum={32} maximum={512} autoComplete="off"/>
-        <details className="setupHelp"><summary>Onde conseguir o token de ativação?</summary><p>Ele aparece uma única vez na última tela da instalação guiada, depois de salvar as variáveis na Vercel. É diferente do token de acesso Vercel. Se perdeu o token, a recuperação exige o proprietário da hospedagem; não cole a chave em chats ou imagens.</p></details>
+        {setupAuthorized ? <div className="positiveMessage" role="status">Instalação autorizada. Nenhum segundo token é necessário.</div> :
+          <div className="setupAuthorization">
+            <p className="muted">Para criar a primeira conta, confirme uma vez o acesso ao projeto pela Vercel. Se acabou de concluir a instalação neste navegador, a autorização é reconhecida automaticamente.</p>
+            <BootstrapSecretField label="Token temporário da Vercel" value={setupVercelToken} onChange={setSetupVercelToken}
+              onError={setError} placeholder="Cole o token utilizado na instalação" disabled={busy}/>
+            <button className="secondary" type="button" disabled={busy||setupVercelToken.length<20} onClick={()=>void authorizeSetup()}>{busy?'Verificando…':'Autorizar criação da conta'}</button>
+            <details className="setupHelp"><summary>Onde conseguir o token da Vercel?</summary>
+              <p>Em <a href="https://vercel.com/account/tokens" target="_blank" rel="noopener noreferrer">Vercel → Account → Tokens</a>. Use um token temporário com acesso ao projeto e revogue-o após a instalação.</p>
+            </details>
+          </div>}
+        {setupNotice&&<p className="info" role="status">{setupNotice}</p>}
         <AccountSecretField label="Senha de acesso" value={loginPassword} onChange={setLoginPassword} minimum={10} maximum={256} autoComplete="new-password"/>
         <div className="info">Uma senha para entrar e abrir o cofre. Mínimo 10 caracteres. O servidor valida um hash e o navegador usa a senha para desbloquear os dados criptografados.</div>
-        <button className="primary" disabled={busy}>{busy?'Preparando…':'Gerar chave de recuperação'}</button>
+        <button className="primary" disabled={busy||!setupAuthorized}>{busy?'Preparando…':'Gerar chave de recuperação'}</button>
       </form><button className="linkButton" type="button" onClick={()=>void startBootstrap()}>Reconfigurar conexão antes de criar a conta</button></div></main>}
     {mode==='recovery-display'&&<main className="authwrap"><div className="panel authpanel"><span className="eyebrow">CÓDIGO DE EMERGÊNCIA</span><h1>Guarde fora do celular.</h1><p className="muted">Anote em papel e guarde em local seguro. Se perder o aparelho e o e-mail, este código permite recuperar o acesso e os registros.</p>
       <div className="recoveryCode">{recoveryCode}</div><button className="secondary" onClick={()=>void copySecret(recoveryCode)}>Copiar código</button>

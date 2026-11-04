@@ -1,10 +1,20 @@
-# Segurança e modelo de ameaças — Drilemoz Vault v0.2.2
+# Segurança e modelo de ameaças — Drilemoz Vault
+
+## 0.4.4 — autorização temporária para criar a primeira conta
+
+- O fluxo de primeira instalação requer **apenas a autorização Vercel**. Após verificar o token via API oficial para o projeto implantado, o backend emite um cookie de instalação `HttpOnly`, `SameSite=Strict`, `Secure` em produção, HMAC-SHA256 com `SESSION_SECRET`, escopo do projeto e duração máxima de 48 horas. O cookie **não** contém token Vercel, URI do Atlas, senha nem dados da chave de recuperação. O navegador não tem acesso via JavaScript ao cookie.
+- O cookie é emitido após salvar as ENV ou mediante reautorização com token Vercel em uma instalação já preparada. A API de cadastro exige cookie válido e impede segunda conta pelo `_id: owner`. O cookie é apagado depois da criação da conta. A tela verifica a autorização antes de gerar a chave de recuperação.
+- `VAULT_SETUP_TOKEN` deixou de ser necessário. Valores legados podem permanecer na Vercel sem serem usados pela aplicação; não são apagados automaticamente. Se o navegador perder o cookie, o administrador poderá reautorizar com o token da Vercel; não existe cadastro público.
+- `SESSION_SECRET` ainda é obrigatório para assinar sessões e autorização. Se estiver ausente em um deploy antigo, a reautorização tenta cadastrá-lo pela API da Vercel e exige novo deploy antes de prosseguir.
+- **Limites:** a autorização não dispensa o cuidado com token Vercel digitado em site confiável, HTTPS, controles de abuso/rate limiting e auditoria independente. O cookie temporário permite ativação em seu navegador por até 48 horas enquanto não houver administrador.
+
+## Modelo anterior e proteções mantidas
 
 A v0.2.0 adiciona preferências e projetos cifrados com a mesma chave do cofre. Mantém o protocolo de criptografia e a autenticação existentes. Isso **não** constitui auditoria de segurança.
 
 ## Garantias projetadas (ainda não auditadas)
 
-1. O cadastro inicial exige um token servidor com 32+ caracteres e é bloqueado após configurar um único usuário.
+1. O cadastro inicial exige autorização temporária já validada pela Vercel (0.4.4) e é bloqueado após configurar um único usuário. Não há um segundo token digitado no cadastro.
 2. Senhas de login: derivação `scrypt` com N=32768,r=8,p=3, salt aleatório; 5 falhas consecutivas bloqueiam a conta por 15 minutos (atenção: bloqueio global pode ser abusado para DoS).
 3. Cookie de sessão autenticado por HMAC-SHA256, `HttpOnly`, `SameSite=Strict`, `Secure` em produção, expira após oito horas; autenticação e autorização repetidas em cada endpoint. Não existe cadastro público.
 4. Mesma origem exigida para métodos de escrita e JSON; CSP com nonce por página, `frame-ancestors none`, `connect-src self`, sem CDN/scripts externos.
@@ -76,7 +86,7 @@ Categorias de conectividade não identificam automaticamente bloqueio por IP; va
 
 - Os campos do token de ativação, login e senha mestra são ocultos por padrão; a alternância Mostrar/Ocultar é individual e apenas temporária no componente. A contagem de caracteres mostra comprimento, não o conteúdo.
 - A criação de novas credenciais de login e cofre passa a aceitar 10 a 256 caracteres; a senha de login também segue a regra na recuperação. Permitir 10 caracteres reduz a margem contra ataques por tentativa, especialmente para senhas previsíveis; prefira frases-senha únicas e longas. O bloqueio de tentativas existente não deve ser removido.
-- Nenhum valor secreto é salvo em `localStorage`, cookies do cliente, logs ou atributos de URL. O token de ativação ainda precisa coincidir com o Secret da Vercel.
+- Senhas de usuário e tokens da Vercel não são salvos em `localStorage`, cookies ou logs. O cookie de instalação 0.4.4 contém apenas dados de autorização assinados, nunca os próprios tokens ou senhas.
 - Envelopes criptográficos anteriores continuam válidos; não reescrever envelopes/backup ao alterar a interface. A versão segue em desenvolvimento e não está auditada para credenciais reais.
 
 ## Senha única 0.4.3 — compromisso escolhido pelo usuário

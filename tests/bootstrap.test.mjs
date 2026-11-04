@@ -28,16 +28,15 @@ test('impede destinos arbitrários, URL sem autenticação e downgrade de TLS', 
 test('grava URI somente como Secret na Produção, sem revelar outro segredo', () => {
   const items = makeProductionEnv({
     uri, database: 'drilemoz_vault', sessionSecret: 'SOMENTE_TESTE_' + 'A'.repeat(64),
-    setupToken: 'SOMENTE_TESTE_' + 'B'.repeat(64),
   });
-  assert.deepEqual(items.map(x => x.key), ['MONGODB_URI','MONGODB_DB','SESSION_SECRET','VAULT_SETUP_TOKEN']);
+  assert.deepEqual(items.map(x => x.key), ['MONGODB_URI','MONGODB_DB','SESSION_SECRET']);
   for (const x of items) assert.deepEqual(x.target, ['production']);
   for (const x of items.filter(x => x.key !== 'MONGODB_DB')) assert.equal(x.type, 'sensitive');
   assert.equal(items.find(x => x.key === 'MONGODB_DB')?.type, 'encrypted');
 });
 
 test('preserva SESSION_SECRET se já estiver configurado no deployment', () => {
-  const items = makeProductionEnv({ uri, database:'drilemoz_vault',setupToken:'FICTICIO'.repeat(12) });
+  const items = makeProductionEnv({ uri, database:'drilemoz_vault', });
   assert.ok(!items.some(x => x.key === 'SESSION_SECRET'));
 });
 

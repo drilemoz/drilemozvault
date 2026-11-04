@@ -1,6 +1,6 @@
 # Regras de evolução do Drilemoz Vault
 
-- Versão atual: 0.4.3; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
+- Versão atual: 0.4.4; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
 - Nunca introduzir credenciais reais em código, fixtures, documentação, logs ou ZIP; usar somente placeholders.
 - Proteger as ENV Vercel e dados no MongoDB; senha única é enviada por HTTPS para autenticação com hash no servidor e usada localmente para derivar a chave; o código de recuperação permanece apenas com o usuário (servidor recebe verificador).
 - Preservar login sem e-mail/SMS e recuperação offline como requisitos de arquitetura.
@@ -19,3 +19,5 @@
 - Conta 0.4.2: contadores e alternância Mostrar/Ocultar no token de ativação e nas duas senhas; mínimo de 10 caracteres para login e cofre, sem teto inseguro de 10 (limite superior 256). Aplicar a mesma política na recuperação, no backend e na criação criptográfica.
 
 - Conta 0.4.3: um único campo de senha (10 a 256 caracteres) no cadastro, autenticação e desbloqueio automático. Contas antigas com senhas distintas continuam acessíveis pelo desbloqueio legado/código de recuperação. Recuperação reembrulha a mesma chave e atualiza hash+envelope em uma operação; preservar backup v1 e salt/KDF distintos.
+
+- Conta 0.4.4: autorização da instalação verificada pela Vercel é mantida por cookie HttpOnly de vida curta, assinado com SESSION_SECRET e restrito ao projeto. Não exigir VAULT_SETUP_TOKEN ao criar conta; se a autorização antiga não existir, pedir somente o token Vercel para emitir nova autorização. Antes de gerar código de recuperação, validar autorização no backend. Após criar a conta, limpar cookie de instalação.

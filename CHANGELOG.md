@@ -1,3 +1,12 @@
+## 0.4.4 — instalação sem segundo token (04/11/2026)
+
+- Removido o campo `VAULT_SETUP_TOKEN` do cadastro e a dependência dessa ENV na API.
+- Após validar o token Vercel na instalação, o servidor emite cookie temporário `HttpOnly`, `SameSite=Strict`, assinado com `SESSION_SECRET`, restrito ao projeto e com duração de até 48 horas. Cookie não contém tokens da Vercel nem credenciais Atlas.
+- Cadastro só gera a chave de recuperação depois de confirmar autorização no servidor.
+- Instalações iniciadas em versões anteriores podem reautorizar a criação com um token Vercel, sem recriar banco ou coleções.
+- Ao criar a conta, o cookie temporário é apagado e outras tentativas são bloqueadas pela existência do administrador.
+- Mantidos login com uma senha, recuperação offline, criptografia, backup e configurações online; CI completo e teste real Vercel/Atlas continuam pendentes.
+
 ## 0.4.3 — senha única para acesso e cofre (04/11/2026)
 
 - Cadastro exige apenas token de ativação, usuário e uma senha de 10 a 256 caracteres, com contador e Mostrar/Ocultar.

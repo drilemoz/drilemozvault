@@ -31,7 +31,7 @@ O backend recebe apenas `{iv, data}` cifrados. Quando não houver configuração
 
 ## Configuração de infraestrutura fora da base
 
-Estas variáveis são necessárias **antes** de conectar ao banco e, por isso, permanecem na Vercel: `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET` e `VAULT_SETUP_TOKEN`.
+Estas variáveis permanecem na Vercel: `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET`. `VAULT_SETUP_TOKEN` é legado e não é necessário na versão 0.4.4.
 
 Não guarde credenciais de serviço em `vault_settings`. Use as funções de registro cifrado para valores que precisam aparecer no seu cofre pessoal. Não exponha credenciais em `NEXT_PUBLIC_` nem em código GitHub.
 
@@ -46,8 +46,12 @@ O assistente coleta a URI apenas transitoriamente, testa o Atlas e envia Secret/
 
 ## Instalação guiada 0.4.0
 
-A URI fica na Vercel. O assistente testa a conexão, lista os bancos autorizados quando permitido, aceita um nome novo e cria apenas as três coleções do Vault com índices. Se qualquer uma dessas coleções já possuir documentos, ele recusa a preparação para preservar dados; não há conversão automática de banco antigo. Após preparação, as ENV são salvas, um novo deploy é necessário e o token de ativação permite criar a conta.
+A URI fica na Vercel. O assistente testa a conexão, lista os bancos autorizados quando permitido, aceita um nome novo e cria apenas as três coleções do Vault com índices. Se qualquer uma dessas coleções já possuir documentos, ele recusa a preparação para preservar dados; não há conversão automática de banco antigo. Após preparação, as ENV são salvas, um novo deploy é necessário, e a autorização temporária do navegador, emitida após verificação do token Vercel, permite criar a conta.
 
 ## Atualização 0.4.3 — senha única
 
 Não há migração das coleções nem dos registros. O documento `users` ainda guarda hash da senha de autenticação com salt independente e o mesmo envelope v1 da chave cifrada; o navegador deriva a chave com a senha de acesso e outro salt. A recuperação troca o embrulho da chave sem mudar os registros ou o formato de backup.
+
+## Atualização 0.4.4 — ativação sem token extra
+
+Não há alteração das três coleções do cofre nem migração. A primeira criação de conta exige uma autorização temporária assinada, armazenada em cookie protegido com validade máxima de 48 horas; o cookie não é um documento do banco. Depois de criar `users/owner`, a permissão é apagada e novas criações são bloqueadas.

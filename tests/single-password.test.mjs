@@ -6,9 +6,10 @@ const route=readFileSync('src/app/api/auth/recover/route.ts','utf8');
 const crypto=readFileSync('src/lib/crypto-client.ts','utf8');
 test('cadastro usa uma senha e não bloqueia a igualdade de senhas',()=>{
   const setup=page.split("{mode==='setup'")[1].split("{mode==='recovery-display'")[0];
-  assert.equal((setup.match(/<AccountSecretField label=/g)||[]).length,2); // token + senha
+  assert.equal((setup.match(/<AccountSecretField label=/g)||[]).length,1); // somente senha
   assert.match(setup,/label="Senha de acesso"/);
   assert.doesNotMatch(setup,/label="Senha do cofre"/);
+  assert.doesNotMatch(setup,/Token de ativação \(VAULT_SETUP_TOKEN\)/);
   assert.doesNotMatch(page,/loginPassword===vaultPassword/);
   assert.match(page,/createVault\(loginPassword,recoveryCode\)/);
 });

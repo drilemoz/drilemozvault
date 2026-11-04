@@ -1,16 +1,18 @@
 import { NextRequest } from 'next/server';
 import { users } from '@/lib/mongo';
 import { body, json, error } from '@/lib/http';
-import { equal, goodPassword, goodUsername, newSalt, passwordDigest, setSession, sha256, validVerifier } from '@/lib/auth';
+import { goodPassword, goodUsername, newSalt, passwordDigest, setSession, sha256, validVerifier } from '@/lib/auth';
 import { isEnvelope } from '@/lib/validation';
+import { clearSetupAccess, hasSetupAccess } from '@/lib/setup-access';
 import type { UserRecord } from '@/lib/types';
 export const runtime = 'nodejs';
+export async function GET(req: NextRequest) {
+  return json({ authorized: hasSetupAccess(req) });
+}
 export async function POST(req: NextRequest) {
   try {
     const data = await body(req);
-    const setupToken = process.env.VAULT_SETUP_TOKEN;
-    if (!setupToken || setupToken.length < 32) return json({ error: 'Configuração inicial não habilitada.' }, 503);
-    if (typeof data.setupToken !== 'string' || !equal(data.setupToken, setupToken)) return json({ error: 'Código de ativação inválido.' }, 403);
+    if (!hasSetupAccess(req)) return json({ error: 'Autorize a criação da conta com o token temporário da Vercel.' }, 403);
     if (!goodUsername(data.username) || !goodPassword(data.loginPassword) || !isEnvelope(data.envelope) || !validVerifier(data.recoveryVerifier)) {
       return json({ error: 'Confira nome, senha e informações criptográficas.' }, 400);
     }
@@ -29,6 +31,7 @@ export async function POST(req: NextRequest) {
     }
     const response = json({ username: user.username, envelope: user.envelope }, 201);
     setSession(response, user);
+    clearSetupAccess(response);
     return response;
   } catch (e) { return error(e); }
 }

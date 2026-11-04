@@ -2,7 +2,7 @@
  * Never persist a MongoDB URI in MongoDB, project files, browser storage or logs.
  */
 export type BootstrapVariable = {
-  key: 'MONGODB_URI' | 'MONGODB_DB' | 'SESSION_SECRET' | 'VAULT_SETUP_TOKEN';
+  key: 'MONGODB_URI' | 'MONGODB_DB' | 'SESSION_SECRET';
   value: string;
   type: 'sensitive' | 'encrypted';
   target: ['production'];
@@ -31,7 +31,6 @@ export function validateAtlasInput(uri: unknown, database: unknown): boolean {
 export function makeProductionEnv(params: {
   uri: string;
   database: string;
-  setupToken: string;
   sessionSecret?: string;
 }): BootstrapVariable[] {
   const values: BootstrapVariable[] = [
@@ -41,7 +40,6 @@ export function makeProductionEnv(params: {
   if (params.sessionSecret) {
     values.push({ key: 'SESSION_SECRET', value: params.sessionSecret, type: 'sensitive', target: ['production'] });
   }
-  values.push({ key: 'VAULT_SETUP_TOKEN', value: params.setupToken, type: 'sensitive', target: ['production'] });
   return values;
 }
 

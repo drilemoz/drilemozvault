@@ -1,18 +1,24 @@
-# Drilemoz Vault — 0.4.3 (acesso com senha única)
+# Drilemoz Vault — 0.4.4 (ativação sem segundo token)
 
 Portal pessoal de credenciais em desenvolvimento, responsivo, feito em **Next.js 16.4.5 + React 19 + TypeScript**. Usa **MongoDB Atlas** para armazenar somente registros cifrados e envelopes de chaves. Permite acessar o cofre sem SMS, e-mail ou celular original.
 
 > ⚠️ **NÃO É UM GERENCIADOR DE SENHAS AUDITADO.** Ainda use credenciais fictícias até que a auditoria e os testes de segurança sejam concluídos. Proteção contra invasões ainda requer revisão de dependências, infraestrutura, testes autenticados, políticas de acesso e pentest independente. Repositório privado e criptografia não garantem imunidade a ataques.
 
+## 0.4.4 — ativação simplificada (04/11/2026)
+
+O cadastro exige **usuário + uma senha** e o código de recuperação offline. O segundo token `VAULT_SETUP_TOKEN` não é mais necessário para novas instalações. A instalação guiada valida seu acesso ao projeto por meio do token temporário da Vercel e grava uma autorização de curta duração em cookie HttpOnly, SameSite Strict, protegido por HMAC com `SESSION_SECRET` e limitado ao projeto; o cookie **não contém o token da Vercel**. Após o redeploy, o mesmo navegador reconhece a autorização por até 48 horas. Após criar a conta, a autorização de instalação é invalidada pelo encerramento do fluxo e o cookie é apagado.
+
+**Quem iniciou pela 0.4.3:** depois de instalar a atualização, informe apenas o **token temporário da Vercel** na seção de autorização do cadastro. Não refaça o cluster, as coleções nem a instalação. Se o servidor ainda não recebeu `SESSION_SECRET`, a própria autorização tenta cadastrá-lo na Vercel, e então exige novo deploy. O código de recuperação só é gerado **após** o servidor confirmar a autorização. Se o cookie expirar ou o navegador mudar, reautorize com o token Vercel. Tokens de versões anteriores que ainda existam em `VAULT_SETUP_TOKEN` ficam sem uso e podem ser removidos manualmente após confirmar a instalação.
+
 ## 0.4.3 — senha única, cadastro e acesso simplificados (04/11/2026)
 
-O cadastro pede **uma só senha**, de 10 a 256 caracteres, além do usuário e token de ativação. A senha permite fazer login e desbloquear automaticamente o cofre; ela é enviada por HTTPS para autenticação no servidor (que guarda somente um hash com scrypt) e também usada no navegador com PBKDF2 e salt distinto para abrir a chave criptográfica. A criptografia AES-256-GCM dos dados e o backup v1 continuam iguais.
+Desde a 0.4.4, o cadastro pede **uma só senha**, de 10 a 256 caracteres, além do usuário (o token de ativação separado foi eliminado). A senha permite fazer login e desbloquear automaticamente o cofre; ela é enviada por HTTPS para autenticação no servidor (que guarda somente um hash com scrypt) e também usada no navegador com PBKDF2 e salt distinto para abrir a chave criptográfica. A criptografia AES-256-GCM dos dados e o backup v1 continuam iguais.
 
 Na recuperação, o código offline permite trocar essa única senha sem recifrar os registros: o navegador reembrulha a chave localmente, e a API altera o hash e o envelope na mesma atualização. Contas antigas com duas senhas distintas continuam usando o desbloqueio legado e podem ser unificadas pelo fluxo de recuperação. A senha nunca é escrita em ENV, banco de dados em claro, localStorage ou logs. O código de recuperação continua necessário para recuperar uma senha esquecida, sem e-mail ou telefone.
 
 ## 0.4.2 — criação da conta mais clara (04/11/2026)
 
-Na etapa **Criar conta**, `VAULT_SETUP_TOKEN`, **senha de login** e **senha do cofre** mostram a contagem de caracteres digitados e um botão **Mostrar/Ocultar**. Os campos continuam ocultos por padrão, sem gravação em armazenamento local, logs ou URL. Mostrar um segredo o torna visível na tela; evite capturas e use o recurso somente em lugar privado.
+Na etapa **Criar conta**, a **senha única de acesso** mostra contador de caracteres e botão **Mostrar/Ocultar**. Os campos continuam ocultos por padrão, sem gravação em armazenamento local, logs ou URL. Mostrar um segredo o torna visível na tela; evite capturas e use o recurso somente em lugar privado.
 
 As duas senhas agora aceitam **10 caracteres como mínimo**, em vez de 12 (login) e 14 (cofre). **Dez não é um limite máximo**: o limite superior de cadastro é 256 caracteres, para não proibir senhas mais fortes. A regra foi alinhada no formulário, no backend (`goodPassword`), na criptografia (`createVault`) e na recuperação da senha de login. Contagens refletem o comprimento utilizado na validação JavaScript. Senhas já existentes, hashes, chaves e backups mantêm compatibilidade; nenhuma migração é necessária. Prefira uma senha longa, única e não reutilizada; esta redução de mínimo é uma escolha de usabilidade e não substitui auditoria.
 
@@ -38,8 +44,8 @@ A instalação é dividida em **cinco etapas** e cada tela contém ajuda acessí
 1. **Vercel:** obtenha um token em [vercel.com/account/tokens](https://vercel.com/account/tokens) → **Create Token**. Nome sugerido: `Drilemoz Vault - instalação`. Selecione o escopo que inclui o projeto, escolha expiração curta quando oferecida, copie uma única vez e cole no portal. **Este NÃO é um token GitHub.** Revogue-o no painel depois de terminar. O servidor verifica o acesso ao **VERCEL_PROJECT_ID da implantação atual** antes de iniciar qualquer alteração.
 2. **MongoDB Atlas:** entre em [cloud.mongodb.com](https://cloud.mongodb.com), abra o cluster → **Connect → Drivers → Node.js** e obtenha `mongodb+srv://...`. O usuário deve ter `readWrite` no banco escolhido (configuração em **Database Access**). Em **Network Access**, autorize apenas origens apropriadas — não abra acesso amplo para resolver erro. Troque senhas expostas anteriormente.
 3. **Banco:** após testar a URI, o assistente tenta listar **somente bases de dados autorizadas**. Se o Atlas não permitir a listagem, continua possível informar `drilemoz_vault` manualmente. O nome `admin`, `config`, `local` e `test` é recusado. O assistente só cria no banco escolhido as coleções `users`, `entries`, `vault_settings`; cria índices úteis e **nunca exclui coleções ou dados**. Recusa coleções do Vault já preenchidas.
-4. **Salvar infraestrutura:** a Vercel recebe `MONGODB_URI` como Secret, `MONGODB_DB` como Config, `VAULT_SETUP_TOKEN` como Secret e `SESSION_SECRET` como Secret quando ausente. São valores **exclusivos de Production** e a conexão não é guardada dentro do MongoDB. O token de ativação do cofre é mostrado uma vez.
-5. **Publicar e ativar:** o portal permite **solicitar** um novo deploy de Produção com o token Vercel ainda temporariamente na memória; essa solicitação não confirma que o deploy ficou `READY`. Se falhar, use Vercel → projeto → **Deployments → Redeploy**. Após o build ficar pronto, reabra o portal, informe o token de ativação e crie usuário, senhas e código de recuperação fora do celular.
+4. **Salvar infraestrutura:** a Vercel recebe `MONGODB_URI` como Secret, `MONGODB_DB` como Config e `SESSION_SECRET` quando ausente. São valores **exclusivos de Production** e a URI não é armazenada no MongoDB. O navegador recebe uma autorização temporária de instalação, sem outro token visível.
+5. **Publicar e ativar:** o portal permite **solicitar** um novo deploy de Produção, mas é preciso conferir `READY`. Se falhar, use **Deployments → Redeploy**. Depois, no mesmo navegador, crie o usuário, a senha única e o código de recuperação. Não é preciso digitar outro token; se a autorização tiver expirado, reautorize com um token da Vercel.
 
 **Importante:** a ativação automática não consegue criar ou pagar pelo cluster Atlas, editar as regras de IP ou garantir que a Vercel aplicou as novas ENV. O pedido de deploy não comprova funcionamento. Se o deploy falhar, nenhuma credencial será inserida no GitHub e os dados existentes no Atlas não serão apagados. Não reutilize o mesmo token de Vercel para operação contínua.
 
@@ -52,9 +58,9 @@ Agora é possível configurar a conexão **pelo navegador**, em um assistente pa
 1. Publique o Next.js em um **projeto Vercel pessoal**. Nas configurações de ENV, ative **Automatically expose System Environment Variables**, de modo que a função receba `VERCEL_PROJECT_ID`; gere um novo deploy de Produção. Sem essa variável, o assistente apenas orienta como habilitá-la. Se estiver usando equipe Vercel, o backend também consulta `VERCEL_ORG_ID` quando disponível.
 2. No portal, abra **Configurar conexão pelo site**. Informe um **Access Token Vercel de curta duração** com permissão sobre o projeto implantado. O token é utilizado somente para a chamada atual à API e não é gravado em cookies, banco, navegador ou ZIP. Revogue-o após a instalação.
 3. Informe `MONGODB_URI` obtida em Atlas → Connect → Drivers e `MONGODB_DB`. Por segurança, o assistente aceita somente `mongodb+srv://...@*.mongodb.net/` com credenciais válidas, TLS não desabilitado e banco lógico com nome validado. O backend testa conexão e recusa sobrescrever uma base que já possui administrador.
-4. Em **Gravar na Vercel**, a API cria/atualiza em **Production**: `MONGODB_URI` (Secret), `MONGODB_DB` (Config), `VAULT_SETUP_TOKEN` (Secret) e `SESSION_SECRET` (Secret, apenas se ainda faltar no deployment). A URI permanece **fora do MongoDB** para evitar o problema da dependência circular.
-5. Copie/anote o **token de ativação gerado uma única vez**, preferencialmente no papel. Ele será necessário depois do redeploy; a tela não o armazena. Na Vercel, faça **Redeploy Production**. Sem novo deploy, o servidor continuará com a configuração antiga.
-6. Reabra o site: após a conexão, informe o token de ativação, crie usuário, uma senha de acesso e código de recuperação offline. As configurações comuns (tema, projetos, visualização) permanecem no MongoDB em `vault_settings`, cifradas no navegador.
+4. Em **Gravar na Vercel**, a API cadastra `MONGODB_URI` (Secret), `MONGODB_DB` (Config) e `SESSION_SECRET` se faltar, somente em **Production**. A URI permanece **fora do MongoDB** para evitar a dependência circular.
+5. O navegador recebe uma autorização temporária (cookie HttpOnly). Faça **Redeploy Production** e aguarde `READY`. Não existe mais um token de ativação separado para copiar.
+6. Reabra o site **no mesmo navegador**: após a conexão, crie usuário, uma senha de acesso e o código de recuperação offline. Caso a autorização tenha expirado, use novamente apenas um token temporário da Vercel. As configurações comuns (tema, projetos, visualização) permanecem no MongoDB em `vault_settings`, cifradas no navegador.
 
 **Limites:** este assistente não configura automaticamente a lista de IPs permitidos no Atlas, não descobre senhas, não cria o cluster e não torna a hospedagem gratuita imune a ataques. Vercel Hobby tem saída de rede sem IP estável garantido. Se o Atlas não permitir a conexão, o teste falhará; não libere `0.0.0.0/0` como solução permanente para um cofre de credenciais. Se o cofre já contém um administrador, a reinstalação é bloqueada; mudanças de infraestrutura devem ser feitas pelos controles administrativos da Vercel.
 
@@ -71,7 +77,7 @@ Agora é possível configurar a conexão **pelo navegador**, em um assistente pa
 
 ### Como resolver a tela Serviço indisponível
 
-1. No **Meu Vercel → Projeto → Variáveis de ambiente**, confira se `MONGODB_URI` (Secret) e `MONGODB_DB` (Config) existem em **Production**. Sem essas duas variáveis, `/api/status` não consegue consultar a coleção `users`. Os outros dois segredos (`SESSION_SECRET`, `VAULT_SETUP_TOKEN`) também precisam existir para login/ativação, mas não são a primeira consulta da tela.
+1. No **Meu Vercel → Projeto → Variáveis de ambiente**, confira se `MONGODB_URI` (Secret) e `MONGODB_DB` (Config) existem em **Production**. Sem essas duas variáveis, `/api/status` não consegue consultar a coleção `users`. `SESSION_SECRET` continua necessário para login e autorização, mas não é a primeira consulta da tela. `VAULT_SETUP_TOKEN` é legado e não é mais exigido.
 2. Após cadastrar ou editar as ENV, execute **um novo deploy** de produção; alterações não são aplicadas retroativamente ao deploy já em execução.
 3. No Atlas, confirme que o cluster está ativo, que o usuário de banco tem permissão no banco escolhido, que a senha na URI é a atual e que o servidor tem acesso de rede permitido. **Não** autorize `0.0.0.0/0` como atalho permanente para um cofre.
 4. No painel Vercel, abra **Logs** do deploy de produção e procure o identificador exibido na tela em linhas que começam com `[vault-status]`. A categoria ajuda a separar ENV, formato, autenticação e conectividade sem expor credenciais.
@@ -95,7 +101,7 @@ O projeto agora tem três áreas dentro do cofre desbloqueado: **Registros**, **
 - O backup JSON v1 passa a trazer opcionalmente o documento cifrado de configuração. Na restauração, o sistema pergunta separadamente se deseja substituir as preferências online. Backups antigos sem essa informação continuam válidos.
 - Para instalar em outro aparelho, faça login e desbloqueie o cofre; as configurações online são carregadas após a abertura da chave. Não usamos `localStorage` para senhas nem para dados secretos.
 
-**Limite técnico:** não é possível guardar **tudo** dentro do MongoDB sem um segredo de inicialização. `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET` e `VAULT_SETUP_TOKEN` continuam configurados exclusivamente no backend da Vercel. Não existe uma tela que revele essas chaves.
+**Limite técnico:** não é possível guardar **tudo** dentro do MongoDB sem um segredo de inicialização. `MONGODB_URI`, `MONGODB_DB` e `SESSION_SECRET` permanecem no backend da Vercel. `VAULT_SETUP_TOKEN` não é exigido nas novas instalações. Não existe uma tela que revele essas chaves.
 
 ## Correção 0.1.1 (workflow 1)
 
@@ -105,7 +111,7 @@ O projeto agora tem três áreas dentro do cofre desbloqueado: **Registros**, **
 
 ## Recursos implementados
 
-- Primeira ativação com token do servidor `VAULT_SETUP_TOKEN`, usuário e senha única para login e cofre.
+- Primeira ativação autorizada pelo token temporário da Vercel, seguida de usuário e senha única; sem token de ativação separado.
 - Login por nome/senha sem depender de e-mail/telefone. Senha de autenticação armazenada no servidor com `scrypt` e salt; cookies de sessão HTTP-only, SameSite Strict, assinatura HMAC e expiração de 8 horas.
 - A senha única é enviada por HTTPS para autenticação; o servidor guarda apenas hash scrypt e salt. Separadamente, o navegador deriva a chave via PBKDF2-HMAC-SHA256 (600.000 iterações e salt distinto), e cifra registros com AES-256-GCM e IV novo em cada alteração.
 - Código de recuperação de 256 bits criado no navegador, guardado fora do celular. Pode redefinir a senha **de login** e desbloquear o cofre com a chave de recuperação, sem transmitir o código em claro ao servidor (envia apenas verificador derivado).
@@ -118,14 +124,13 @@ O projeto agora tem três áreas dentro do cofre desbloqueado: **Registros**, **
 
 1. Extraia o ZIP no computador ou no Termux e **envie os arquivos internos à raiz** do repositório GitHub privado já ligado à Vercel. Não publique o ZIP inteiro como arquivo do repositório. Não sobrescreva trabalho existente sem conferir o estado atual.
 2. Na Vercel, selecione **Next.js**, Node.js 22, Root Directory na raiz do repositório. O Vercel deve instalar as dependências com `npm install` e executar `npm run build`.
-3. No **Meu Vercel → Projeto → Variáveis de ambiente**, cadastre as quatro entradas abaixo para **Produção**. Seus valores reais não pertencem ao repositório:
+3. No **Meu Vercel → Projeto → Variáveis de ambiente**, cadastre as três entradas abaixo para **Produção** se não usar a instalação guiada. Seus valores reais não pertencem ao repositório:
 
 | Variável | Tipo | Como obter |
 |---|---|---|
 | `MONGODB_URI` | **Secret** | MongoDB Atlas → Cluster → Connect → Drivers → Node.js; substitua a senha do usuário da base na URI. |
 | `MONGODB_DB` | Config | `drilemoz_vault` |
 | `SESSION_SECRET` | **Secret** | Gere uma string aleatória forte de 32+ caracteres; exclusiva do projeto. |
-| `VAULT_SETUP_TOKEN` | **Secret** | Gere outra string aleatória forte de 32+ caracteres; exclusiva do projeto. |
 
 Você pode gerar um valor aleatório de 32 bytes com **Node.js/Termux**:
 
@@ -133,10 +138,10 @@ Você pode gerar um valor aleatório de 32 bytes com **Node.js/Termux**:
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Execute **duas vezes**, uma para cada Secret. Não publique os resultados, não use a mesma chave para ambos, e não cole valores reais aqui no chat.
+Execute apenas para gerar `SESSION_SECRET`, quando a instalação guiada não o cadastrar automaticamente. Não publique o resultado aqui ou no GitHub.
 
 4. Em **MongoDB Atlas**, use usuário dedicado com permissão `readWrite` somente no banco `drilemoz_vault`. A conexão utiliza TLS. Configure o acesso de rede conforme sua arquitetura e não suponha que liberar o banco para qualquer IP é isolamento.
-5. Faça um deploy. Quando o app abrir pela primeira vez, informe o usuário desejado e o `VAULT_SETUP_TOKEN`, crie sua senha de acesso única. Anote o código de recuperação em papel **antes** de ativar.
+5. Faça um deploy. Na primeira criação da conta, autorize com o token da Vercel se necessário, escolha usuário e senha de acesso e guarde o código de recuperação antes de ativar. O segundo token de ativação não existe mais.
 6. Cadastre somente exemplos falsos. Exporte um backup, feche a sessão e teste a recuperação usando outra janela do navegador e o arquivo offline.
 
 ### Testar localmente
