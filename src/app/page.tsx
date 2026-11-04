@@ -428,7 +428,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.13.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.13.1</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>

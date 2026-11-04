@@ -1,4 +1,5 @@
 import type { Db } from 'mongodb';
+import type { UserRecord } from './types';
 
 /** Exclui somente os dados do Meu Cofre na base já configurada, sem apagar coleções ou ENV.
  * A transação impede um reinício parcial se ocorrer erro em qualquer exclusão.
@@ -11,7 +12,8 @@ export async function resetVaultInstallation(db: Db, expectedSessionVersion: num
   const session = db.client.startSession();
   try {
     await session.withTransaction(async () => {
-      const owner = await db.collection('users').findOne({ _id: 'owner' },
+      // users/owner usa _id string (não ObjectId): manter a coleção tipada.
+      const owner = await db.collection<UserRecord>('users').findOne({ _id: 'owner' },
         { projection: { _id: 1, sessionVersion: 1 }, session });
       if (!owner || owner.sessionVersion !== expectedSessionVersion) {
         throw new Error('A sessão administrativa não é mais válida.');

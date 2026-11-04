@@ -1,3 +1,14 @@
+# 0.13.1 — Correção do CI 19 (04/11/2026)
+
+- O log `Validar Meu Cofre #19` (commit `9695b104906fdb2df97f0bbde9eeb8a2da917799`) comprova `TS2769` em `src/lib/reset-installation.ts:14` após `npm install`: o driver MongoDB inferiu `ObjectId` para `_id`, mas o cofre usa a string `owner`.
+- Corrigida a consulta como `db.collection<UserRecord>('users')`, com o tipo já definido em `src/lib/types.ts`; nenhuma migração ou operação sobre o Atlas.
+- A CI do workflow 19 NÃO chegou aos testes, verificação, auditoria ou build.
+- **Resultados locais da 0.13.1:** `npm test`: **68/68 aprovados**, inclusive novo teste de regressão; `npm run verify:files`: **aprovado**.
+- `npm install --no-audit --no-fund --fetch-retries=0 --fetch-timeout=12000`: **falhou por DNS `EAI_AGAIN`** ao consultar `registry.npmjs.org/@types/node`. Por isso, o **typecheck TypeScript completo, a auditoria npm e o build Next.js não puderam ser executados localmente**. O teste de regressão é textual e não substitui a compilação real.
+- Revalidar no GitHub Actions: `npm install --no-audit --no-fund`, `npm run typecheck`, `npm test`, `npm run verify:files`, `npm audit --audit-level=high` e `npm run build`. Não foram realizados testes com MongoDB Atlas real nem acionada exclusão de dados.
+
+---
+
 # 0.13.0 — Validação (04/11/2026)
 
 - `node --experimental-strip-types --test tests/*.test.mjs`: **67/67 aprovados** em 04/11/2026. Incluem 5 testes do reinício (sucesso, rollback de erro, sessão inválida, contrato HTTP e modal Sim/Cancelar).

@@ -1,3 +1,9 @@
+# 0.13.1 — Correção de compilação sem alteração de permissões
+
+A tipagem explícita `UserRecord` corrige TS2769 na checagem transacional do administrador. Continua sendo obrigatório autenticar e confirmar manualmente a ação, e os testes simulados não acessam a instalação real. Nenhuma credencial real é usada.
+
+---
+
 # 0.13.0 — Proteção do reinício total
 
 A ação destrutiva só é exposta na interface com cofre desbloqueado e exige sessão administrativa válida no backend. O diálogo explicita perda definitiva e tem somente Cancelar e Sim. A rota exige método POST com JSON `{ "confirmReset": true }`, cabeçalho Origin de mesma origem, cookie de sessão e versão da sessão conferida na transação. Não há reset por GET nem por implantação.

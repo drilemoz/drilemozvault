@@ -1,3 +1,9 @@
+# 0.13.1 — Tipagem da conta administradora
+
+O documento `users/owner` mantém `_id` do tipo string. A consulta direta da rotina de reinício transacional agora informa `collection<UserRecord>` ao driver MongoDB para evitar inferência incorreta de `ObjectId`. Não há migração ou alteração no banco.
+
+---
+
 # 0.13.0 — Reinício de instalação
 
 Não adiciona coleções nem altera documentos: somente uma ação administrativa explícita que exclui transacionalmente os documentos das três coleções pertencentes ao Meu Cofre (`users`, `entries`, `vault_settings`). Mantém os índices e o banco configurado para o assistente de instalação inicial reutilizá-los. Sem migração e sem mudanças no formato do backup v1.

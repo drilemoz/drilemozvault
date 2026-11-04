@@ -1,3 +1,9 @@
+# Meu Cofre — 0.13.1
+
+**Correção do workflow 19:** a consulta transacional à conta administradora usa `db.collection<UserRecord>('users')`. O `_id` existente é a string `owner`, não um `ObjectId`; sem esse tipo explícito, o driver MongoDB 7 causa erro TS2769 no `npm run typecheck`. A lógica de exclusão, confirmação manual, transação e compatibilidade dos dados não foi modificada.
+
+---
+
 # Meu Cofre — 0.13.0
 
 **Reinício completo na mesma instalação (ambiente de desenvolvimento):** com o cofre desbloqueado, acesse **Configurações → Avançado → Reiniciar instalação**. Clique em **Reiniciar do zero** para abrir o alerta, e escolha **Cancelar** ou **Sim, apagar e reiniciar**. Não há senha, palavra ou código extra para digitar neste passo. Somente a confirmação afirmativa envia uma operação destrutiva ao servidor.

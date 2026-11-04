@@ -1,6 +1,7 @@
-# Meu Cofre — regras da versão 0.13.0
+# Meu Cofre — regras da versão 0.13.1
 
-- Versão atual: **0.13.0**. Próxima alteração deve incrementar SemVer e sincronizar código, documentação, validadores e testes.
+- Versão atual: **0.13.1**. Próxima alteração deve incrementar SemVer e sincronizar código, documentação, validadores e testes.
+- No MongoDB 7, tipar explicitamente `db.collection<UserRecord>('users')` nas consultas diretas à coleção `users` para manter o identificador textual `owner`; não converter IDs antigos para ObjectId.
 - Barra de pesquisa oculta inicialmente; lupa junto de "Pesquisar credenciais" revela campo com foco. Ao fechar, limpar o filtro textual para não esconder registros involuntariamente.
 - Tipos, serviços e projetos ficam em um único painel recolhível. Mostrar contador quando houver filtros aplicados, mesmo recolhido. Nunca restaurar barra horizontal de categorias no celular.
 - O administrador autorizou explicitamente testar a instalação do zero **na própria implantação atual**. A exclusão só poderá acontecer em Configurações → Avançado → Reiniciar instalação com diálogo de aviso e botões Sim/Cancelar (sem digitação). Não executar exclusão automaticamente por CI, no build, no terminal ou ao abrir a página.

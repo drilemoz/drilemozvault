@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.13.0'
+assert p['name']=='meu-cofre' and p['version']=='0.13.1'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -157,6 +157,7 @@ logic=(ROOT/'src/lib/reset-installation.ts').read_text()
 assert 'getSession()' in reset and 'await body(req)' in reset
 assert 'confirmReset !== true' in reset and 'clearSession(response)' in reset
 assert 'withTransaction' in logic and 'session.endSession()' in logic
+assert "db.collection<UserRecord>('users').findOne({ _id: 'owner' }" in logic, 'Regressão: coleção users deve declarar _id string no MongoDB 7'
 assert all(f"db.collection('{name}').deleteMany" in logic for name in ('entries','vault_settings','users'))
 assert 'resetDialogOpen' in page and 'Sim, apagar e reiniciar' in page and 'Cancelar' in page
 assert (ROOT/'docs/REINICIAR_INSTALACAO.md').is_file()

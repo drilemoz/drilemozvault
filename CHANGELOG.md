@@ -1,3 +1,10 @@
+## 0.13.1 — Correção de tipagem MongoDB no workflow 19 (04/11/2026)
+
+- Corrigida falha TS2769 do `npm run typecheck`: a busca transacional `users/owner` agora declara `UserRecord`, com `_id: string`, em vez de `Document` com `ObjectId` implícito.
+- Preservados confirmação HTTP, transação atômica, sessão administrativa, coleções e formato de backup; nenhuma operação destrutiva é executada pelo build ou pelos testes.
+- Acrescentado teste de regressão do tipo explícito e sincronizados metadados e documentação.
+- Workflow 19 original interrompeu antes de executar testes, verificação de arquivos, auditoria ou build; o novo pacote precisa ser validado pelo CI.
+
 ## 0.13.0 — Reinício completo da instalação na mesma hospedagem (04/11/2026)
 
 - Configurações → Avançado → Reiniciar instalação: opção visível apenas com cofre desbloqueado.

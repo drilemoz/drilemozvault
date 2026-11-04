@@ -98,3 +98,10 @@ test('alerta usa somente botões Sim e Cancelar sem pedir digitação',()=>{
   assert.match(page,/window.location.replace\('\/'\)/);
   assert.match(page,/await call\('\/api\/installation\/reset','POST',\{confirmReset:true\}\)/);
 });
+
+
+test('consulta do owner mantém tipagem explícita de _id string no MongoDB 7',()=>{
+  const source=readFileSync('src/lib/reset-installation.ts','utf8');
+  assert.match(source,/import type \{ UserRecord \} from '\.\/types';/);
+  assert.match(source,/db\.collection<UserRecord>\('users'\)\.findOne\(\{ _id: 'owner' \}/);
+});
