@@ -1,3 +1,14 @@
+## 0.9.0 — limites e segurança dos pacotes ENV
+
+- A importação ocorre somente na memória do navegador desbloqueado. A prévia não mostra valores; o parser não interpola comandos nem executa código. O banco recebe exclusivamente registros AES-GCM existentes.
+- Substituição de duplicatas depende de três ações humanas: habilitar substituição, selecionar as variáveis desejadas e confirmar. Alterações parciais são informadas, sem repetição automática.
+- Pacotes ENV são cifrados integralmente. O painel permite revelar ou copiar **um valor por vez**; o editor inicia com cada valor oculto. O conteúdo do arquivo não é armazenado em logs nem em armazenamento persistente do navegador.
+- Um arquivo ENV pode conter credenciais antigas ou expostas. Revogue/rotacione valores comprometidos antes de utilizá-los para algo importante. Evite enviar arquivos contendo senhas ao suporte ou colocá-los em repositórios.
+
+## 0.8.0 — segurança das ações em lote
+
+Ações em lote não exportam texto claro e exigem confirmação de exclusão e movimentação. Cada modificação usa a API existente com documento cifrado individual; operações parcialmente concluídas não são repetidas automaticamente. Favoritos, categorias e projetos continuam dentro dos registros cifrados.
+
 ## 0.7.0 — apresentação local de registros
 
 - Recolher grupos modifica apenas a interface: não exclui nem altera registros cifrados. Agrupamento e pesquisa ocorrem no navegador desbloqueado.

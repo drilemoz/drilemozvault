@@ -1,3 +1,21 @@
+# Regras 0.9.0 — importador ENV com revisão de duplicatas e pacotes opcionais
+
+- Preservar os modos individual e agrupado e a prévia **sem valores**. Grupos ficam no mesmo objeto VaultItem cifrado com marcador `drilemoz-env-bundle-v1`, sem nova coleção e sem mudança no backup v1.
+- Reconhecer duplicatas por nome de variável + projeto, mesmo quando a variável está dentro de um pacote ENV; não substituir dados sem seleção e confirmação explícitas.
+- Mesclar somente variáveis novas a grupos existentes; substituir uma variável específica sem apagar as demais. Caso uma gravação falhe no meio, recarregar os registros confirmados e não repetir automaticamente.
+- Grupos maiores que 12 KiB por registro cifrado devem ser recusados antes de iniciar a importação; sugerir o modo individual. Respeitar o limite de 500 registros.
+- O painel rápido mostra cada variável separadamente (oculta por padrão), com Mostrar/Copiar. O editor de grupo salva o conjunto inteiro cifrado; sem logs, localStorage, sessionStorage ou novas rotas/Secrets.
+- Busca e filtros por categoria podem verificar somente os nomes e tipos dentro de grupos, nunca comparar contra o **valor** da credencial. Testes usam SOMENTE dados fictícios.
+- Um rollback para 0.8.0 lê os registros agrupados como um valor JSON cifrado após desbloqueio, mas não apresenta a interface individual de variáveis. Preservar backup antes de rollback.
+
+# Regras 0.8.0 — favoritos, projetos e operações em lote
+
+- Nunca deixar campos `favorite`, `service`, `project`, nomes ou valores de registros em texto claro no MongoDB: pertencem ao objeto criptografado no navegador.
+- Ao alterar favoritos ou projeto, usar PUT do registro integral cifrado e preservar campos antigos opcionais, incluindo URL legada.
+- Operações em lote exigem seleção e confirmação. Em falha parcial, atualizar apenas registros confirmados e orientar revisão, sem repetir exclusão automaticamente.
+- `config` é categoria de variáveis ENV sem segredo, separada de `note`; não migrar registros antigos compulsoriamente.
+- Preservar backup v1, índices, rotas da API e formatos de preferências.
+
 # Regras 0.7.0 — listagem compacta e painel rápido
 
 - Preservar os três modos de visualização: Compacta, Cartões e Tabela. No celular, uma preferência antiga de cartões sem escolha explícita deve abrir em Compacta; escolha explícita deve prevalecer.
@@ -17,7 +35,7 @@
 - Respeitar limites: ENV até 128 KiB, máximo de 150 variáveis por importação, 500 registros por conta e 12 KiB por texto plano cifrado.
 - Atualizar testes, documentação e versão sequencial a cada alteração. Não inserir credenciais do arquivo de exemplo real em qualquer artefato.
 
-# Regras atuais 0.7.0
+# Regras herdadas 0.7.0
 
 - O cadastro inicial é uma tela: usuário + senha única, banco já configurado em ENV. Nenhum token Vercel/VAULT_SETUP_TOKEN no fluxo.
 - Rejeitar um segundo administrador e qualquer banco com documentos preexistentes em coleções do Vault; preparar coleções/índices antes de inserir o usuário.
@@ -29,7 +47,7 @@
 
 # Regras de evolução do Drilemoz Vault
 
-- Versão atual: 0.7.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
+- Versão atual: 0.9.0; aumentar SemVer a cada entrega e atualizar README, CHANGELOG, documentação e tela Sobre/cabeçalho.
 - Nunca introduzir credenciais reais em código, fixtures, documentação, logs ou ZIP; usar somente placeholders.
 - Proteger as ENV Vercel e dados no MongoDB; senha única é enviada por HTTPS para autenticação com hash no servidor e usada localmente para derivar a chave; o código de recuperação permanece apenas com o usuário (servidor recebe verificador).
 - Preservar login sem e-mail/SMS e recuperação offline como requisitos de arquitetura.

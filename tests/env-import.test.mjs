@@ -35,7 +35,7 @@ test('organiza 21 variáveis em 9 fornecedores sem compartilhar dados',()=>{
   assert.equal(new Set(result.entries.map(e=>e.service)).size,9);
   assert.equal(result.projectHint,'AL Sistemas');
   assert.equal(result.entries.find(x=>x.name==='CF_R2_BUCKET')?.service,'Cloudflare / R2');
-  assert.equal(result.entries.find(x=>x.name==='API_FOOTBALL_SHOW_INTERNATIONAL')?.category,'note');
+  assert.equal(result.entries.find(x=>x.name==='API_FOOTBALL_SHOW_INTERNATIONAL')?.category,'config');
   assert.equal(result.entries.find(x=>x.name==='GITHUB_TOKEN')?.category,'token');
   assert.equal(result.entries.find(x=>x.name==='MONGO_URI')?.category,'login');
   assert.equal(result.entries.find(x=>x.name==='MONGO_URI')?.service,'MongoDB');
@@ -47,6 +47,9 @@ test('diferencia Cloudinary de Cloudflare e mantém serviços desconhecidos como
   assert.equal(detectService('GITHUB_TOKEN'),'GitHub');
   assert.equal(detectService('NOME_DESCONHECIDO'),'Outros');
   assert.equal(detectCategory('CF_R2_SECRET_ACCESS_KEY'),'token');
+  assert.equal(detectCategory('CF_R2_BUCKET'),'config');
+  assert.equal(detectCategory('API_FOOTBALL_MAX_MATCHES'),'config');
+  assert.equal(detectCategory('MONGO_DB_NAME'),'config');
 });
 
 test('env padrão, export, aspas, comentários, CRLF e sinal de igual dentro do valor',()=>{
@@ -93,7 +96,7 @@ test('interface usa importação local separada de backup e mostra campos de cop
   assert.match(page,/Mostrar valor/);
   assert.match(page,/copySecret\(editor.secret\)/);
   assert.match(dialog,/parseEnvText\(/);
-  assert.match(dialog,/isDuplicateEnv\(/);
+  assert.match(dialog,/findEnvDuplicate\(/);
   assert.match(dialog,/Prévia sem valores/);
   assert.match(dialog,/onImport\(selected.map/);
   assert.doesNotMatch(dialog,/localStorage|sessionStorage/);

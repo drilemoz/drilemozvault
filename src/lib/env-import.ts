@@ -2,7 +2,7 @@
  * Parser de ENV para uso EXCLUSIVAMENTE no navegador desbloqueado.
  * Não persiste conteúdo e não interpola expressões/variáveis.
  */
-export type EnvCategory = 'api' | 'login' | 'token' | 'note';
+export type EnvCategory = 'api' | 'login' | 'token' | 'note' | 'config';
 export type ParsedEnvEntry = {
   name: string;
   value: string;
@@ -22,9 +22,12 @@ export const MAX_ENV_ENTRIES = 150;
 
 /** Identificação conservadora: prefixos conhecidos, nunca adivinha credenciais. */
 export function detectService(name: string): string {
-  const n = name.trim().toUpperCase();
+  const n = name.trim().toUpperCase().replace(/^(?:NEXT_PUBLIC_|VITE_|PUBLIC_|REACT_APP_)/, '');
   if (/^(MONGO|MONGODB|ATLAS)_/.test(n)) return 'MongoDB';
   if (/^GITHUB_|^GH_TOKEN$/.test(n)) return 'GitHub';
+  if (/^GITLAB_/.test(n)) return 'GitLab';
+  if (/^BITBUCKET_/.test(n)) return 'Bitbucket';
+  if (/^(HF_|HUGGINGFACE_)/.test(n)) return 'Hugging Face';
   if (/^CLOUDINARY_/.test(n)) return 'Cloudinary';
   if (/^(CF_|CLOUDFLARE_)/.test(n)) return 'Cloudflare / R2';
   if (/^RENDER_/.test(n)) return 'Render';
@@ -32,6 +35,8 @@ export function detectService(name: string): string {
   if (/^GEMINI_/.test(n)) return 'Gemini';
   if (/^GOOGLE_MAPS_/.test(n)) return 'Google Maps';
   if (/^OPENROUTER_/.test(n)) return 'OpenRouter';
+  if (/^ANTHROPIC_/.test(n)) return 'Anthropic';
+  if (/^OPENAI_/.test(n)) return 'OpenAI';
   if (/^API_NINJAS_/.test(n)) return 'API Ninjas';
   if (/^API_FOOTBALL_/.test(n)) return 'API Football';
   if (/^ELEVENLABS_/.test(n)) return 'ElevenLabs';
@@ -41,6 +46,16 @@ export function detectService(name: string): string {
   if (/^AWS_/.test(n)) return 'AWS';
   if (/^FIREBASE_/.test(n)) return 'Firebase';
   if (/^SUPABASE_/.test(n)) return 'Supabase';
+  if (/^NEON_/.test(n)) return 'Neon';
+  if (/^UPSTASH_/.test(n)) return 'Upstash';
+  if (/^TURSO_/.test(n)) return 'Turso';
+  if (/^STRIPE_/.test(n)) return 'Stripe';
+  if (/^TWILIO_/.test(n)) return 'Twilio';
+  if (/^RESEND_/.test(n)) return 'Resend';
+  if (/^SENDGRID_/.test(n)) return 'SendGrid';
+  if (/^SENTRY_/.test(n)) return 'Sentry';
+  if (/^TELEGRAM_/.test(n)) return 'Telegram';
+  if (/^DISCORD_/.test(n)) return 'Discord';
   return 'Outros';
 }
 
@@ -49,7 +64,8 @@ export function detectCategory(name: string): EnvCategory {
   if (/(^|_)(PASSWORD|PASS|URI|DATABASE_URL|CONNECTION_STRING)(_|$)/.test(n) || n.endsWith('_DB_URL')) return 'login';
   if (/(^|_)(TOKEN|SECRET|PRIVATE_KEY)(_|$)/.test(n)) return 'token';
   if (/(^|_)(API_KEY|KEY|ACCESS_KEY_ID)(_|$)/.test(n)) return 'api';
-  return 'note';
+  // Parâmetros ENV comuns não são notas pessoais; mantê-los como Configuração.
+  return 'config';
 }
 
 function projectFromComment(line: string): string {

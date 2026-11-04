@@ -7,10 +7,11 @@ export type VaultEnvelope = {
 export type VaultItem = {
   id: string;
   title: string;
-  category: 'api' | 'login' | 'token' | 'note';
+  category: 'api' | 'login' | 'token' | 'note' | 'config';
   account: string; // legado: conta/projeto dos registros v1
   service?: string; // fornecedor, opcional para preservar backups v1
   project?: string; // nome do projeto, diferente do serviço
+  favorite?: boolean; // opcional e cifrado: registros antigos continuam válidos
   secret: string;
   url: string;
   notes: string;

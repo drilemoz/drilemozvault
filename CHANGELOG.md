@@ -1,3 +1,21 @@
+## 0.9.0 — importação ENV revisada e grupos protegidos (04/11/2026)
+
+- Adicionados dois formatos de importação: registros individuais ou grupos criptografados por serviço.
+- Revisão de duplicatas individuais e agrupadas, sem substituição por padrão; substituição requer seleção explícita e confirmação.
+- Pacotes ENV com edição e ações Mostrar/Ocultar/Copiar para cada variável, além de mesclagem não destrutiva de novos nomes.
+- Reconhecimento ampliado de serviços e pesquisa/filtro por nomes de variáveis agrupadas (nunca por valores secretos).
+- Limite de 12 KiB verificado antes da gravação; sem nova coleção MongoDB e sem migração do backup v1.
+- Testes e documentação sincronizados; typecheck completo e build dependem do GitHub Actions.
+
+## 0.8.0 — Favoritos, projetos e ações em lote (04/11/2026)
+
+- Favoritos por registro, filtro e ordenação priorizando os favoritos.
+- Filtro por projeto com compatibilidade do campo legado `account`, e suporte a registros sem projeto.
+- Seleção múltipla com mover ou excluir registros, confirmação e tratamento de falhas parciais.
+- Categoria `config` para variáveis ENV não secretas, sem remover `note` dos registros existentes.
+- Sem novas coleções, rotas API ou alteração do formato criptográfico ou backup v1.
+- Build Next.js e testes no Android ainda pendentes.
+
 ## 0.7.0 — lista compacta e detalhes rápidos (04/11/2026)
 
 - Novo modo Compacta com serviços recolhíveis e linhas de menor altura, sem truncar nomes longos em uma única linha.

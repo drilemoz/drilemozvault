@@ -1,3 +1,19 @@
+## 0.9.0 — importação ENV com grupos e revisão (04/11/2026)
+
+- `node --experimental-strip-types --test tests/*.test.mjs`: **48/48 testes locais aprovados** (dados fictícios, duplicatas, agrupamento/mesclagem, substituição, limite de tamanho, cifra e filtros).
+- `tsc --noEmit --strict` isolado nos módulos `env-bundles.ts`, `env-import.ts`, `record-view.ts` e `types.ts`: **aprovado**.
+- `tools/verify_project.py`: verificação estrutural/versionamento após atualizar o pacote.
+- Sintaxe TypeScript/TSX, integridade ZIP e ausência de credenciais reais: verificação local antes de entregar.
+- `npm run typecheck`, `npm run build`, auditoria npm e interface em dispositivo real: **pendentes do GitHub Actions/aparelho**, porque o ambiente não contém dependências Next/React instaladas.
+
+## 0.8.0 — Organização inteligente (04/11/2026)
+
+- Favoritos persistidos no registro cifrado, filtro por projeto, seleção múltipla e categoria Configuração implementados.
+- `node --experimental-strip-types --test tests/*.test.mjs`: **38/38 testes aprovados** (criptografia, favoritos, filtros, movimentação, classificação ENV e compatibilidade).
+- `python3 tools/verify_project.py`: **aprovado** (verificação estrutural e versionamento, não um build).
+- Parser TypeScript/TSX: **24 arquivos sem erros sintáticos**; typecheck isolado de `record-view.ts`, `env-import.ts`, `crypto-client.ts` e `types.ts` aprovado com `tsc --strict`.
+- `npm install --offline`: **não concluído**, `ENOTCACHED` (`@types/node` ausente do cache). Portanto `npm run typecheck` completo, `npm audit`, `npm run build` e validação visual no Android **pendentes do GitHub Actions/aparelho**.
+
 ## 0.7.0 — verificação local (04/11/2026)
 
 - `node --experimental-strip-types --test tests/*.test.mjs`: testes de criptografia, ENV, agrupamento e preferências (resultado observado nesta execução: **34/34 aprovados**).

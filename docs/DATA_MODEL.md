@@ -1,3 +1,20 @@
+## 0.9.0 — grupos ENV opcionais dentro de `entries`
+
+Cada **grupo ENV** é um registro `entries` normal, cifrado com AES-GCM como qualquer outro `VaultItem`. **Não existe nova coleção nem alteração da API.** O campo `secret` do objeto decifrado no navegador contém JSON com marcador estável `drilemoz-env-bundle-v1` e a lista de `{name, value, category}`. Nome do serviço e projeto permanecem dentro do registro cifrado, nunca como índices em texto claro no Atlas.
+
+- Modo individual: cada `NOME=valor` fica em um registro existente padrão.
+- Modo agrupado: registros `ENV · Serviço` contêm variáveis da mesma origem; um serviço por registro, com tipos mistos. Mostrar/Copiar e edição trabalham separadamente com cada valor no navegador.
+- Duplicatas são verificadas em ambos os formatos por **nome da variável + projeto**; sem confirmação, não são substituídas. Quando já existe grupo do mesmo serviço, nomes novos são mesclados mantendo os anteriores.
+- A busca só utiliza nomes/categorias do grupo e metadados de registro, **não valores de segredos**.
+- O plaintext de cada registro completo, incluindo o JSON encapsulado, continua limitado a 12.000 bytes antes da cifra. Grupos que ultrapassam esse limite devem ser importados no modo individual.
+- Backups v1, restauração, login e recuperação continuam compatíveis. Ao voltar para versões anteriores a 0.9.0, um grupo pode ser lido como JSON no valor protegido, mas não terá a interface por variável; não há conversão automática nem migração do banco.
+
+## 0.8.0 — favoritos e categoria Configuração
+
+- O documento **decifrado** no navegador admite `favorite?: boolean` e `category: "config"` além das categorias anteriores. Os dois permanecem dentro do blob AES-GCM existente em `entries`; não foram adicionados campos de texto simples, coleções ou índices.
+- O filtro por projeto utiliza `project` com fallback para `account` legado. Mover registros grava ambos com o nome de destino; ao mover para "Sem projeto", grava ambos como strings vazias.
+- O backup v1 continua incluindo os mesmos documentos cifrados. Rollback para versões antigas pode não apresentar a categoria `config`.
+
 ## 0.7.0 — visualização compacta sem migração de registros
 
 Nenhuma alteração na coleção `entries` nem no backup v1. O objeto **cifrado** de `vault_settings` conserva `version: 1`, mas passa a aceitar `view: "compact"` e o marcador **opcional** `viewSelection: "explicit"`. `cards` e `table` continuam válidos. O marcador distingue a seleção de cartões feita após a atualização das preferências legadas de cartões; apenas estas últimas são mostradas automaticamente como Compacta no celular. A escolha é feita no navegador desbloqueado; nenhum nome de serviço é gravado em texto claro no banco. Um backup com `view: "compact"` precisa da 0.7.0 ou superior para ser restaurado como configuração online.

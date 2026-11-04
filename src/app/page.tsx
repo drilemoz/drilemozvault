@@ -4,14 +4,15 @@ import type { VaultEnvelope, VaultItem, SealedRecord, OnlineSettings, SealedSett
 import OnlineSettingsPanel from '@/components/OnlineSettingsPanel';
 import EnvImportDialog from '@/components/EnvImportDialog';
 import type { ParsedEnvEntry } from '@/lib/env-import';
-import { isDuplicateEnv } from '@/lib/env-import';
-import { groupByService, isServiceGroupExpanded } from '@/lib/record-view';
+import { decodeEnvBundle, encodeEnvBundle, planEnvImport } from '@/lib/env-bundles';
+import type { EnvBundleEntry, ImportMode } from '@/lib/env-bundles';
+import { groupByService, isServiceGroupExpanded, filterRecords, listRecordProjects, recordWithProject, getRecordProject } from '@/lib/record-view';
 import { createVault, decryptItem, encryptItem, generateRecoveryCode, recoveryVerifier, unlockRecovery, unlockVault, decryptOnlineSettings, encryptOnlineSettings, defaultOnlineSettings, rewrapVaultWithRecovery } from '@/lib/crypto-client';
 
 type Mode = 'loading'|'setup'|'recovery-display'|'login'|'recover'|'locked'|'open'|'error';
 type Category = VaultItem['category'];
-const catLabel:Record<Category,string> = {api:'Chave de API',login:'Login',token:'Token',note:'Nota segura'};
-const catIcon:Record<Category,string> = {api:'⌘',login:'◈',token:'◇',note:'▤'};
+const catLabel:Record<Category,string> = {api:'Chave de API',login:'Login',token:'Token',note:'Nota segura',config:'Configuração'};
+const catIcon:Record<Category,string> = {api:'⌘',login:'◈',token:'◇',note:'▤',config:'☷'};
 const blank:Omit<VaultItem,'id'|'updatedAt'> = {title:'',category:'api',account:'',secret:'',url:'',notes:''};
 
 async function call<T>(path: string, method = 'GET', payload?: unknown): Promise<T> {
@@ -48,10 +49,17 @@ export default function Page(){
   const [items,setItems]=useState<VaultItem[]>([]);
   const [filter,setFilter]=useState<'all'|Category>('all');
   const [serviceFilter,setServiceFilter]=useState('all');
+  const [projectFilter,setProjectFilter]=useState('all');
+  const [favoritesOnly,setFavoritesOnly]=useState(false);
+  const [selectionMode,setSelectionMode]=useState(false);
+  const [selectedIds,setSelectedIds]=useState<string[]>([]);
+  const [bulkProject,setBulkProject]=useState('');
   const [search,setSearch]=useState('');
   const [editor,setEditor]=useState<VaultItem|null>(null);
   const [selectedRecord,setSelectedRecord]=useState<VaultItem|null>(null);
   const [revealSelected,setRevealSelected]=useState(false);
+  const [revealedGroupKeys,setRevealedGroupKeys]=useState<string[]>([]);
+  const [groupEditor,setGroupEditor]=useState<{item:VaultItem;entries:EnvBundleEntry[]}|null>(null);
   const [expandedServices,setExpandedServices]=useState<Record<string,boolean>>({});
   const [isMobile,setIsMobile]=useState(false);
   const [showSecret,setShowSecret]=useState(false);
@@ -107,23 +115,32 @@ export default function Page(){
     const interval = window.setInterval(()=>{
       if(Date.now()-lastActivity >= settings.autoLockMinutes*60_000){
         // Trava ao sair ou ao voltar após longo período sem atividade.
-        setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setShowEnvImport(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
+        setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('locked');
       }
     },5_000);
     return ()=>{events.forEach(ev=>window.removeEventListener(ev,touch));window.clearInterval(interval);};
   },[mode,settings.autoLockMinutes]);
 
   const services=useMemo(()=>[...new Set(items.map(it=>it.service?.trim()||'Sem serviço'))].sort((a,b)=>a.localeCompare(b,'pt-BR')),[items]);
-  const filtered=useMemo(()=>items.filter(it=>(filter==='all'||it.category===filter)&&
-    (serviceFilter==='all'||(it.service?.trim()||'Sem serviço')===serviceFilter)&&
-    [it.title,it.category,it.account,it.service||'',it.project||'',it.url,it.notes].join(' ').toLowerCase().includes(search.toLowerCase()))
-    .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),[items,filter,serviceFilter,search]);
+  const availableProjects=useMemo(()=>listRecordProjects(items,settings.projects),[items,settings.projects]);
+  const filtered=useMemo(()=>filterRecords(items,{category:filter,service:serviceFilter,project:projectFilter,favoritesOnly,search}),
+    [items,filter,serviceFilter,projectFilter,favoritesOnly,search]);
   const groupedFiltered=useMemo(()=>groupByService(filtered),[filtered]);
   // Na tela pequena, registros legados com visualização "cards" (0.6.0)
   // usam Compacta por padrão. Uma escolha explícita em Configurações prevalece.
   const effectiveView = isMobile && settings.view==='cards' && !settings.viewSelection ? 'compact' : settings.view;
-  const searchActive = Boolean(search.trim() || serviceFilter!=='all' || filter!=='all');
-  const openDetails=(item:VaultItem)=>{setSelectedRecord(item);setRevealSelected(false);};
+  const searchActive = Boolean(search.trim() || serviceFilter!=='all' || projectFilter!=='all' || filter!=='all' || favoritesOnly);
+  const selectedSet=useMemo(()=>new Set(selectedIds),[selectedIds]);
+  const selectedRows=useMemo(()=>items.filter(item=>selectedSet.has(item.id)),[items,selectedSet]);
+  const toggleSelection=(id:string)=>setSelectedIds(previous=>previous.includes(id)?previous.filter(value=>value!==id):[...previous,id]);
+  const stopSelection=()=>{setSelectedIds([]);setSelectionMode(false);setBulkProject('');};
+  const openDetails=(item:VaultItem)=>{setSelectedRecord(item);setRevealSelected(false);setRevealedGroupKeys([]);};
+  const itemCheckbox=(item:VaultItem)=>selectionMode?<input type="checkbox" className="recordSelectCheck" checked={selectedSet.has(item.id)}
+    onChange={()=>toggleSelection(item.id)} disabled={busy} aria-label={`Selecionar ${item.title}`}/>:null;
+  const itemFavorite=(item:VaultItem)=>!selectionMode?<button type="button" className={`favoriteButton${item.favorite?' isFavorite':''}`}
+    title={item.favorite?'Retirar dos favoritos':'Adicionar aos favoritos'} aria-label={`${item.favorite?'Retirar dos favoritos':'Adicionar aos favoritos'}: ${item.title}`}
+    aria-pressed={!!item.favorite} disabled={busy} onClick={()=>void toggleFavorite(item)}>{item.favorite?'★':'☆'}</button>:null;
+  const viewRecord=(item:VaultItem)=>{if(selectionMode)toggleSelection(item.id);else openDetails(item);};
 
   async function perform(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'Operação não concluída.');}finally{setBusy(false);}}
   // Primeira instalação em uma tela: o banco já está configurado no ambiente do servidor.
@@ -184,6 +201,7 @@ export default function Page(){
     let failures=0;
     for(const record of data.items){try{output.push(await decryptItem(cryptoKey,record));}catch{failures++;}}
     setItems(output);
+    setSelectedIds(previous=>previous.filter(id=>output.some(item=>item.id===id)));
     if(failures) setError(`${failures} registro(s) não puderam ser descriptografados. Não foram modificados.`);
   }
   async function loadSettings(vaultKey: CryptoKey): Promise<void> {
@@ -211,15 +229,15 @@ export default function Page(){
   async function openWithKey(vaultKey:CryptoKey){
     await loadItems(vaultKey);
     try {await loadSettings(vaultKey);} catch {setSettingsReadFailed(true);setError('Configurações online indisponíveis ou inválidas; registros preservados. O salvamento de preferências ficará bloqueado até um novo desbloqueio.');}
-    setKey(vaultKey);setVaultPassword('');setRecoveryCode('');setSection('records');setShowEnvImport(false);setMode('open');
+    setSelectedIds([]);setSelectionMode(false);setKey(vaultKey);setVaultPassword('');setRecoveryCode('');setSection('records');setShowEnvImport(false);setMode('open');
   }
   async function unlock(){await perform(async()=>{
     if(!envelope) throw new Error('Não há informações de criptografia.');
     const vaultKey=unlockWithRecovery?await unlockRecovery(envelope,recoveryCode):await unlockVault(envelope,vaultPassword);
     await openWithKey(vaultKey);
   });}
-  function lock(){setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
-  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
+  function lock(){setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setVaultPassword('');setRecoveryCode('');setSection('records');setMode('locked');}
+  async function logout(){await perform(async()=>{await call('/api/auth/logout','POST',{});setKey(null);setItems([]);setEditor(null);setSelectedRecord(null);setSelectedIds([]);setSelectionMode(false);setShowEnvImport(false);setSettingsReadFailed(false);setSettings({...defaultOnlineSettings,projects:[]});setSection('records');setMode('login');});}
   async function save(item:VaultItem){await perform(async()=>{
     if(!key)throw new Error('O cofre está bloqueado.');
     if(!item.title.trim()||!item.secret.trim())throw new Error('Preencha o título e o valor protegido.');
@@ -231,7 +249,50 @@ export default function Page(){
   });}
   async function remove(item:VaultItem){
     if(!confirm(`Excluir “${item.title}”? Esta ação não pode ser desfeita.`))return;
-    await perform(async()=>{await call(`/api/items/${item.id}`,'DELETE',{});setItems(prev=>prev.filter(it=>it.id!==item.id));setEditor(null);setSelectedRecord(null);});
+    await perform(async()=>{await call(`/api/items/${item.id}`,'DELETE',{});setItems(prev=>prev.filter(it=>it.id!==item.id));setSelectedIds(prev=>prev.filter(id=>id!==item.id));setEditor(null);setSelectedRecord(null);});
+  }
+  async function toggleFavorite(item:VaultItem) {
+    await perform(async()=>{
+      if(!key)throw new Error('Desbloqueie o cofre.');
+      const next={...item,favorite:!item.favorite,updatedAt:new Date().toISOString()};
+      await call(`/api/items/${item.id}`,'PUT',await encryptItem(key,next));
+      setItems(previous=>previous.map(old=>old.id===item.id?next:old));
+      setSelectedRecord(old=>old?.id===item.id?next:old);
+    });
+  }
+  async function bulkDelete() {
+    if(!selectedRows.length||busy)return;
+    if(!confirm(`Excluir ${selectedRows.length} registro(s) selecionado(s)? Esta ação não pode ser desfeita.`))return;
+    await perform(async()=>{
+      let removed=0;
+      for(const item of selectedRows){
+        try { await call(`/api/items/${item.id}`,'DELETE',{}); }
+        catch { throw new Error(`${removed} excluído(s). Alguns registros não foram excluídos; revise a seleção antes de repetir.`); }
+        removed++;
+        setItems(previous=>previous.filter(old=>old.id!==item.id));
+        setSelectedIds(previous=>previous.filter(id=>id!==item.id));
+      }
+      stopSelection();setImportMsg(`${removed} registro(s) excluído(s).`);
+    });
+  }
+  async function bulkMove() {
+    if(!selectedRows.length||busy)return;
+    const name=bulkProject.trim();
+    if(name.length>60){setError('Nome do projeto: até 60 caracteres.');return;}
+    if(!confirm(`Mover ${selectedRows.length} registro(s) para ${name||'Sem projeto'}?`))return;
+    await perform(async()=>{
+      if(!key)throw new Error('Desbloqueie o cofre.');
+      let moved=0;
+      for(const item of selectedRows){
+        const next={...recordWithProject(item,name),updatedAt:new Date().toISOString()};
+        try {await call(`/api/items/${item.id}`,'PUT',await encryptItem(key,next));}
+        catch {throw new Error(`${moved} movido(s). Alguns registros não foram atualizados; confira a lista antes de repetir.`);}
+        moved++;
+        setItems(previous=>previous.map(old=>old.id===item.id?next:old));
+        setSelectedIds(previous=>previous.filter(id=>id!==item.id));
+      }
+      stopSelection();setImportMsg(`${moved} registro(s) movido(s) para ${name||'Sem projeto'}.`);
+    });
   }
   async function copySecret(text:string){try{await navigator.clipboard.writeText(text);setImportMsg('Copiado. A área de transferência pode ser acessada por outros aplicativos.');}catch{setImportMsg('Não foi possível copiar neste navegador.');}}
   async function exportBackup(){await perform(async()=>{
@@ -270,39 +331,43 @@ export default function Page(){
     setImportMsg(`${count} registros restaurados. Os itens já existentes foram preservados.`);
   });}
 
-  async function importEnvEntries(entries:ParsedEnvEntry[],project:string) {
+  async function importEnvEntries(entries:ParsedEnvEntry[],project:string,mode:ImportMode,replace:boolean) {
     if(!key)throw new Error('Desbloqueie o cofre para importar.');
-    if(items.length+entries.length>500)throw new Error('Limite de 500 registros. Selecione menos itens.');
-    const seen=new Set<string>();
-    const unique=entries.filter(entry=>{
-      const signature=`${entry.name.trim().toLowerCase()}|${project.toLowerCase()}`;
-      if(seen.has(signature) || isDuplicateEnv(entry.name,project,items))return false;
-      seen.add(signature);return true;
-    });
-    let imported=0;
+    const plan=planEnvImport(entries,project,items,mode,replace);
+    if(items.length+plan.created>500)throw new Error(`Não há espaço para ${plan.created} novos registros. Disponíveis: ${500-items.length}.`);
+    let saved=0;
     try {
-      for(const entry of unique) {
-        const record:VaultItem={
-          ...blank,id:crypto.randomUUID(),title:entry.name,category:entry.category,
-          service:entry.service,project,account:project,secret:entry.value,
-          updatedAt:new Date().toISOString(),
-        };
-        await call('/api/items','POST',await encryptItem(key,record));
-        imported++;
+      for(const operation of plan.operations){
+        const item=operation.item;
+        await call(operation.type==='create'?'/api/items':`/api/items/${item.id}`,
+          operation.type==='create'?'POST':'PUT',await encryptItem(key,item));
+        saved++;
       }
-    } catch(e) {
-      // Atualiza a lista mesmo quando somente parte dos registros foi gravada.
+    }catch{
       await loadItems(key);
-      throw new Error(`${imported} registro(s) importado(s) antes da interrupção. Revise a lista antes de tentar novamente. ${e instanceof Error?e.message:''}`);
+      throw new Error(`${saved} operação(ões) confirmada(s) antes de uma falha. Revise os registros importados antes de repetir; nenhum envio será repetido automaticamente.`);
     }
     await loadItems(key);
-    setImportMsg(`${imported} registro(s) importado(s) e criptografado(s). ${entries.length-imported} duplicado(s) ignorado(s).`);
+    setImportMsg(`${plan.included} variável(is) processada(s) em ${plan.created} novo(s) registro(s) e ${plan.updated} atualizado(s). ${plan.skipped} ignorada(s); ${plan.replaced} substituída(s).`);
+  }
+
+  async function saveGroupEdit(){
+    if(!groupEditor)return;
+    await perform(async()=>{
+      if(!key)throw new Error('Desbloqueie o cofre.');
+      const secret=encodeEnvBundle(groupEditor.entries);
+      const record={...groupEditor.item,secret,updatedAt:new Date().toISOString()};
+      await call(`/api/items/${record.id}`,'PUT',await encryptItem(key,record));
+      setItems(prev=>prev.map(it=>it.id===record.id?record:it));
+      setGroupEditor(null);
+      setImportMsg('Grupo ENV atualizado.');
+    });
   }
 
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ VAULT</b><small>v0.7.0</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">⬡</span><span><b>DRILEMOZ VAULT</b><small>v0.9.0</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -369,8 +434,29 @@ export default function Page(){
       <section className="vaultList"><div className="compactSectionLabel"><span>Pesquisar credenciais</span></div>
         <div className="searchControls"><input className="search" placeholder="Buscar serviço, chave ou projeto" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Buscar registros"/>
           <select aria-label="Filtrar por serviço" value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}><option value="all">Todos os serviços</option>{services.map(name=><option key={name} value={name}>{name}</option>)}</select>
+          <select aria-label="Filtrar por projeto" value={projectFilter} onChange={e=>setProjectFilter(e.target.value)}>
+            <option value="all">Todos os projetos</option><option value="__none__">Sem projeto</option>
+            {availableProjects.map(name=><option key={name} value={name}>{name}</option>)}
+          </select>
         </div>
-        <div className="filters">{([['all','Todos'],['api','APIs'],['login','Logins'],['token','Tokens'],['note','Notas']] as const).map(([v,label])=><button className={filter===v?'active':''} onClick={()=>setFilter(v)} key={v}>{label}</button>)}</div>
+        <div className="filters">{([['all','Todos'],['api','APIs'],['login','Logins'],['token','Tokens'],['config','Config'],['note','Notas']] as const).map(([v,label])=><button type="button" className={filter===v?'active':''} onClick={()=>setFilter(v)} key={v}>{label}</button>)}</div>
+        <div className="recordActionsBar">
+          <button className={favoritesOnly?'secondary selectedFilter':'ghost'} type="button" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(v=>!v)}>★ Favoritos ({items.filter(item=>item.favorite).length})</button>
+          <button className={selectionMode?'secondary selectedFilter':'ghost'} type="button" aria-pressed={selectionMode} onClick={()=>selectionMode?stopSelection():(setSelectionMode(true),setSelectedIds([]))}>{selectionMode?'Cancelar seleção':'Selecionar vários'}</button>
+          <span className="muted smallText">{filtered.length} registro(s) exibido(s)</span>
+        </div>
+        {selectionMode&&<div className="bulkPanel" aria-label="Ações em lote">
+          <strong>{selectedIds.length} selecionado(s)</strong>
+          <div className="bulkSelectionActions"><button className="secondary tiny" type="button" disabled={!filtered.length||busy} onClick={()=>setSelectedIds(old=>[...new Set([...old,...filtered.map(it=>it.id)])])}>Selecionar filtrados</button>
+            <button className="ghost tiny" type="button" onClick={()=>setSelectedIds([])} disabled={!selectedIds.length||busy}>Desmarcar</button></div>
+          <div className="bulkProjectRow"><label className="field"><span>Destino dos registros selecionados</span>
+            <input list="bulk-projects" value={bulkProject} maxLength={60} onChange={e=>setBulkProject(e.target.value)} placeholder="Nome do projeto (vazio = sem projeto)"/>
+            <datalist id="bulk-projects">{availableProjects.map(name=><option key={name} value={name}/>)}</datalist></label>
+            <button className="secondary" type="button" disabled={!selectedRows.length||busy} onClick={()=>void bulkMove()}>Mover</button>
+            <button className="danger" type="button" disabled={!selectedRows.length||busy} onClick={()=>void bulkDelete()}>Excluir selecionados</button>
+          </div>
+          <p className="muted smallText">Ações aplicadas apenas após confirmação. Em caso de falha, os registros restantes são preservados.</p>
+        </div>}
         {filtered.length ? effectiveView==='compact' ?
           <div className="compactServiceGroups" aria-label="Registros por serviço">
             {groupedFiltered.map(([service,records],index)=>{
@@ -384,24 +470,28 @@ export default function Page(){
                   <span className="compactGroupCount">{records.length}</span>
                 </button>
                 {expanded&&<div id={panelId} className="compactGroupRows">
-                  {records.map(item=><button type="button" className="compactRecordRow" key={item.id} onClick={()=>openDetails(item)}
-                    aria-label={`Abrir ${item.title} de ${service}`}>
-                    <span className="compactRecordIcon" aria-hidden="true">{catIcon[item.category]}</span>
-                    <span className="compactRecordInfo">
-                      <strong>{item.title}</strong>
-                      <small>{catLabel[item.category]}{item.project||item.account?` · ${item.project||item.account}`:''}</small>
-                    </span>
-                    <span className="compactRecordArrow" aria-hidden="true">›</span>
-                  </button>)}
+                  {records.map(item=><div className="compactRecordRow" key={item.id}>
+                    {itemCheckbox(item)}
+                    <button type="button" className="recordRowMain" onClick={()=>viewRecord(item)}
+                      aria-label={`${selectionMode?'Selecionar':'Abrir'} ${item.title} de ${service}`} disabled={busy}>
+                      <span className="compactRecordIcon" aria-hidden="true">{catIcon[item.category]}</span>
+                      <span className="compactRecordInfo"><strong>{item.title}</strong>
+                        <small>{decodeEnvBundle(item.secret)?`${decodeEnvBundle(item.secret)!.entries.length} variáveis · Grupo ENV` :catLabel[item.category]}{getRecordProject(item)?` · ${getRecordProject(item)}`:''}</small></span>
+                      <span className="compactRecordArrow" aria-hidden="true">›</span>
+                    </button>{itemFavorite(item)}
+                  </div>)}
                 </div>}
               </section>;
             })}
           </div>
           : effectiveView==='cards' ? <div className="serviceGroups">{groupedFiltered.map(([service,records])=><section className="serviceGroup" key={service}><h3>{service} <span>{records.length}</span></h3>
-            <div className="itemGrid">{records.map(item=><button className="itemCard" key={item.id} onClick={()=>openDetails(item)}><span className="itemIcon">{catIcon[item.category]}</span><span className="itemText"><b>{item.title}</b><small>{catLabel[item.category]} {(item.project||item.account)?`· ${item.project||item.account}`:''}</small></span><span className="itemArrow">›</span></button>)}</div>
+            <div className="itemGrid">{records.map(item=><div className="recordCardWrap" key={item.id}>{itemCheckbox(item)}
+              <button type="button" className="itemCard" onClick={()=>viewRecord(item)} disabled={busy}><span className="itemIcon">{catIcon[item.category]}</span>
+                <span className="itemText"><b>{item.title}</b><small>{decodeEnvBundle(item.secret)?`${decodeEnvBundle(item.secret)!.entries.length} variáveis · Grupo ENV` :catLabel[item.category]} {getRecordProject(item)?`· ${getRecordProject(item)}`:''}</small></span><span className="itemArrow">›</span></button>{itemFavorite(item)}</div>)}</div>
           </section>)}</div>
-          :<div className="tableScroll"><table className="recordsTable"><thead><tr><th>Registro</th><th>Tipo</th><th>Serviço</th><th>Projeto</th><th>Atualizado</th><th>Ação</th></tr></thead><tbody>
-            {filtered.map(item=><tr key={item.id}><td>{item.title}</td><td>{catLabel[item.category]}</td><td>{item.service||'—'}</td><td>{item.project||item.account||'—'}</td><td>{item.updatedAt.slice(0,10)}</td><td><button type="button" className="secondary tiny" onClick={()=>openDetails(item)}>Abrir</button></td></tr>)}
+          :<div className="tableScroll"><table className="recordsTable"><thead><tr><th>{selectionMode?'Selecionar':'Favorito'}</th><th>Registro</th><th>Tipo</th><th>Serviço</th><th>Projeto</th><th>Atualizado</th><th>Ação</th></tr></thead><tbody>
+            {filtered.map(item=><tr key={item.id}><td>{itemCheckbox(item)}{itemFavorite(item)}</td><td>{item.title}</td><td>{catLabel[item.category]}</td><td>{item.service||'—'}</td><td>{getRecordProject(item)||'—'}</td><td>{item.updatedAt.slice(0,10)}</td>
+              <td><button type="button" className="secondary tiny" disabled={busy} onClick={()=>viewRecord(item)}>{selectionMode?'Selecionar':'Abrir'}</button></td></tr>)}
           </tbody></table></div>
           :<div className="empty"><span>◇</span><h3>{items.length?'Nenhum resultado':'Seu cofre está vazio'}</h3><p>{items.length?'Mude a pesquisa ou filtro.':'Adicione uma chave ou importe um arquivo ENV.'}</p><button className="secondary" onClick={()=>openEditor()}>Criar registro</button></div>}
       </section>
@@ -427,23 +517,51 @@ export default function Page(){
       <div className="modal quickRecordModal" role="dialog" aria-modal="true" aria-label={`Registro ${selectedRecord.title}`}>
         <div className="modalTop"><div><span className="eyebrow">REGISTRO PROTEGIDO</span><h2 className="quickRecordTitle">{selectedRecord.title}</h2></div>
           <button type="button" className="ghost tiny" autoFocus onClick={()=>setSelectedRecord(null)} aria-label="Fechar detalhes">✕</button></div>
-        <div className="quickRecordTags"><span>{selectedRecord.service||'Sem serviço'}</span><span>{catLabel[selectedRecord.category]}</span>
+        <div className="quickRecordTags"><span>{selectedRecord.service||'Sem serviço'}</span><span>{decodeEnvBundle(selectedRecord.secret)?'Grupo ENV':catLabel[selectedRecord.category]}</span>
           {(selectedRecord.project||selectedRecord.account)&&<span>{selectedRecord.project||selectedRecord.account}</span>}</div>
-        <div className="quickSecretBox"><span className="quickSecretLabel">Valor protegido</span>
-          <code className="quickSecretValue">{revealSelected?selectedRecord.secret:'••••••••••••••'}</code>
-          <div className="quickSecretActions"><button type="button" className="secondary tiny" aria-pressed={revealSelected}
-            onClick={()=>setRevealSelected(v=>!v)}>{revealSelected?'Ocultar':'Mostrar'}</button>
-            <button type="button" className="secondary tiny" onClick={()=>void copySecret(selectedRecord.secret)}>Copiar</button></div>
-        </div>
+        <button type="button" className="secondary tiny quickFavoriteAction" aria-pressed={!!selectedRecord.favorite}
+          onClick={()=>void toggleFavorite(selectedRecord)} disabled={busy}>
+          {selectedRecord.favorite?'★ Remover dos favoritos':'☆ Adicionar aos favoritos'}
+        </button>
+        {decodeEnvBundle(selectedRecord.secret) ?
+          <div className="quickEnvGroup" aria-label="Variáveis do grupo ENV">
+            <p className="muted smallText">{decodeEnvBundle(selectedRecord.secret)!.entries.length} variáveis criptografadas neste grupo. Mostre ou copie cada valor separadamente.</p>
+            {decodeEnvBundle(selectedRecord.secret)!.entries.map(entry=><div className="quickEnvEntry" key={entry.name}>
+              <strong>{entry.name}</strong><code className="quickSecretValue">{revealedGroupKeys.includes(entry.name)?entry.value:'••••••••••••'}</code>
+              <div className="quickSecretActions"><button type="button" className="secondary tiny" onClick={()=>setRevealedGroupKeys(keys=>keys.includes(entry.name)?keys.filter(k=>k!==entry.name):[...keys,entry.name])}>{revealedGroupKeys.includes(entry.name)?'Ocultar':'Mostrar'}</button>
+                <button type="button" className="secondary tiny" onClick={()=>void copySecret(entry.value)}>Copiar</button></div>
+            </div>)}
+          </div> : <div className="quickSecretBox"><span className="quickSecretLabel">Valor protegido</span>
+            <code className="quickSecretValue">{revealSelected?selectedRecord.secret:'••••••••••••••'}</code>
+            <div className="quickSecretActions"><button type="button" className="secondary tiny" aria-pressed={revealSelected}
+              onClick={()=>setRevealSelected(v=>!v)}>{revealSelected?'Ocultar':'Mostrar'}</button>
+              <button type="button" className="secondary tiny" onClick={()=>void copySecret(selectedRecord.secret)}>Copiar</button></div>
+          </div>}
         {selectedRecord.notes&&<details className="quickNotes"><summary>Observações</summary><p>{selectedRecord.notes}</p></details>}
-        <div className="quickRecordFooter"><button type="button" className="primary" onClick={()=>{const item=selectedRecord;setSelectedRecord(null);openEditor(item);}}>Editar registro</button>
+        <div className="quickRecordFooter"><button type="button" className="primary" onClick={()=>{const item=selectedRecord;const group=decodeEnvBundle(item.secret);setSelectedRecord(null);setRevealedGroupKeys([]);if(group)setGroupEditor({item,entries:group.entries});else openEditor(item);}}>{decodeEnvBundle(selectedRecord.secret)?'Editar grupo':'Editar registro'}</button>
           <button type="button" className="danger" disabled={busy} onClick={()=>void remove(selectedRecord)}>Excluir</button></div>
+      </div>
+    </div>}
+    {groupEditor&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setGroupEditor(null);}}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={`Editar grupo ${groupEditor.item.service}`}>
+        <div className="modalTop"><div><span className="eyebrow">GRUPO ENV CRIPTOGRAFADO</span><h2>Editar {groupEditor.item.service}</h2></div>
+          <button type="button" className="ghost tiny" disabled={busy} onClick={()=>setGroupEditor(null)}>✕</button></div>
+        <p className="muted smallText">Altere os valores individualmente. A atualização cifra novamente todo o grupo e mantém os nomes das variáveis.</p>
+        <form className="formGrid" onSubmit={e=>{e.preventDefault();void saveGroupEdit();}}>
+          {groupEditor.entries.map((entry,index)=><label className="field" key={entry.name}><span>{entry.name}</span>
+            <div className="groupEditRow"><input type={revealedGroupKeys.includes(entry.name)?'text':'password'} value={entry.value} maxLength={8000} autoComplete="off" spellCheck={false}
+              onChange={e=>{const value=e.target.value;setGroupEditor(prev=>prev?{...prev,entries:prev.entries.map((row,i)=>i===index?{...row,value}:row)}:null);}}/>
+              <button type="button" className="secondary tiny" onClick={()=>setRevealedGroupKeys(keys=>keys.includes(entry.name)?keys.filter(k=>k!==entry.name):[...keys,entry.name])}>{revealedGroupKeys.includes(entry.name)?'Ocultar':'Mostrar'}</button></div></label>)}
+          <div className="modalActions"><button type="submit" className="primary" disabled={busy||groupEditor.entries.some(e=>!e.value.trim())}>Salvar grupo cifrado</button>
+            <button type="button" className="secondary" disabled={busy} onClick={()=>setGroupEditor(null)}>Cancelar</button></div>
+        </form>
       </div>
     </div>}
     {editor&&mode==='open'&&<div className="modalBackdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setEditor(null);}}><div className="modal" role="dialog" aria-modal="true" aria-label="Editar registro">
       <div className="modalTop"><div><span className="eyebrow">REGISTRO CRIPTOGRAFADO</span><h2>{items.some(it=>it.id===editor.id)?'Editar registro':'Novo registro'}</h2></div><button className="ghost tiny" onClick={()=>setEditor(null)} disabled={busy} aria-label="Fechar">✕</button></div>
       <form className="formGrid" onSubmit={e=>{e.preventDefault();void save(editor);}}>
         <Field label="Título" value={editor.title} onChange={v=>setEditor({...editor,title:v})} placeholder="Ex.: API de mapas"/>
+        <label className="inlineCheck"><input type="checkbox" checked={!!editor.favorite} onChange={e=>setEditor({...editor,favorite:e.target.checked})}/>★ Favorito</label>
         <label className="field"><span>Categoria</span><select value={editor.category} onChange={e=>setEditor({...editor,category:e.target.value as Category})}>{Object.entries(catLabel).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
         <div className="editorColumns"><label className="field"><span>Serviço (opcional)</span><input list="service-list" value={editor.service||''} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,service:e.target.value})} placeholder="Ex.: GitHub"/><datalist id="service-list">{[...new Set(['GitHub','Cloudflare / R2','MongoDB','Cloudinary','Vercel','OpenRouter',...items.map(it=>it.service).filter((it):it is string=>Boolean(it))])].map(name=><option value={name} key={name}/>)}</datalist></label>
         <label className="field"><span>Projeto (opcional)</span><input list="online-project-list" value={editor.project??editor.account} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,project:e.target.value,account:e.target.value})} placeholder="Ex.: Vigia IA"/><datalist id="online-project-list">{[...new Set([...settings.projects,...items.map(it=>it.project||it.account).filter(Boolean)])].map(name=><option value={name} key={name}/>)}</datalist></label></div>

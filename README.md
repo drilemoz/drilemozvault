@@ -1,3 +1,22 @@
+## Novidades 0.9.0 — importador ENV com revisão inteligente (04/11/2026)
+
+- **Dois modos de importação:** salvar cada variável como um registro independente ou criar um **grupo ENV por serviço**. Um grupo contém as variáveis do serviço no mesmo registro AES-GCM; na visualização, cada variável possui Mostrar/Ocultar e Copiar próprios.
+- **Duplicatas visíveis na prévia:** nomes já cadastrados no mesmo projeto, tanto individualmente quanto dentro de um grupo, são identificados e preservados por padrão. Para substituir um valor é preciso habilitar explicitamente a revisão, marcar a variável e confirmar a operação. Nada é sobrescrito automaticamente.
+- **Agrupamento incremental:** novos nomes podem ser acrescentados a um pacote ENV existente, mantendo chaves antigas; uma substituição autorizada altera somente o valor correspondente. Alterações em grupos podem ser editadas posteriormente, com valores ocultos por padrão.
+- **Serviços adicionais:** suporte a mais prefixos (GitLab, Hugging Face, Stripe, Neon, Upstash, Twilio, Resend etc.), incluindo prefixos de frontend como `VITE_` e `NEXT_PUBLIC_`. Os serviços detectados permanecem editáveis na prévia.
+- **Pesquisa e filtros:** encontram nomes e categorias das variáveis guardadas em grupos, sem pesquisar os valores secretos. Se o pacote ultrapassar 12 KiB, a importação é rejeitada antes de qualquer gravação e recomenda usar modo individual.
+- **Compatibilidade:** banco, API, documentos cifrados, login, recuperação e backups v1 preservados. Um grupo é um registro normal com `secret` em formato JSON marcado, cifrado inteiro. Versões antigas exibem esse JSON como texto protegido, sem interface de itens do grupo; faça backup antes de rollback.
+- **Testes:** validados localmente parser, agrupamento, substituição explícita, criptografia e filtros; build Next.js ainda depende do CI.
+
+## Novidades 0.8.0 — Organização inteligente (04/11/2026)
+
+- **Favoritos:** marcar/desmarcar registros, filtrar somente favoritos e destacar no topo. A preferência de favorito é parte do registro cifrado (campo `favorite` opcional); registros antigos continuam compatíveis.
+- **Projetos:** filtro por projeto cadastrado ou legado (`account`), incluindo "Sem projeto". O nome nunca sai do navegador em texto simples.
+- **Ações em lote:** seleção explícita, selecionar registros filtrados, mover para outro projeto ou remover o projeto, e excluir em lote mediante confirmação. Operações gravadas individualmente pela API existente; se uma falhar, o restante é preservado e o erro é informado.
+- **Configuração:** categoria própria para parâmetros ENV como nomes de banco, cache e toggles; categoria "Nota segura" continua válida em registros antigos. O importador classifica novos parâmetros, sem reclassificar registros existentes sem consentimento.
+- **Compatibilidade:** MongoDB, API, criptografia AES-GCM, backup v1 e preferências de visualização permanecem inalterados. Novos campos ficam dentro dos registros cifrados.
+- **Validação:** ver `docs/VALIDATION.md`; compilação Next.js completa pendente do CI.
+
 # Drilemoz Vault 0.7.0 — registros compactos e painel rápido
 
 A versão 0.7.0 reduz o espaço dos registros no celular: **linhas compactas por serviço**, seções que expandem/recolhem e nomes longos que podem quebrar linha em vez de serem cortados com reticências. Inicialmente, o primeiro serviço fica aberto; na busca ou após aplicar filtros, os serviços correspondentes se abrem, exceto os recolhidos explicitamente pelo usuário.
