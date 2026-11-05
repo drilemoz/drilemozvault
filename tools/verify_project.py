@@ -2,7 +2,7 @@ from pathlib import Path
 import json,re
 ROOT=Path(__file__).resolve().parent.parent
 p=json.loads((ROOT/'package.json').read_text())
-assert p['name']=='meu-cofre' and p['version']=='0.18.2'
+assert p['name']=='meu-cofre' and p['version']=='0.18.3'
 assert p['dependencies']['next']=='16.4.5'
 assert (ROOT/'proxy.ts').is_file()
 assert (ROOT/'src/lib/crypto-client.ts').is_file()
@@ -244,3 +244,7 @@ assert all(needle in page for needle in ('onProgress({completed:saved,total','as
 assert all(needle in (ROOT/'src/components/PasswordPanel.tsx').read_text() for needle in ('searchOpen','aria-expanded={searchOpen}', 'passwordSearchControls'))
 assert all(needle in (ROOT/'src/components/BrowserPasswordImportDialog.tsx').read_text() for needle in ('importProgressScreen','confirmedPercent(progress)','dialogRef.current?.scrollTo'))
 print('0.18.2: progresso real, busca recolhível e revalidação entre abas presentes.')
+
+assert 'reuseGroup' in (ROOT/'src/components/PasswordPanel.tsx').read_text()
+assert 'summarizeReusedPasswords' in (ROOT/'src/lib/password-audit.ts').read_text()
+print('0.18.3: revisão compacta de senhas reutilizadas presente.')

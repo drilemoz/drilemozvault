@@ -12,6 +12,24 @@ export function loginIdentity(entry:Pick<VaultItem,'url'|'title'|'loginUsername'
   return user?site+'\u0001'+user:'';
 }
 export type DuplicateGroup={identity:string;entries:VaultItem[];kind:'identical'|'conflict'};
+/** Informações da UI sem a senha, hashes ou identificadores da chave secreta. */
+export function summarizeReusedPasswords(group:readonly VaultItem[]){
+  const identities=new Set<string>();
+  const sites=new Set<string>();
+  for(const item of group){
+    const identity=loginIdentity(item);
+    if(identity)identities.add(identity);
+    let site='';
+    try {
+      const u=new URL(item.url||'');
+      if(u.protocol==='https:'||u.protocol==='http:')site=u.hostname.replace(/^www\./i,'');
+    } catch { /* registros antigos podem não ter URL */ }
+    sites.add(site||item.service?.trim()||item.title.trim()||'Site não informado');
+  }
+  const names=[...sites].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  return {records:group.length,accounts:identities.size,sites:names.length,preview:names.slice(0,3),hiddenSites:Math.max(0,names.length-3)};
+}
+
 export function auditPasswords(items:readonly VaultItem[]){
   const passwords=items.filter(item=>item.category==='login');
   const byAccount=new Map<string,VaultItem[]>();
@@ -24,7 +42,8 @@ export function auditPasswords(items:readonly VaultItem[]){
   const duplicateGroups:DuplicateGroup[]=[...byAccount.entries()].filter(([,entries])=>entries.length>1)
     .map(([identity,entries])=>({identity,entries,kind:new Set(entries.map(e=>e.secret)).size===1?'identical' as const:'conflict' as const}));
   // Não mostra valores de senhas e não trata senha reutilizada como duplicata para exclusão.
-  const reusedGroups=[...bySecret.values()].filter(group=>new Set(group.map(loginIdentity).filter(Boolean)).size>1);
+  const reusedGroups=[...bySecret.values()].filter(group=>new Set(group.map(loginIdentity).filter(Boolean)).size>1)
+    .sort((a,b)=>b.length-a.length);
   return {total:passwords.length,duplicateGroups,reusedGroups,
     identicalGroups:duplicateGroups.filter(group=>group.kind==='identical').length,
     conflictGroups:duplicateGroups.filter(group=>group.kind==='conflict').length};

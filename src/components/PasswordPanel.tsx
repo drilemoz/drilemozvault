@@ -1,12 +1,13 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {VaultItem} from '@/lib/types';
-import {auditPasswords} from '@/lib/password-audit';
+import {auditPasswords,summarizeReusedPasswords} from '@/lib/password-audit';
 
 type Props={items:readonly VaultItem[];busy:boolean;onCreate:()=>void;onImport:()=>void;onOpen:(item:VaultItem)=>void;onRemove:(item:VaultItem)=>Promise<void>};
 export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRemove}:Props){
   const [search,setSearch]=useState('');const [searchOpen,setSearchOpen]=useState(false);const searchRef=useRef<HTMLInputElement>(null);
   const [onlyDuplicates,setOnlyDuplicates]=useState(false);
+  const [reuseVisible,setReuseVisible]=useState<Record<string,number>>({});
   useEffect(()=>{if(searchOpen)searchRef.current?.focus();},[searchOpen]);
   const audit=useMemo(()=>auditPasswords(items),[items]);
   const logins=useMemo(()=>items.filter(it=>it.category==='login'),[items]);
@@ -29,8 +30,32 @@ export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRem
         </div>)}
         <small className="muted">Compare notas, e-mails e datas antes de remover uma cópia. A exclusão exige confirmação.</small>
       </div>)}</div></details>}
-    {audit.reusedGroups.length>0&&<details className="advancedDetails"><summary>Revisar senhas reutilizadas ({audit.reusedGroups.length} grupos)</summary>
-      {audit.reusedGroups.map((group,index)=><p className="muted smallText" key={index}>Grupo {index+1}: {group.map(it=>it.title).join(' · ')}. Recomenda-se usar uma senha diferente em cada conta.</p>)}
+    {audit.reusedGroups.length>0&&<details className="advancedDetails reuseAudit" aria-label="Análise de senhas reutilizadas">
+      <summary>Revisar senhas reutilizadas ({audit.reusedGroups.length} grupos)</summary>
+      <p className="muted smallText reuseAuditExplanation">Cada grupo contém contas diferentes que usam a mesma senha. A senha permanece oculta. Para corrigir, altere a senha no site original e atualize o cadastro no cofre.</p>
+      <div className="reuseGroupList">
+        {audit.reusedGroups.map((group,index)=>{
+          const groupId=group[0].id;
+          const info=summarizeReusedPasswords(group);
+          const visible=Math.min(group.length,reuseVisible[groupId]??8);
+          return <details className="reuseGroup" key={groupId}>
+            <summary className="reuseGroupSummary">
+              <span className="reuseGroupHeading"><strong>Grupo {index+1}</strong><span className="reuseGroupCounts">{info.records} registros · {info.accounts} contas · {info.sites} sites</span></span>
+              <span className="reuseGroupPreview">{info.preview.join(' · ')}{info.hiddenSites>0?` · +${info.hiddenSites} outros`:''}</span>
+            </summary>
+            <div className="reuseGroupContent">
+              <div className="reuseGroupRows">
+                {group.slice(0,visible).map(entry=><div className="reuseGroupRow" key={entry.id}>
+                  <div className="reuseGroupAccount"><strong>{entry.title||entry.service||'Sem nome'}</strong><span>{entry.loginUsername||entry.email||entry.accountName||'Usuário não informado'}</span></div>
+                  <button className="secondary tiny" type="button" disabled={busy} onClick={()=>onOpen(entry)} aria-label={`Abrir registro de ${entry.title||entry.service||'login'}`}>Detalhes</button>
+                </div>)}
+              </div>
+              {visible<group.length&&<button className="secondary tiny reuseShowMore" type="button" onClick={()=>setReuseVisible(old=>({...old,[groupId]:Math.min(group.length,visible+8)}))}>Mostrar mais ({group.length-visible} restantes)</button>}
+              {visible>8&&<button className="ghost tiny reuseShowLess" type="button" onClick={()=>setReuseVisible(old=>({...old,[groupId]:8}))}>Mostrar menos</button>}
+            </div>
+          </details>;
+        })}
+      </div>
     </details>}
     <div className="passwordSearch">
       <div className="passwordSearchControls">

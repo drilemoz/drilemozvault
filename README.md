@@ -1,3 +1,11 @@
+# Meu Cofre — versão 0.18.3
+
+## Senhas reutilizadas: revisão compacta
+
+Em **Senhas → Revisar senhas reutilizadas**, cada grupo é recolhível, traz a quantidade de registros/contas/sites e prévia de até três sites. O usuário expande individualmente o grupo, examina os primeiros oito registros e usa **Mostrar mais** para ver outros. O botão **Detalhes** abre o cadastro sem revelar a senha na lista. Os grupos mais extensos vêm primeiro. A troca de senha só acontece no site original, seguida da atualização do cofre.
+
+---
+
 # Meu Cofre — versão 0.18.2
 
 ## Busca recolhível, importação com progresso e acesso entre abas

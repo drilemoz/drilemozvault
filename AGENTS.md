@@ -1,3 +1,11 @@
+# Meu Cofre — regras da versão 0.18.3
+
+- Grupos de senhas reutilizadas devem permanecer compactos por padrão, com prévia de até três sites, detalhes individuais e paginação progressiva de oito registros.
+- Nunca exibir senha nem hash em resumos; auditoria continua local e não exclui ou altera automaticamente senhas.
+- Preserve as funções existentes e sincronize SemVer, interface, documentação e testes. Build real depende do CI.
+
+---
+
 # Meu Cofre — regras da versão 0.18.2
 
 - O menu Senhas usa pesquisa recolhível por lupa (com foco e limpeza ao fechar) e mantém auditoria de duplicatas completamente local.

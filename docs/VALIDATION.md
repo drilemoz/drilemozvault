@@ -1,3 +1,11 @@
+# 0.18.3 — Senhas reutilizadas no celular (04/11/2026)
+
+- Validar visualmente Senhas → Revisar senhas reutilizadas em Android estreito: grupos recolhidos, expandir um, mostrar mais e abrir detalhes, sem rolagem lateral da página.
+- Testes automatizados verificam agregação de sites/contas, ordenação e ausência de segredo no resumo; o CSS e os fontes foram analisados sintaticamente.
+- Build Next.js completo e teste real em aparelho dependem do CI/dispositivo.
+
+---
+
 # 0.18.2 — Busca, importação CSV e sessão segura entre abas (04/11/2026)
 
 - Novo teste `tests/import-progress.test.mjs`: progresso real, sem valores secretos em mensagens, integração do fluxo sequencial e confirmação após resposta do servidor, proteção contra retry automático, busca por lupa, campos de revelação e uso de BroadcastChannel sem credenciais.

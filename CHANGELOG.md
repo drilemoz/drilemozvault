@@ -1,3 +1,12 @@
+## 0.18.3 — Revisão compacta de senhas reutilizadas (04/11/2026)
+
+- Substituído o texto corrido de grandes grupos por resumos recolhíveis com contagens de registros, contas e sites.
+- Exibição progressiva de oito registros por vez; detalhes por conta, com senha oculta. Grupos de maior tamanho primeiro.
+- Mantidos CSV, backup, criptografia e dados existentes; sem alterações no banco.
+- Testes novos para agrupamento, contagens e proteção dos segredos. Build e validação visual no Android pendentes.
+
+---
+
 ## 0.18.2 — Busca compacta, progresso de importação e sessão entre abas (04/11/2026)
 
 - Na seção Senhas, o campo de pesquisa vira uma **lupa compacta** que expande a busca com foco e limpa o filtro ao fechar; resumo da auditoria foi reduzido e explicações foram movidas para um detalhe recolhível.
