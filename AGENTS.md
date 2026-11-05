@@ -1,3 +1,14 @@
+# Meu Cofre — regras da versão 0.18.4
+
+- Senhas agrupadas visualmente por site sem mudar a identidade de detecção de duplicatas de login. Não exibir senha nos grupos.
+- Exclusões múltiplas limitadas à categoria login; todas exigem confirmação reforçada e execução sequencial com diagnóstico de sucesso parcial. Nenhuma operação automática de limpeza.
+- Importação CSV: uma ocorrência por identidade, duplicatas existentes idênticas nunca selecionadas, conflitos só com consentimento e exclusão nunca implícita.
+- Vínculos de e-mail abrem o detalhe sem revelar segredos. Navegar a sites apenas por origem HTTP/HTTPS segura (sem caminhos, queries ou credenciais).
+- Nome do projeto na etapa Serviço/projeto do assistente de API, mantendo registro e backup legados.
+- Sincronizar versão, testes e documentação; build real e navegador mobile continuam necessários.
+
+---
+
 # Meu Cofre — regras da versão 0.18.3
 
 - Grupos de senhas reutilizadas devem permanecer compactos por padrão, com prévia de até três sites, detalhes individuais e paginação progressiva de oito registros.

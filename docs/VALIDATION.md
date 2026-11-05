@@ -1,3 +1,14 @@
+# 0.18.4 — Organização de senhas, e-mails e importação (05/11/2026)
+
+- Verificar no Android: Yahoo com duas contas sob um grupo; expansão, busca por usuário, detalhes, copiar usuário/e-mail, abrir site sem parâmetros.
+- Conferir seleção por site, por resultados filtrados e todas; cancelar confirmações; excluir parcialmente após erro de rede sem excluir outros tipos nem repetir automaticamente.
+- CSV fictício com uma nova, uma idêntica ao cofre, conflito e duas linhas repetidas no arquivo: revisão por categoria, escolha da ocorrência, seleção exclusiva e substituição somente após confirmação.
+- E-mails: abrir vínculo de senha e de API, filtrar por categoria, fechar modal e retornar ao mesmo e-mail.
+- Cadastro API: projeto opcional na etapa 2, persistência no registro e revisão final.
+- Verificar testes unitários, estrutura e, quando houver dependências, TypeScript e build Next.js. MongoDB real e navegador físico continuam pendentes até teste efetivo.
+
+---
+
 # 0.18.3 — Senhas reutilizadas no celular (04/11/2026)
 
 - Validar visualmente Senhas → Revisar senhas reutilizadas em Android estreito: grupos recolhidos, expandir um, mostrar mais e abrir detalhes, sem rolagem lateral da página.

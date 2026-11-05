@@ -2,11 +2,16 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {VaultItem} from '@/lib/types';
 import {auditPasswords,summarizeReusedPasswords} from '@/lib/password-audit';
+import {groupPasswords} from '@/lib/password-sites';
 
-type Props={items:readonly VaultItem[];busy:boolean;onCreate:()=>void;onImport:()=>void;onOpen:(item:VaultItem)=>void;onRemove:(item:VaultItem)=>Promise<void>};
-export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRemove}:Props){
+type Props={items:readonly VaultItem[];busy:boolean;onCreate:()=>void;onImport:()=>void;onOpen:(item:VaultItem)=>void;onRemove:(item:VaultItem)=>Promise<void>;onDeleteSelected:(items:readonly VaultItem[],allPasswords:boolean)=>Promise<void>};
+export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRemove,onDeleteSelected}:Props){
   const [search,setSearch]=useState('');const [searchOpen,setSearchOpen]=useState(false);const searchRef=useRef<HTMLInputElement>(null);
   const [onlyDuplicates,setOnlyDuplicates]=useState(false);
+  const [selectMode,setSelectMode]=useState(false);
+  const [selectedIds,setSelectedIds]=useState<string[]>([]);
+  const [expandedSites,setExpandedSites]=useState<string[]>([]);
+  const [actionError,setActionError]=useState('');
   const [reuseVisible,setReuseVisible]=useState<Record<string,number>>({});
   useEffect(()=>{if(searchOpen)searchRef.current?.focus();},[searchOpen]);
   const audit=useMemo(()=>auditPasswords(items),[items]);
@@ -14,6 +19,17 @@ export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRem
   const duplicateIds=new Set(audit.duplicateGroups.flatMap(group=>group.entries.map(entry=>entry.id)));
   const filtered=logins.filter(it=>(!onlyDuplicates||duplicateIds.has(it.id)) &&
     [it.title,it.service,it.email,it.loginUsername,it.url,it.accountName].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
+  const groups=groupPasswords(filtered);
+  const selectedSet=new Set(selectedIds);
+  const selectedItems=logins.filter(it=>selectedSet.has(it.id));
+  const toggle=(id:string)=>setSelectedIds(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
+  const mark=(ids:readonly string[],checked:boolean)=>setSelectedIds(old=>checked?[...new Set([...old,...ids])]:old.filter(id=>!ids.includes(id)));
+  async function deleteSelected(){
+    if(!selectedItems.length||busy)return;
+    setActionError('');
+    try{await onDeleteSelected(selectedItems,selectedItems.length===logins.length);setSelectedIds([]);}
+    catch(e){setActionError(e instanceof Error?e.message:'Revise as senhas restantes antes de repetir a exclusão.');}
+  }
   return <section className="vaultList" aria-label="Senhas e logins">
     <div className="sectionHeading"><div><span className="eyebrow">CREDENCIAIS</span><h2>Senhas</h2></div>
       <div className="compactActions panelActionRail"><button type="button" className="primary" onClick={onCreate}>＋ Nova senha</button><button type="button" className="secondary" onClick={onImport}>↥ Importar CSV</button></div></div>
@@ -69,9 +85,38 @@ export default function PasswordPanel({items,busy,onCreate,onImport,onOpen,onRem
         {search&&<button type="button" className="clearSearchButton" aria-label="Limpar pesquisa" onClick={()=>{setSearch('');searchRef.current?.focus();}}>✕</button>}
       </div>}
     </div>
-    <div className="securityList">{filtered.map(item=><div className="securityEntry securityRow" key={item.id}>
-      <div><strong>{item.title}</strong><small className="muted">{item.service||item.url||'Sem serviço'} · {item.loginUsername||item.email||'Usuário não informado'}{duplicateIds.has(item.id)?' · Revisar duplicata':''}</small></div>
-      <button type="button" className="secondary tiny" disabled={busy} onClick={()=>onOpen(item)}>Detalhes</button>
-    </div>)}{filtered.length===0&&<p className="muted">Nenhuma senha corresponde ao filtro.</p>}</div>
+    <div className="passwordSelectionHeader"><strong>{groups.length} site(s) · {filtered.length} senha(s)</strong>
+      <button type="button" className="secondary tiny" disabled={busy} aria-pressed={selectMode} onClick={()=>{setSelectMode(v=>!v);setSelectedIds([]);setActionError('');}}>{selectMode?'Cancelar seleção':'Selecionar várias'}</button></div>
+    {selectMode&&<div className="bulkPanel passwordBulkPanel" aria-label="Seleção de senhas">
+      <strong>{selectedItems.length} de {logins.length} senha(s) selecionada(s)</strong>
+      <div className="bulkSelectionActions">
+        <button type="button" className="secondary tiny" disabled={busy||!filtered.length} onClick={()=>mark(filtered.map(it=>it.id),true)}>Selecionar filtradas</button>
+        <button type="button" className="secondary tiny" disabled={busy||!logins.length} onClick={()=>mark(logins.map(it=>it.id),true)}>Selecionar todas as senhas</button>
+        <button type="button" className="ghost tiny" disabled={busy||!selectedItems.length} onClick={()=>setSelectedIds([])}>Desmarcar todas</button>
+      </div>
+      <button type="button" className="danger" disabled={busy||!selectedItems.length} onClick={()=>void deleteSelected()}>Excluir {selectedItems.length} selecionada(s)</button>
+      <p className="muted smallText">A exclusão exige confirmação, não inclui APIs, notas nem códigos de recuperação. Faça um backup cifrado antes de apagar muitos registros.</p>
+      {actionError&&<p role="alert" className="settingsError">{actionError}</p>}
+    </div>}
+    <div className="passwordSiteGroups">{groups.map(group=>{
+      const expanded=expandedSites.includes(group.key)||!!search.trim();
+      const allMarked=group.entries.every(item=>selectedSet.has(item.id));
+      return <section className="passwordSiteGroup" key={group.key}>
+        <div className="passwordSiteHeading">
+          {selectMode&&<input type="checkbox" disabled={busy} checked={allMarked} aria-label={`Selecionar todas as senhas de ${group.name}`} onChange={e=>mark(group.entries.map(it=>it.id),e.target.checked)}/>}
+          <button type="button" className="passwordSiteToggle" aria-expanded={expanded} disabled={busy} onClick={()=>setExpandedSites(old=>old.includes(group.key)?old.filter(k=>k!==group.key):[...old,group.key])}>
+            <span aria-hidden="true" className="passwordSiteIcon">◈</span>
+            <span className="passwordSiteTitle"><strong>{group.name}</strong><small>{group.entries.length} {group.entries.length===1?'conta':'contas'}{group.domain?` · ${group.domain}`:''}</small></span>
+            <span aria-hidden="true">{expanded?'⌄':'›'}</span>
+          </button>
+        </div>
+        {expanded&&<div className="passwordSiteEntries">{group.entries.map(item=><div className="passwordSiteEntry" key={item.id}>
+          {selectMode&&<input type="checkbox" disabled={busy} checked={selectedSet.has(item.id)} aria-label={`Selecionar ${item.title}`} onChange={()=>toggle(item.id)}/>}
+          <div><strong>{item.loginUsername||item.email||item.accountName||item.title||'Conta sem nome'}</strong>
+            <small className="muted">{item.title}{duplicateIds.has(item.id)?' · Revisar duplicata':''}</small></div>
+          <button type="button" className="secondary tiny" disabled={busy} onClick={()=>selectMode?toggle(item.id):onOpen(item)}>{selectMode?'Selecionar':'Detalhes'}</button>
+        </div>)}</div>}
+      </section>;
+    })}{filtered.length===0&&<p className="muted">Nenhuma senha corresponde ao filtro.</p>}</div>
   </section>;
 }

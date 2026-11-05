@@ -4,10 +4,11 @@ import type {OnlineSettings,VaultItem} from '@/lib/types';
 import {MAX_EMAILS,isValidEmail,normalizeEmail,normalizeCatalog} from '@/lib/email-catalog';
 import {decodeEnvBundle} from '@/lib/env-bundles';
 
-type Props={current:OnlineSettings;items:readonly VaultItem[];saving:boolean;onSave:(next:OnlineSettings)=>Promise<void>};
-export default function EmailsPanel({current,items,saving,onSave}:Props){
+type Props={current:OnlineSettings;items:readonly VaultItem[];saving:boolean;onSave:(next:OnlineSettings)=>Promise<void>;onOpen:(item:VaultItem)=>void};
+export default function EmailsPanel({current,items,saving,onSave,onOpen}:Props){
   const [email,setEmail]=useState('');const [label,setLabel]=useState('');const [error,setError]=useState('');
   const [selected,setSelected]=useState<string|null>(null);
+  const [kind,setKind]=useState<'all'|'login'|'api'|'other'>('all');
   const registered=current.emails??[];
   const addresses=useMemo(()=>{
     const set=new Map<string,string>();
@@ -46,14 +47,17 @@ export default function EmailsPanel({current,items,saving,onSave}:Props){
     </div>
     <div className="emailRegistryList">
       {addresses.map(address=>{
-        const known=registered.find(e=>normalizeEmail(e.email)===address);const records=linked(address);
+        const known=registered.find(e=>normalizeEmail(e.email)===address);const records=linked(address);const filtered=records.filter(record=>kind==='all'||(kind==='other'?record.category!=='login'&&record.category!=='api':record.category===kind));
         return <article className="settingsCard" key={address}>
           <div className="emailRegistryHeading"><div><b>{known?.label||address}</b>{known?.label&&<small className="muted">{address}</small>}
             <small className="muted">{records.length} registro(s) vinculado(s){known?' · Cadastrado':' · Encontrado nos registros'}</small></div>
-            <div className="emailRegistryActions"><button className="secondary tiny" type="button" onClick={()=>setSelected(selected===address?null:address)}>{selected===address?'Ocultar vínculos':'Ver vínculos'}</button>
+            <div className="emailRegistryActions"><button className="secondary tiny" type="button" onClick={()=>{setSelected(selected===address?null:address);setKind('all');}}>{selected===address?'Ocultar vínculos':'Ver vínculos'}</button>
               {known&&<button className="ghost tiny" type="button" disabled={saving} onClick={()=>void remove(address)}>Retirar do catálogo</button>}
             </div></div>
-          {selected===address&&<div className="emailRegistryMatches">{records.length?records.map(record=><div key={record.id} className="emailRegistryMatch"><strong>{record.title}</strong><span className="muted">{record.service||'Sem serviço'} · {record.category}</span></div>):<p className="muted smallText">Nenhum registro vinculado.</p>}</div>}
+          {selected===address&&<div className="emailRegistryMatches">
+            <div className="emailKindFilters" aria-label="Filtrar vínculos">{([['all','Todos'],['login','Senhas'],['api','APIs'],['other','Outros']] as const).map(([value,text])=><button className={kind===value?'secondary selectedFilter':'ghost'} type="button" key={value} aria-pressed={kind===value} onClick={()=>setKind(value)}>{text}</button>)}</div>
+            {filtered.length?filtered.map(record=><div key={record.id} className="emailRegistryMatch"><div><strong>{record.title}</strong><span className="muted">{record.service||'Sem serviço'} · {record.category==='login'?'Senha':record.category==='api'?'API':'Outro registro'}</span></div><button type="button" className="secondary tiny" onClick={()=>onOpen(record)}>Detalhes</button></div>):<p className="muted smallText">Nenhum registro neste filtro.</p>}
+          </div>}
         </article>;
       })}
       {!addresses.length&&<p className="muted">Ainda não há e-mails cadastrados ou vinculados.</p>}

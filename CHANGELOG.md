@@ -1,3 +1,15 @@
+## 0.18.4 — Sites agrupados, ações múltiplas e importação revisada (05/11/2026)
+
+- Senhas organizadas por nome amigável do site, com contas recolhíveis, pesquisa e auditoria de senhas reutilizadas preservadas.
+- Seleção por grupo, filtro ou todas; exclusão de senhas com confirmações, digitação adicional para todas e registro de exclusões parciais.
+- E-mails: vínculos filtráveis e navegáveis ao modal do registro.
+- Modal de login: copiar usuário e e-mail separados, abrir somente a origem do site salvo.
+- CSV: resumo de idênticas/conflitos/repetições, filtros de revisão, seleção única por identidade e desmarcação de repetições.
+- API: campo Projeto antecipado para etapa Serviço/projeto. Nenhuma migração de dados ou API nova.
+- Testes de agrupamento/domínios e regressões adicionados; build Next.js/Android e Atlas real requerem validação separada.
+
+---
+
 ## 0.18.3 — Revisão compacta de senhas reutilizadas (04/11/2026)
 
 - Substituído o texto corrido de grandes grupos por resumos recolhíveis com contagens de registros, contas e sites.

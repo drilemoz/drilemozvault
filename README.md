@@ -1,3 +1,17 @@
+# Meu Cofre — versão 0.18.4
+
+## Senhas por site, vínculos clicáveis e importação com revisão
+
+A seção **Senhas** agrupa credenciais por domínio registrável (Yahoo, Amazon etc.), preserva o endereço original cifrado e mostra cada conta ao expandir o serviço. A seleção múltipla permite marcar contas, grupos, filtradas ou todas as senhas e excluir após confirmação. Excluir todas exige digitar **EXCLUIR**. Não inclui APIs, notas ou códigos de recuperação. A execução é sequencial e informa exclusões parciais; exporte um backup cifrado antes de operações irreversíveis.
+
+Em **Meus e-mails**, os vínculos podem ser filtrados por Senhas, APIs ou Outros. **Detalhes** abre o registro selecionado sem revelar o segredo automaticamente. No detalhe de login, copiar usuário e e-mail é independente de copiar a senha; o botão **Abrir site** usa apenas a origem HTTP/HTTPS, sem enviar senha, usuário, caminho ou parâmetros do URL salvo.
+
+Na importação CSV, o resumo separa senhas idênticas, conflitos e repetições dentro do próprio arquivo. Senhas já idênticas são ignoradas; as repetidas no CSV começam desmarcadas e apenas uma ocorrência por identidade pode ser escolhida. Revisões e substituições continuam manuais e exigem confirmação. O campo **Nome do projeto** no cadastro guiado de API agora aparece junto do serviço na etapa 2; permanece opcional e gravado como antes.
+
+O armazenamento MongoDB, criptografia AES-GCM, formato de backup v1/v2, limites e rotas de API foram preservados. Sem alteração automática dos registros existentes. A estratégia por domínio cobre sufixos públicos compostos comuns e requer revisão manual em domínios públicos incomuns; agrupamento visual não implica equivalência de contas. Não houve deploy.
+
+---
+
 # Meu Cofre — versão 0.18.3
 
 ## Senhas reutilizadas: revisão compacta

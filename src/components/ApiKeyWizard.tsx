@@ -114,7 +114,7 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
       <div className="modalTop"><div><span className="eyebrow">NOVO REGISTRO · API</span><h2>Cadastro inteligente</h2></div>
         <button type="button" className="ghost tiny" disabled={busy||checking} aria-label="Fechar cadastro" onClick={onClose}>✕</button></div>
       <ol className="apiWizardSteps" aria-label="Etapas do cadastro">
-        {['Chave','Serviço','Conta','Revisão'].map((label,index)=><li key={label} className={index+1===step?'active':index+1<step?'complete':''} aria-current={index+1===step?'step':undefined}><span>{index+1}</span><small>{label}</small></li>)}
+        {['Chave','Serviço/projeto','Conta','Revisão'].map((label,index)=><li key={label} className={index+1===step?'active':index+1<step?'complete':''} aria-current={index+1===step?'step':undefined}><span>{index+1}</span><small>{label}</small></li>)}
       </ol>
       <form className="formGrid" onSubmit={submit}>
         {step===1&&<>
@@ -133,6 +133,9 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
             onChange={e=>{const chosen=e.target.value;resetVerification();setService(chosen);if(!title.trim()||title===apiRecordTitle(service))setTitle(apiRecordTitle(chosen));}} placeholder="Ex.: GitHub, Gemini, Outros" required/>
             <datalist id="api-wizard-services">{services.map(name=><option key={name} value={name}/>)}</datalist></label>
           <label className="field"><span>Nome do registro</span><input value={title} maxLength={120} autoComplete="off" onChange={e=>setTitle(e.target.value)} required placeholder="Ex.: API principal"/></label>
+          <label className="field"><span>Nome do projeto (opcional)</span><input list="api-wizard-projects" value={project} maxLength={60} onChange={e=>setProject(e.target.value)} autoComplete="off" placeholder="Ex.: Vigia IA, Uai Cortes"/>
+            <datalist id="api-wizard-projects">{existingProjects.map(name=><option key={name} value={name}/>)}</datalist></label>
+          <p className="muted smallText">Escolha um projeto existente ou escreva outro. O aplicativo não deduz o projeto a partir da chave.</p>
           <section className="apiVerifyPanel" aria-label="Verificação opcional">
             <strong>Verificar no serviço (opcional)</strong>
             {availableVerifier?<>
@@ -154,8 +157,7 @@ export default function ApiKeyWizard({existingItems,existingServices,existingPro
           <p className="muted smallText">{verification?.accountSuggestion?'O serviço sugeriu uma conta. Confirme ou altere antes de salvar.':'Informe um apelido para a conta. A identidade não pode ser deduzida de qualquer chave.'}</p>
           <EmailField value={email} onChange={setEmail} options={emailOptions} onRegister={onRegisterEmail} disabled={busy||checking}
             hint="Escolha um endereço já cadastrado ou informe outro; a verificação do serviço não garante conhecer o e-mail do titular."/>
-          <label className="field"><span>Projeto (opcional)</span><input list="api-wizard-projects" value={project} maxLength={60} onChange={e=>setProject(e.target.value)} autoComplete="off" placeholder="Ex.: Vigia IA"/>
-            <datalist id="api-wizard-projects">{existingProjects.map(name=><option key={name} value={name}/>)}</datalist></label>
+
           <label className="inlineCheck"><input type="checkbox" checked={favorite} onChange={e=>setFavorite(e.target.checked)}/>★ Favorito</label>
           <details className="optionalNotes"><summary>Observações (opcional)</summary><label className="field"><span>Observações</span><textarea rows={3} maxLength={5000} value={notes} onChange={e=>setNotes(e.target.value)}/></label></details>
         </>}

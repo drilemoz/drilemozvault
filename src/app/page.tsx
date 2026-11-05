@@ -7,6 +7,7 @@ import ApiKeyWizard from '@/components/ApiKeyWizard';
 import BrowserPasswordImportDialog from '@/components/BrowserPasswordImportDialog';
 import EmailsPanel from '@/components/EmailsPanel';
 import PasswordPanel from '@/components/PasswordPanel';
+import {siteOrigin} from '@/lib/password-sites';
 import SecurityPanel from '@/components/SecurityPanel';
 import {validatedRecoveryCodes} from '@/lib/security-records';
 import EmailField from '@/components/EmailField';
@@ -426,6 +427,26 @@ export default function Page(){
       stopSelection();setImportMsg(`${removed} registro(s) excluído(s).`);
     });
   }
+  async function deletePasswordsInBulk(rows:readonly VaultItem[],allPasswords:boolean):Promise<void>{
+    const passwords=rows.filter(item=>item.category==='login'&&items.some(saved=>saved.id===item.id&&saved.category==='login'));
+    if(busy||!passwords.length)throw new Error('Nenhuma senha selecionada.');
+    if(!window.confirm(`Excluir permanentemente ${passwords.length} senha(s)? Faça backup cifrado antes. Esta ação não pode ser desfeita.`))throw new Error('Exclusão cancelada.');
+    if(allPasswords&&window.prompt(`Você selecionou TODAS as ${passwords.length} senhas. Digite EXCLUIR para confirmar:`)!=='EXCLUIR')throw new Error('Exclusão de todas as senhas cancelada.');
+    setBusy(true);setError('');
+    let removed=0;
+    try{
+      for(const item of passwords){
+        await call(`/api/items/${item.id}`,'DELETE',{});
+        removed++;
+        setItems(previous=>previous.filter(old=>old.id!==item.id));
+        setSelectedRecord(previous=>previous?.id===item.id?null:previous);
+      }
+      setImportMsg(`${removed} senha(s) excluída(s).`);
+    }catch{
+      const message=`${removed} senha(s) excluída(s) com confirmação. Operação interrompida; revise os registros restantes antes de repetir.`;
+      setError(message);throw new Error(message);
+    }finally{setBusy(false);}
+  }
   async function bulkMove() {
     if(!selectedRows.length||busy)return;
     const name=bulkProject.trim();
@@ -609,7 +630,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.3</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.4</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -776,12 +797,12 @@ export default function Page(){
       </section>
       </>}
       {section==='passwords'&&<PasswordPanel items={items} busy={busy} onCreate={()=>{openEditor({...blank,category:'login',id:crypto.randomUUID(),updatedAt:new Date().toISOString()});}}
-        onImport={()=>setShowBrowserImport(true)} onOpen={openDetails} onRemove={remove}/>}
+        onImport={()=>setShowBrowserImport(true)} onOpen={openDetails} onRemove={remove} onDeleteSelected={deletePasswordsInBulk}/>}
       {section==='security'&&<SecurityPanel items={items} emailOptions={allEmailOptions} onRegisterEmail={registerEmail}
         onSave={saveSecurityRecord} onDelete={remove} onEdit={openEditor}/>}
       {section==='emails'&&<section className="onlineSettingsSection">
         <button className="secondary tiny" type="button" onClick={()=>setSection('records')}>← Registros</button>
-        <EmailsPanel current={settings} items={items} onSave={saveSettings} saving={settingsBusy||settingsReadFailed}/>
+        <EmailsPanel current={settings} items={items} onSave={saveSettings} onOpen={openDetails} saving={settingsBusy||settingsReadFailed}/>
       </section>}
       {section==='settings'&&<section className="onlineSettingsSection"><div className="sectionHeading"><div><span className="eyebrow">PREFERÊNCIAS</span><h2>Configurações</h2></div><button className="secondary tiny" type="button" onClick={()=>setSection('records')}>← Registros</button></div>
         <InstanceIdentityPanel current={{vaultName,vaultDescription,accentColor,hasLogo,hasIcon}} onSave={saveInstanceBrand}/>
@@ -835,6 +856,11 @@ export default function Page(){
           {selectedRecord.email&&<span>E-mail: {selectedRecord.email}</span>}
           {selectedRecord.loginUsername&&<span>Usuário: {selectedRecord.loginUsername}</span>}
           {getRecordProject(selectedRecord)&&<span>Projeto: {getRecordProject(selectedRecord)}</span>}</div>
+        {selectedRecord.category==='login'&&<div className="quickCredentialDetails" aria-label="Dados da conta">
+          {selectedRecord.url&&<div className="quickCredentialLine"><span><b>Site</b><small>{siteOrigin(selectedRecord.url)||'Endereço não navegável'}</small></span><button className="secondary tiny" type="button" disabled={!siteOrigin(selectedRecord.url)} onClick={()=>{const origin=siteOrigin(selectedRecord.url);if(origin)window.open(origin,'_blank','noopener,noreferrer');}}>Abrir site</button></div>}
+          {selectedRecord.loginUsername&&<div className="quickCredentialLine"><span><b>Usuário</b><small>{selectedRecord.loginUsername}</small></span><button className="secondary tiny" type="button" onClick={()=>void copySecret(selectedRecord.loginUsername||'')}>Copiar</button></div>}
+          {selectedRecord.email&&<div className="quickCredentialLine"><span><b>E-mail</b><small>{selectedRecord.email}</small></span><button className="secondary tiny" type="button" onClick={()=>void copySecret(selectedRecord.email||'')}>Copiar</button></div>}
+        </div>}
         <button type="button" className="secondary tiny quickFavoriteAction" aria-pressed={!!selectedRecord.favorite}
           onClick={()=>void toggleFavorite(selectedRecord)} disabled={busy}>
           {selectedRecord.favorite?'★ Remover dos favoritos':'☆ Adicionar aos favoritos'}
