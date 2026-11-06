@@ -4,6 +4,7 @@
  */
 import type {VaultEnvelope,VaultItem,OnlineSettings,SealedRecord,SealedSettings} from './types';
 import type {InstanceBrand} from './instance-brand.ts';
+import {normalizeSecurityAccounts} from './security-records.ts';
 import {validateInstanceBrand} from './instance-brand.ts';
 import {decryptItem,decryptOnlineSettings,unlockRecovery,unlockVault,validateOnlineSettings,defaultOnlineSettings} from './crypto-client.ts';
 
@@ -45,6 +46,15 @@ function itemValid(item:unknown):item is VaultItem{
     if(item[field]!==undefined&&typeof item[field]!=='string')return false;
   }
   if(item.favorite!==undefined&&typeof item.favorite!=='boolean')return false;
+  if(item.securityAccountEmails!==undefined){
+    if(item.category!=='security_question'||!Array.isArray(item.securityAccountEmails))return false;
+    try{
+      const normalized=normalizeSecurityAccounts(item.securityAccountEmails);
+      if(normalized.length!==item.securityAccountEmails.length||
+        normalized.some((email,index)=>email!==item.securityAccountEmails?.[index])||
+        (normalized.length>0&&item.email!==normalized[0]))return false;
+    }catch{return false;}
+  }
   if(item.category==='security_question' && (typeof item.securityQuestion!=='string' || !item.securityQuestion.trim() || item.securityQuestion.length>250 || !item.secret))return false;
   if(item.category==='recovery' && (!Array.isArray(item.recoveryCodes)||!item.recoveryCodes.length||item.recoveryCodes.length>100 ||
     item.recoveryCodes.some(code=>!record(code)||typeof code.value!=='string'||code.value.trim().length<4||code.value.length>128||

@@ -1,3 +1,13 @@
+# Meu Cofre — versão 0.18.5
+
+## Segurança e recuperação compacta
+
+A seção abre mostrando o título **Segurança e recuperação**, ajuda por botão **?**, botão **Novo** e a lista de registros existentes. O formulário fica fechado até clicar em Novo; **Cancelar** recolhe o cadastro. O botão de ajuda exibe sob demanda as explicações sobre códigos fornecidos pelos serviços e riscos de concentrar métodos de recuperação no cofre.
+
+Em **Pergunta de segurança**, é possível adicionar até 20 e-mails de contas ao mesmo registro, usando **Adicionar outra conta**. Os vínculos são validados (sem repetição), cifrados com a pergunta e a resposta e mostrados somente no cofre desbloqueado. O cadastro de contas é opcional; o cofre não cria nem verifica contas externas. A edição do registro também permite adicionar/remover contas. **Meus e-mails** reconhece os vínculos adicionais. Registros antigos com um único e-mail continuam compatíveis. Não há nova coleção no MongoDB, nem alterações no formato do backup v2 ou nas rotas API.
+
+---
+
 # Meu Cofre — versão 0.18.4
 
 ## Senhas por site, vínculos clicáveis e importação com revisão

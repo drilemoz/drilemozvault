@@ -3,6 +3,7 @@ import {useMemo,useState} from 'react';
 import type {OnlineSettings,VaultItem} from '@/lib/types';
 import {MAX_EMAILS,isValidEmail,normalizeEmail,normalizeCatalog} from '@/lib/email-catalog';
 import {decodeEnvBundle} from '@/lib/env-bundles';
+import {securityAccountEmails} from '@/lib/security-records';
 
 type Props={current:OnlineSettings;items:readonly VaultItem[];saving:boolean;onSave:(next:OnlineSettings)=>Promise<void>;onOpen:(item:VaultItem)=>void};
 export default function EmailsPanel({current,items,saving,onSave,onOpen}:Props){
@@ -14,13 +15,14 @@ export default function EmailsPanel({current,items,saving,onSave,onOpen}:Props){
     const set=new Map<string,string>();
     for(const row of registered)set.set(normalizeEmail(row.email),normalizeEmail(row.email));
     for(const item of items){
-      for(const value of [item.email,...(decodeEnvBundle(item.secret)?.entries.map(e=>e.email)||[])]){
+      for(const value of [item.email,...(item.category==='security_question'?securityAccountEmails(item):[]),...(decodeEnvBundle(item.secret)?.entries.map(e=>e.email)||[])]){
         if(value&&isValidEmail(value))set.set(normalizeEmail(value),normalizeEmail(value));
       }
     }
     return [...set.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   },[registered,items]);
   const linked=(target:string)=>items.filter(it=>normalizeEmail(it.email||'')===target||
+    (it.category==='security_question'&&securityAccountEmails(it).some(email=>normalizeEmail(email)===target))||
     !!decodeEnvBundle(it.secret)?.entries.some(e=>normalizeEmail(e.email||'')===target));
   async function add(){
     const value=normalizeEmail(email);

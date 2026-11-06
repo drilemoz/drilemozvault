@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseRecoveryCodes,createSecurityRecord,markRecoveryCode,MAX_RECOVERY_FILE_BYTES} from '../src/lib/security-records.ts';
+import {parseRecoveryCodes,createSecurityRecord,markRecoveryCode,MAX_RECOVERY_FILE_BYTES,MAX_SECURITY_ACCOUNTS,securityAccountEmails,normalizeSecurityAccounts} from '../src/lib/security-records.ts';
 import {validateBackupItems,encryptPortableBackup,readBackupFile} from '../src/lib/portable-backup.ts';
 import {defaultOnlineSettings,encryptItem,decryptItem} from '../src/lib/crypto-client.ts';
 import {webcrypto} from 'node:crypto';
@@ -69,4 +69,64 @@ test('interface de segurança não envia códigos por endpoint nem armazena no l
   assert.doesNotMatch(ui,/localStorage|sessionStorage|fetch\(|console\.log/);
   const offline=readFileSync('tools/recuperar-offline.html','utf8');
   assert.match(offline,/recoveryCodes/);assert.match(offline,/securityQuestion/);
+});
+
+
+test('pergunta de segurança associa várias contas em um registro e mantém legado',()=>{
+  const rec=createSecurityRecord({category:'security_question',title:'Contas múltiplas',service:'Teste',email:'',
+    accountEmails:['  UM@exemplo.org ','dois@exemplo.org',''],question:'Qual pergunta?',answer:'Resposta de teste'});
+  assert.equal(rec.email,'um@exemplo.org');
+  assert.deepEqual(rec.securityAccountEmails,['um@exemplo.org','dois@exemplo.org']);
+  assert.deepEqual(securityAccountEmails(rec),rec.securityAccountEmails);
+  assert.equal(rec.secret,'Resposta de teste');
+  assert.deepEqual(securityAccountEmails({email:'antigo@exemplo.org'}),['antigo@exemplo.org']);
+  assert.deepEqual(securityAccountEmails({}),[]);
+  const noEmail=createSecurityRecord({category:'security_question',title:'Sem conta',service:'Teste',email:'',
+    accountEmails:[''],question:'Qual?',answer:'R'});
+  assert.equal(noEmail.securityAccountEmails,undefined);
+  assert.equal(noEmail.email,undefined);
+});
+
+test('múltiplas contas rejeita e-mail inválido, duplicado, limite acima de 20 e valores não-string',()=>{
+  assert.equal(MAX_SECURITY_ACCOUNTS,20);
+  assert.throws(()=>normalizeSecurityAccounts(['um@exemplo.org','UM@EXEMPLO.org']),/mais de uma vez/);
+  assert.throws(()=>normalizeSecurityAccounts(['sem-email']),/inválido/);
+  assert.throws(()=>normalizeSecurityAccounts(Array.from({length:21},(_,i)=>`c${i}@exemplo.org`)),/20 contas/);
+  assert.equal(normalizeSecurityAccounts(Array.from({length:20},(_,i)=>`c${i}@exemplo.org`)).length,20);
+  assert.throws(()=>normalizeSecurityAccounts([null]),/inválido/);
+});
+
+test('lista de contas continua cifrada e backup portátil preserva várias contas',async()=>{
+  const item=createSecurityRecord({category:'security_question',title:'Multi',service:'Teste',email:'',
+    accountEmails:['alpha@exemplo.org','beta@exemplo.org'],question:'Pergunta?',answer:'VALOR-PRIVADO'});
+  const key=await webcrypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const encrypted=await encryptItem(key,item);
+  for(const value of ['alpha@exemplo.org','beta@exemplo.org','VALOR-PRIVADO']){
+    assert.equal(JSON.stringify(encrypted).includes(value),false);
+  }
+  assert.deepEqual(await decryptItem(key,encrypted),item);
+  const content={version:2,exportedAt:new Date().toISOString(),items:[item],settings:defaultOnlineSettings,
+    brand:{vaultName:'Teste',vaultDescription:'Teste',accentColor:'#123456',logoImage:null,iconImage:null}};
+  const backup=await encryptPortableBackup(content,'Chave de backup fictícia e separada');
+  assert.equal(JSON.stringify(backup).includes('beta@exemplo.org'),false);
+  const restored=await readBackupFile(backup,'Chave de backup fictícia e separada');
+  assert.deepEqual(restored.items[0].securityAccountEmails,item.securityAccountEmails);
+  assert.throws(()=>validateBackupItems([{...item,securityAccountEmails:['alpha@exemplo.org','alpha@exemplo.org']}]),/inválidos/);
+  assert.throws(()=>validateBackupItems([{...item,securityAccountEmails:['invalid']}]),/inválidos/);
+  assert.throws(()=>validateBackupItems([{...item,email:'outra@exemplo.org'}]),/inválidos/);
+});
+
+test('interface inicia com Novo e ajuda contextual; edição e Meus e-mails recebem várias contas',()=>{
+  const panel=readFileSync('src/components/SecurityPanel.tsx','utf8');
+  const accounts=readFileSync('src/components/SecurityAccountFields.tsx','utf8');
+  const page=readFileSync('src/app/page.tsx','utf8');
+  const emails=readFileSync('src/components/EmailsPanel.tsx','utf8');
+  assert.match(panel,/useState\(false\);const \[showHelp/);
+  assert.match(panel,/showEditor&&<div className="securityEditor"/);
+  assert.match(panel,/aria-expanded=\{showHelp\}/);
+  assert.match(panel,/Cancelar':'＋ Novo'/);
+  assert.match(panel,/securityAccountEmails\(item\)/);
+  assert.match(accounts,/Adicionar outra conta/);
+  assert.match(page,/securityAccountEmails:accounts/);
+  assert.match(emails,/securityAccountEmails\(it\)/);
 });

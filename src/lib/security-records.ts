@@ -1,9 +1,29 @@
 import type {VaultItem} from './types.ts';
+import {isValidEmail,normalizeEmail} from './email-catalog.ts';
 
 /** Lê apenas TXT escolhido pelo usuário, dentro do navegador desbloqueado. Nunca gera códigos externos. */
 export type RecoveryProvider='google'|'microsoft'|'github'|'other';
 export type RecoveryCode={value:string;status:'available'|'used'|'revoked'};
 export const MAX_RECOVERY_FILE_BYTES=32_768;
+export const MAX_SECURITY_ACCOUNTS=20;
+/** Reconhece registros antigos (um único email) e novos (lista cifrada). */
+export function securityAccountEmails(item:Pick<VaultItem,'email'|'securityAccountEmails'>):string[]{
+  return item.securityAccountEmails?.length?[...item.securityAccountEmails]:item.email?[item.email]:[];
+}
+/** Não descarta duplicatas/endereços inválidos em silêncio: evita associação à conta errada. */
+export function normalizeSecurityAccounts(accounts:readonly string[]):string[]{
+  if(!Array.isArray(accounts)||accounts.length>MAX_SECURITY_ACCOUNTS)throw new Error(`Limite de ${MAX_SECURITY_ACCOUNTS} contas por pergunta.`);
+  const unique=new Set<string>();const result:string[]=[];
+  for(const value of accounts){
+    if(typeof value!=='string')throw new Error('E-mail de conta inválido.');
+    if(!value.trim())continue;
+    if(!isValidEmail(value))throw new Error('E-mail de conta inválido.');
+    const email=normalizeEmail(value);
+    if(unique.has(email))throw new Error('O mesmo e-mail foi informado mais de uma vez.');
+    unique.add(email);result.push(email);
+  }
+  return result;
+}
 const utf8=new TextEncoder();
 export function parseRecoveryCodes(text:string,provider:RecoveryProvider):{codes:RecoveryCode[];ignored:number}{
   if(utf8.encode(text).length>MAX_RECOVERY_FILE_BYTES||text.includes('\0'))throw new Error('Arquivo de recuperação excede 32 KiB ou é inválido.');
@@ -31,13 +51,16 @@ export function validatedRecoveryCodes(codes:unknown):codes is RecoveryCode[]{
     ['available','used','revoked'].includes(c.status));
 }
 export function createSecurityRecord(args:{category:'recovery'|'security_question';id?:string;title:string;service:string;email:string;
-  question?:string;answer?:string;codes?:RecoveryCode[];notes?:string;accountName?:string}):VaultItem{
+  question?:string;answer?:string;codes?:RecoveryCode[];notes?:string;accountName?:string;accountEmails?:string[]}):VaultItem{
   if(!args.title.trim()||args.title.trim().length>120||args.service.length>60||args.notes && args.notes.length>1500)throw new Error('Título, serviço ou observações inválidos.');
   if(args.category==='recovery'&&!validatedRecoveryCodes(args.codes))throw new Error('Informe um conjunto válido de códigos.');
   if(args.category==='security_question'&&(!args.question?.trim()||args.question.length>250||!args.answer?.length||args.answer.length>8000))throw new Error('Preencha a pergunta e sua resposta.');
+  const accountEmails=args.category==='security_question'?normalizeSecurityAccounts(args.accountEmails??(args.email?[args.email]:[])):[];
+  if(args.category==='recovery'&&args.email&&!isValidEmail(args.email))throw new Error('E-mail associado inválido.');
+  const primaryEmail=args.category==='security_question'?(accountEmails[0]??''):args.email;
   const value:VaultItem={id:args.id??crypto.randomUUID(),title:args.title.trim(),category:args.category,
     account:'',service:args.service.trim(),
-    ...(args.email?{email:args.email}:{}),...(args.accountName?.trim()?{accountName:args.accountName.trim()}:{}),
+    ...(primaryEmail?{email:primaryEmail}:{}),...(accountEmails.length?{securityAccountEmails:accountEmails}:{}),...(args.accountName?.trim()?{accountName:args.accountName.trim()}:{}),
     secret:args.category==='security_question'?(args.answer??''):'',url:'',notes:args.notes??'',updatedAt:new Date().toISOString(),
     ...(args.category==='recovery'?{recoveryCodes:args.codes?.map(c=>({...c}))}:{securityQuestion:args.question?.trim()})};
   if(utf8.encode(JSON.stringify(value)).length>12_000)throw new Error('Conjunto muito grande: excede 12 KiB por registro. Divida os códigos em vários conjuntos.');

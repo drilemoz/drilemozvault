@@ -9,7 +9,8 @@ import EmailsPanel from '@/components/EmailsPanel';
 import PasswordPanel from '@/components/PasswordPanel';
 import {siteOrigin} from '@/lib/password-sites';
 import SecurityPanel from '@/components/SecurityPanel';
-import {validatedRecoveryCodes} from '@/lib/security-records';
+import {validatedRecoveryCodes,normalizeSecurityAccounts,securityAccountEmails} from '@/lib/security-records';
+import SecurityAccountFields from '@/components/SecurityAccountFields';
 import EmailField from '@/components/EmailField';
 import {emailOptions as collectEmailOptions,isValidEmail,normalizeEmail,normalizeCatalog} from '@/lib/email-catalog';
 import {planBrowserImport} from '@/lib/browser-passwords';
@@ -219,7 +220,7 @@ export default function Page(){
 
   const services=useMemo(()=>[...new Set(items.map(it=>it.service?.trim()||'Sem serviço'))].sort((a,b)=>a.localeCompare(b,'pt-BR')),[items]);
   const availableProjects=useMemo(()=>listRecordProjects(items,settings.projects),[items,settings.projects]);
-  const allEmailOptions=useMemo(()=>collectEmailOptions(settings.emails??[],items.flatMap(item=>[item.email,...(decodeEnvBundle(item.secret)?.entries.map(entry=>entry.email)||[])])),[settings.emails,items]);
+  const allEmailOptions=useMemo(()=>collectEmailOptions(settings.emails??[],items.flatMap(item=>[item.email,...(item.category==='security_question'?securityAccountEmails(item):[]),...(decodeEnvBundle(item.secret)?.entries.map(entry=>entry.email)||[])])),[settings.emails,items]);
   const filtered=useMemo(()=>filterRecords(items.filter(item=>item.category!=='login'&&item.category!=='recovery'&&item.category!=='security_question'),{category:filter,service:serviceFilter,project:projectFilter,favoritesOnly,search}),
     [items,filter,serviceFilter,projectFilter,favoritesOnly,search]);
   const groupedFiltered=useMemo(()=>groupByService(filtered),[filtered]);
@@ -381,8 +382,9 @@ export default function Page(){
     if(item.category==='recovery'&&!validatedRecoveryCodes(item.recoveryCodes))throw new Error('Conjunto de recuperação inválido.');
     if(item.category==='security_question'&&(!item.securityQuestion?.trim()||!item.secret))throw new Error('Pergunta e resposta obrigatórias.');
     if(item.email&&!isValidEmail(item.email))throw new Error('E-mail associado inválido.');
+    const accounts=item.category==='security_question'?normalizeSecurityAccounts(item.securityAccountEmails??(item.email?[item.email]:[])):[];
     const exists=items.some(it=>it.id===item.id);
-    const record={...item,updatedAt:new Date().toISOString()};
+    const record={...item,...(item.category==='security_question'?{email:accounts[0]||undefined,securityAccountEmails:accounts.length?accounts:undefined}:{}),updatedAt:new Date().toISOString()};
     await call(exists?`/api/items/${item.id}`:'/api/items', exists?'PUT':'POST',await encryptItem(key,record));
     setItems(prev=>exists?prev.map(it=>it.id===item.id?record:it):[record,...prev]);
     setEditor(null);setSelectedRecord(null);onSaved?.();
@@ -393,6 +395,7 @@ export default function Page(){
     if(!item.title.trim()||(item.category==='recovery'&&!validatedRecoveryCodes(item.recoveryCodes))||
       (item.category==='security_question'&&(!item.securityQuestion?.trim()||!item.secret)))throw new Error('Dados de segurança inválidos.');
     if(item.email&&!isValidEmail(item.email))throw new Error('E-mail inválido.');
+    if(item.category==='security_question')normalizeSecurityAccounts(item.securityAccountEmails??(item.email?[item.email]:[]));
     const exists=items.some(it=>it.id===item.id);
     const record={...item,updatedAt:new Date().toISOString()};
     await call(exists?`/api/items/${item.id}`:'/api/items',exists?'PUT':'POST',await encryptItem(key,record));
@@ -630,7 +633,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.4</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.5</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -921,7 +924,10 @@ export default function Page(){
         <label className="field"><span>Conta (opcional)</span><input value={editor.accountName||''} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,accountName:e.target.value})} placeholder="Ex.: Conta pessoal"/></label>
         {editor.category==='security_question'&&<Field label="Pergunta de segurança" value={editor.securityQuestion||''} onChange={v=>setEditor({...editor,securityQuestion:v})} maxLength={250}/>}
         {editor.category==='login'&&<Field label="Usuário de login (opcional, diferente do e-mail)" value={editor.loginUsername||''} onChange={v=>setEditor({...editor,loginUsername:v})} placeholder="Ex.: apelido123" maxLength={254}/>}
-        <EmailField value={editor.email||''} onChange={v=>setEditor({...editor,email:v})} options={allEmailOptions} onRegister={registerEmail} disabled={busy}/>
+        {editor.category==='security_question'?<SecurityAccountFields value={securityAccountEmails(editor)}
+          onChange={accounts=>setEditor({...editor,email:accounts.find(v=>v.trim())||'',securityAccountEmails:accounts})}
+          options={allEmailOptions} onRegister={registerEmail} disabled={busy}/>
+          :<EmailField value={editor.email||''} onChange={v=>setEditor({...editor,email:v})} options={allEmailOptions} onRegister={registerEmail} disabled={busy}/>}
         <div className="editorColumns"><label className="field"><span>Serviço (opcional)</span><input list="service-list" value={editor.service||''} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,service:e.target.value,verification:undefined,verificationHistory:undefined,apiScopes:undefined,apiExpiresAt:undefined})} placeholder="Ex.: GitHub"/><datalist id="service-list">{[...new Set(['GitHub','Cloudflare / R2','MongoDB','Cloudinary','Vercel','OpenRouter',...items.map(it=>it.service).filter((it):it is string=>Boolean(it))])].map(name=><option value={name} key={name}/>)}</datalist></label>
         <label className="field"><span>Projeto (opcional)</span><input list="online-project-list" value={editor.project??editor.account} autoComplete="off" maxLength={60} onChange={e=>setEditor({...editor,project:e.target.value,account:e.target.value})} placeholder="Ex.: Vigia IA"/><datalist id="online-project-list">{[...new Set([...settings.projects,...items.map(it=>it.project||it.account).filter(Boolean)])].map(name=><option value={name} key={name}/>)}</datalist></label></div>
         {editor.category!=='recovery'&&<div className="field"><label htmlFor="record-secret">{editor.category==='security_question'?'Resposta protegida':'Valor protegido'}</label><div className="recordSecretInput">

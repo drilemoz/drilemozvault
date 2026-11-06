@@ -573,3 +573,21 @@ html[data-theme='light'] .recordSelectCheck{accent-color:var(--brand-accent)}
 .quickCredentialLine small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .quickCredentialLine button{flex:none}
 @media(max-width:640px){.passwordSiteHeading{padding:3px 9px}.passwordSiteEntries{padding:0 9px}.emailRegistryMatch{display:flex;align-items:center}.emailRegistryMatch button{flex:none}.emailKindFilters button{padding:7px 9px}}
+
+/* 0.18.5 — criação de segurança recolhida, ajuda contextual e várias contas. */
+.securitySectionHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.securitySectionHeading>button{flex:0 0 auto;min-height:42px}
+.securityHeadingTitle{display:flex;align-items:center;gap:9px;min-width:0}
+.securityHeadingTitle h2{margin:0}
+.securityHelpButton{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-weight:800;font-size:17px;cursor:pointer}
+.securityHelpButton[aria-expanded="true"]{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+.securityHelpPanel{margin:0 0 16px;padding:12px 16px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.securityHelpPanel>.muted{margin:0 0 12px}.securityHelpPanel>.apiWizardWarning{margin:0}
+.securitySectionHeading+.securityEditor{margin-top:12px}
+.securityAccountFields{display:grid;gap:13px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px}
+.securityAccountHeading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.securityAccountRow{display:grid;gap:6px;min-width:0;padding-bottom:10px;border-bottom:1px solid var(--line-soft)}
+.securityAccountRow>.emailSelectField{min-width:0}.securityRemoveAccount{justify-self:end}
+.securityAddAccount{justify-self:start;max-width:100%}
+.securityLinkedAccounts ul{padding-left:20px;margin:7px 0;overflow-wrap:anywhere}
+@media(max-width:640px){.securitySectionHeading{align-items:flex-start;flex-wrap:nowrap}.securitySectionHeading>div{min-width:0;flex:1}.securityHeadingTitle h2{font-size:22px}.securitySectionHeading>button{padding:9px 12px}.securityHelpButton{width:32px;height:32px;flex-basis:32px}}

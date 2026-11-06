@@ -1,3 +1,12 @@
+# Meu Cofre — regras da versão 0.18.5
+
+- Em Segurança e recuperação, mostrar só o botão **Novo** e a lista por padrão; abrir o editor apenas por ação explícita e recolher a ajuda sob o botão `?` acessível.
+- Perguntas de segurança aceitam vários e-mails de contas associadas a um mesmo par pergunta/resposta. Guardar os vínculos cifrados em `securityAccountEmails`, mantendo `email` principal para compatibilidade com versões anteriores, backups e Meus e-mails. Não duplicar registros nem disparar cadastros automáticos externos.
+- Rejeitar e-mails inválidos/duplicados; máximo 20 contas por pergunta, preservando o limite de 12 KiB/registro. Não alterar as APIs de armazenamento, recuperação ou autenticação do cofre.
+- Atualizar interface, testes e SemVer. A validação de navegador móvel e com MongoDB real requer teste após deploy.
+
+---
+
 # Meu Cofre — regras da versão 0.18.4
 
 - Senhas agrupadas visualmente por site sem mudar a identidade de detecção de duplicatas de login. Não exibir senha nos grupos.

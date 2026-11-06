@@ -1,3 +1,12 @@
+## 0.18.5 — Segurança compacta e associação de várias contas (06/11/2026)
+
+- Tela Segurança e recuperação exibe botão **Novo** e lista por padrão, sem editor estendido; o botão **?** recolhe orientações e riscos.
+- Perguntas de segurança permitem até 20 e-mails associados a um único registro cifrado. Há validação de endereços e duplicatas, edição, visualização da lista de contas e integração com Meus e-mails.
+- `securityAccountEmails` opcional e `email` principal preservam registros antigos. Backup valida o novo campo sem mudar seu formato; sem novas APIs/coleções.
+- Novos testes de múltiplas contas, criptografia, backup e estrutura da interface. Build de produção e uso no Android/MongoDB precisam de validação específica.
+
+---
+
 ## 0.18.4 — Sites agrupados, ações múltiplas e importação revisada (05/11/2026)
 
 - Senhas organizadas por nome amigável do site, com contas recolhíveis, pesquisa e auditoria de senhas reutilizadas preservadas.

@@ -1,3 +1,13 @@
+# 0.18.5 — Segurança e múltiplas contas (06/11/2026)
+
+- Interface inicial: formulário e ajuda fechados; clicar **Novo** para abrir, **Cancelar** para recolher; ajuda `?` mostra dois textos de orientação.
+- Salvar perguntas com zero, uma e múltiplas contas, inclusive e-mails do catálogo; impedir endereços inválidos, repetidos e mais de 20 contas. Cada pergunta usa uma resposta cifrada e um único registro.
+- Editar pergunta antiga com apenas `email` e pergunta nova com vários endereços; confirmar as associações no painel **Meus e-mails**.
+- Restaurar backup portátil v2 de perguntas novas e antigas, validar dados adulterados, sem mudanças em criptografia, coleções e endpoints.
+- Revisar no navegador Android: responsividade de ajuda, formulário e botão Novo; testar com instância Vercel e MongoDB real após deploy. Não presumir esses testes.
+
+---
+
 # 0.18.4 — Organização de senhas, e-mails e importação (05/11/2026)
 
 - Verificar no Android: Yahoo com duas contas sob um grupo; expansão, busca por usuário, detalhes, copiar usuário/e-mail, abrir site sem parâmetros.
