@@ -42,10 +42,11 @@ export default function SecurityPanel({items,emailOptions,onRegisterEmail,onSave
   const toggle=(id:string)=>setRevealed(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
   return <section className="vaultList" aria-label="Segurança e recuperação">
     <div className="sectionHeading securitySectionHeading">
-      <div><span className="eyebrow">ACESSO DE EMERGÊNCIA</span><div className="securityHeadingTitle"><h2>Segurança e recuperação</h2>
+      <span className="eyebrow securityEyebrow">ACESSO DE EMERGÊNCIA</span>
+      <div className="securityHeadingTitle"><h2>Segurança e recuperação</h2>
         <button type="button" className="securityHelpButton" aria-label="Informações sobre segurança e recuperação" aria-controls="security-help-panel"
-          aria-expanded={showHelp} onClick={()=>setShowHelp(v=>!v)}>?</button></div></div>
-      <button type="button" className={showEditor?'secondary':'primary'} aria-expanded={showEditor} aria-controls="security-editor"
+          aria-expanded={showHelp} onClick={()=>setShowHelp(v=>!v)}>?</button></div>
+      <button type="button" className={`${showEditor?'secondary':'primary'} securityNewButton`} aria-expanded={showEditor} aria-controls="security-editor"
         disabled={working} onClick={()=>{if(showEditor)clear();else setError('');setShowEditor(v=>!v);}}>{showEditor?'Cancelar':'＋ Novo'}</button>
     </div>
     {showHelp&&<div className="securityHelpPanel" id="security-help-panel" role="note">
@@ -84,19 +85,32 @@ export default function SecurityPanel({items,emailOptions,onRegisterEmail,onSave
     {!showEditor&&error&&<p className="settingsError" role="alert">{error}</p>}
     <div className="securityList">{securityItems.map(item=>{
       const linked=item.category==='security_question'?securityAccountEmails(item):item.email?[item.email]:[];
-      return <div className="securityEntry" key={item.id}>
-      <div className="securityRow"><div><strong>{item.title}</strong><small className="muted">{item.service||'Sem serviço'} · {linked.length>1?`${linked.length} contas`:linked[0]||'Sem e-mail'} · {item.category==='recovery'?`${item.recoveryCodes?.length||0} código(s)`:'Pergunta de segurança'}</small></div>
-        <button className="secondary tiny" type="button" onClick={()=>{setActive(active===item.id?null:item.id);setRevealed([]);}}>{active===item.id?'Fechar':'Gerenciar'}</button></div>
+      return <div className={`securityEntry${activeItem?.id===item.id?' securityEntryOpen':''}`} key={item.id}>
+      <div className="securityRow"><div className="securityEntrySummary"><strong>{item.title}</strong><small className="muted securityEntryMeta">{item.service||'Sem serviço'} · {linked.length>1?`${linked.length} contas`:linked[0]||'Sem e-mail'} · {item.category==='recovery'?`${item.recoveryCodes?.length||0} código(s)`:'Pergunta de segurança'}</small></div>
+        <button className="secondary tiny securityManageButton" type="button" aria-expanded={active===item.id} onClick={()=>{setActive(active===item.id?null:item.id);setRevealed([]);}}>{active===item.id?'Fechar':'Gerenciar'}</button></div>
       {activeItem?.id===item.id&&<div className="securityDetails">
-        {item.category==='recovery'&&item.recoveryCodes?.map((code,index)=>{
-          const id=`${item.id}-${index}`;return <div className="securityCodeRow" key={id}>
-            <code>{revealed.includes(id)?code.value:'•••• ••••'}</code>
-            <button type="button" className="secondary tiny" onClick={()=>toggle(id)}>{revealed.includes(id)?'Ocultar':'Mostrar'}</button>
-            <button type="button" className="secondary tiny" onClick={()=>void navigator.clipboard.writeText(code.value).catch(()=>setError('Falha ao copiar o código.'))}>Copiar</button>
-            <select aria-label={`Situação do código ${index+1}`} value={code.status} disabled={working} onChange={e=>void updateStatus(item,index,e.target.value as RecoveryCode['status'])}>
-              <option value="available">Disponível</option><option value="used">Utilizado</option><option value="revoked">Revogado</option>
-            </select></div>;
-        })}
+        {item.category==='recovery'&&<div className="securityCodesList" aria-label="Códigos de recuperação">
+          {item.recoveryCodes?.map((code,index)=>{
+            const id=`${item.id}-${index}`;const isRevealed=revealed.includes(id);
+            return <div className="securityCodeRow" key={id}>
+              <div className="securityCodeValue"><span className="securityCodeIndex" aria-hidden="true">{String(index+1).padStart(2,'0')}</span>
+                <code>{isRevealed?code.value:'•••• ••••'}</code></div>
+              <div className="securityCodeActions">
+                <button type="button" className="secondary securityIconButton" aria-label={`${isRevealed?'Ocultar':'Mostrar'} código ${index+1}`} title={isRevealed?'Ocultar código':'Mostrar código'} onClick={()=>toggle(id)}>
+                  {isRevealed?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.2A10.3 10.3 0 0 1 12 5c6.5 0 10 7 10 7a15.8 15.8 0 0 1-3.3 4.1M6.2 6.2C3.5 8.1 2 12 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.6"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/></svg>:
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>}
+                </button>
+                <button type="button" className="secondary securityIconButton" aria-label={`Copiar código ${index+1}`} title="Copiar código" onClick={()=>void navigator.clipboard.writeText(code.value).catch(()=>setError('Falha ao copiar o código.'))}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                </button>
+              </div>
+              <label className="securityCodeStatus"><span>Situação</span>
+                <select aria-label={`Situação do código ${index+1}`} value={code.status} disabled={working} onChange={e=>void updateStatus(item,index,e.target.value as RecoveryCode['status'])}>
+                  <option value="available">Disponível</option><option value="used">Utilizado</option><option value="revoked">Revogado</option>
+                </select></label>
+            </div>;
+          })}
+        </div>}
         {item.category==='security_question'&&<>
           {linked.length>0&&<div className="securityLinkedAccounts"><strong>Contas associadas ({linked.length})</strong><ul>{linked.map(address=><li key={address}>{address}</li>)}</ul></div>}
           <p><strong>{item.securityQuestion||'Pergunta não informada'}</strong></p>

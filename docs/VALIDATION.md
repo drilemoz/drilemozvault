@@ -1,3 +1,13 @@
+# 0.18.7 — Revisão de layout móvel (06/11/2026)
+
+- Origem: captura Android mostrando título comprimido ao lado do botão Novo e código de recuperação com controles quebrando em várias linhas.
+- Ajustes isolados ao CSS e aos componentes `SecurityPanel.tsx` e `page.tsx`.
+- Checagem visual com HTML ilustrativo SEM dados reais no Chromium headless em larguras 320, 345, 393 e 768 CSS px: ausência de overflow horizontal do documento; a simulação não substitui execução do Next.js/Android.
+- Manter o código oculto inicialmente e ações de revelação/cópia acessíveis por nome.
+- Executar `npm test`, `npm run verify:files` e validação sintática TS/TSX antes da entrega. O `npm run typecheck` integral e `npm run build` dependem da instalação das dependências reais; reportar como pendentes se não executados.
+
+---
+
 # 0.18.6 — Correção do workflow 30 (06/11/2026)
 
 - Falha original confirmada: `src/lib/portable-backup.ts(54,48): TS7053`, indexação numérica de propriedade inicialmente do tipo `unknown`/`{}` em `itemValid`.

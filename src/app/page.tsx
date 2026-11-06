@@ -102,6 +102,7 @@ export default function Page(){
   const [importMsg,setImportMsg]=useState('');
   const [settings,setSettings]=useState<OnlineSettings>(defaultOnlineSettings);
   const [section,setSection]=useState<'records'|'passwords'|'security'|'settings'|'emails'>('records');
+  const mainNavRef=useRef<HTMLElement|null>(null);
   const [showEnvImport,setShowEnvImport]=useState(false);
   const [showBrowserImport,setShowBrowserImport]=useState(false);
   const [settingsBusy,setSettingsBusy]=useState(false);
@@ -120,6 +121,16 @@ export default function Page(){
     return ()=>query.removeEventListener('change',update);
   },[]);
   useEffect(()=>{if(searchExpanded)searchInputRef.current?.focus();},[searchExpanded]);
+  useEffect(()=>{
+    // Em telas estreitas, mantém a aba selecionada legível sem rolar a página verticalmente.
+    if(mode!=='open')return;
+    const nav=mainNavRef.current;
+    const selected=nav?.querySelector<HTMLButtonElement>('[aria-current="page"]');
+    if(!nav||!selected||nav.scrollWidth<=nav.clientWidth)return;
+    const container=nav.getBoundingClientRect();
+    const activeTab=selected.getBoundingClientRect();
+    nav.scrollLeft+=activeTab.left-container.left-(container.width-activeTab.width)/2;
+  },[section,mode]);
   useEffect(()=>{
     if(!selectedRecord)return;
     const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setSelectedRecord(null);};
@@ -633,7 +644,7 @@ export default function Page(){
   const openEditor=(item?:VaultItem)=>{setEditor(item?{...item}:{...blank,id:crypto.randomUUID(),updatedAt:new Date().toISOString()});setShowSecret(false);};
 
   return <div className="shell">
-    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.6</small></span></div>
+    <header className="topbar"><div className="brand"><span className="brandLogo">{hasLogo?<img src={`/api/brand/logo?r=${brandRevision}`} alt="Logotipo do cofre"/>:'⬡'}</span><span><b>{vaultName}</b><small>v0.18.7</small></span></div>
       <div className="headerRight">
         {mode==='open'&&<button className="headerIconButton" type="button" onClick={()=>{setSection('settings');window.scrollTo({top:0,behavior:'smooth'});}} title="Configurações" aria-label="Abrir configurações">⚙</button>}
         {(mode==='open'||mode==='locked')&&<button className="ghost tiny" onClick={mode==='open'?lock:()=>void logout()}>{mode==='open'?'Bloquear':'Sair'}</button>}</div>
@@ -691,7 +702,7 @@ export default function Page(){
       </form><div className="authFooterActions"><button className="linkButton" type="button" onClick={goToRecovery}>Esqueci minha senha</button><button className="linkButton" type="button" onClick={()=>void logout()}>Sair da conta</button></div>
       <p className="muted smallText">Outra aba pode aproveitar a sessão autenticada, mas precisa desbloquear os segredos novamente.</p></div></main>}
     {mode==='open'&&<main className="dashboard">
-      <nav className="vaultMainNav" aria-label="Áreas do cofre">
+      <nav className="vaultMainNav" ref={mainNavRef} aria-label="Áreas do cofre">
         {([['records','APIs e registros'],['passwords','🔑 Senhas'],['security','🛡 Segurança e recuperação'],['emails','✉ Meus e-mails'],['settings','⚙ Configurações']] as const).map(([name,label])=><button key={name} type="button" aria-current={section===name?'page':undefined}
           className={section===name?'selected':''} onClick={()=>{stopSelection();setFilter('all');setSearch('');setSection(name);}}>{label}</button>)}
       </nav>

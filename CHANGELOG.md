@@ -1,3 +1,11 @@
+## 0.18.7 — Ajuste visual responsivo de Segurança e recuperação (06/11/2026)
+
+- Reorganizado o cabeçalho: botão **Novo** em sua própria posição na linha superior, título com largura disponível e informações no botão **?**.
+- Registros de segurança exibem metadados mais compactos e o controle de gerenciamento com altura reduzida, mantendo a acessibilidade.
+- Cada código de recuperação usa uma linha compacta com numeração, valor oculto por padrão, dois botões de ícone para mostrar/copiar, títulos e rótulos acessíveis, e status em segunda linha nas telas pequenas.
+- No menu horizontal do celular, a aba selecionada é trazida para a área visível; a barra de rolagem visual é escondida, preservando a rolagem por toque.
+- Nenhuma mudança em criptografia, dados, backup, API ou cadastro de múltiplas contas.
+
 ## 0.18.6 — Correção de tipagem no backup portátil (06/11/2026)
 
 - Corrigido TS7053 em `src/lib/portable-backup.ts`: a propriedade opcional `securityAccountEmails`, recebida como dado externo, é estreitada como array antes da comparação por índice.

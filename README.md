@@ -1,4 +1,4 @@
-# Meu Cofre — versão 0.18.6
+# Meu Cofre — versão 0.18.7
 
 ## Segurança e recuperação compacta
 

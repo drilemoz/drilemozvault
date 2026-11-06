@@ -1,3 +1,13 @@
+# Meu Cofre — regras da versão 0.18.7
+
+- Corrigir a apresentação móvel de Segurança e recuperação: botão Novo separado do título, ajuda `?` acessível, lista compacta e códigos com ações por ícone rotuladas para leitores de tela.
+- Manter os códigos ocultos por padrão; ações Mostrar/Ocultar, Copiar, situação Disponível/Utilizado/Revogado, edição, exclusão e criptografia sem regressões.
+- Em celular, a navegação horizontal deve manter a aba ativa visível sem rolar o documento inteiro ou criar overflow lateral; continuar acessível por toque/teclado.
+- Preservar formatos de dados, backup v1/v2, KDF, APIs, coleções e histórico da versão 0.18.6; sincronizar versão, testes e documentação.
+- Não confundir renderização simulada com testes do aplicativo no Android, e não declarar build Next.js/typecheck integral sem execução.
+
+---
+
 # Meu Cofre — regras da versão 0.18.6
 
 - Corrigir a falha TS7053 no backup portátil, mantendo validação rigorosa de `securityAccountEmails` como lista antes do acesso por índice. Os registros antigos e novos devem permanecer compatíveis com exportação/restauração v1/v2.
