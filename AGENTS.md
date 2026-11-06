@@ -1,4 +1,9 @@
-# Meu Cofre — regras da versão 0.18.5
+# Meu Cofre — regras da versão 0.18.6
+
+- Corrigir a falha TS7053 no backup portátil, mantendo validação rigorosa de `securityAccountEmails` como lista antes do acesso por índice. Os registros antigos e novos devem permanecer compatíveis com exportação/restauração v1/v2.
+- Não alterar KDF, cifragem, APIs, formatos de dados nem o funcionamento da UI da 0.18.5.
+- Validar com testes e `npm run typecheck` quando disponível; nunca declarar build sem executá-lo.
+
 
 - Em Segurança e recuperação, mostrar só o botão **Novo** e a lista por padrão; abrir o editor apenas por ação explícita e recolher a ajuda sob o botão `?` acessível.
 - Perguntas de segurança aceitam vários e-mails de contas associadas a um mesmo par pergunta/resposta. Guardar os vínculos cifrados em `securityAccountEmails`, mantendo `email` principal para compatibilidade com versões anteriores, backups e Meus e-mails. Não duplicar registros nem disparar cadastros automáticos externos.

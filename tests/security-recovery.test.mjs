@@ -113,6 +113,8 @@ test('lista de contas continua cifrada e backup portátil preserva várias conta
   assert.deepEqual(restored.items[0].securityAccountEmails,item.securityAccountEmails);
   assert.throws(()=>validateBackupItems([{...item,securityAccountEmails:['alpha@exemplo.org','alpha@exemplo.org']}]),/inválidos/);
   assert.throws(()=>validateBackupItems([{...item,securityAccountEmails:['invalid']}]),/inválidos/);
+  assert.throws(()=>validateBackupItems([{...item,securityAccountEmails:{0:'alpha@exemplo.org',length:1}}]),/inválidos/);
+  assert.throws(()=>validateBackupItems([{...item,securityAccountEmails:null}]),/inválidos/);
   assert.throws(()=>validateBackupItems([{...item,email:'outra@exemplo.org'}]),/inválidos/);
 });
 

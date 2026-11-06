@@ -1,4 +1,12 @@
-## 0.18.5 — Segurança compacta e associação de várias contas (06/11/2026)
+## 0.18.6 — Correção de tipagem no backup portátil (06/11/2026)
+
+- Corrigido TS7053 em `src/lib/portable-backup.ts`: a propriedade opcional `securityAccountEmails`, recebida como dado externo, é estreitada como array antes da comparação por índice.
+- Mantida a validação de e-mails normalizados, duplicatas, limite de 20 contas e correspondência do e-mail principal. Nenhuma alteração em criptografia, backups v1/v2, modelos, banco ou interface.
+- Correção do workflow **Validar Meu Cofre 30** que interrompia no `npm run typecheck`. Ver `docs/VALIDATION.md` para o escopo da validação desta entrega.
+
+---
+
+## 0.18.6 — Segurança compacta e associação de várias contas (06/11/2026)
 
 - Tela Segurança e recuperação exibe botão **Novo** e lista por padrão, sem editor estendido; o botão **?** recolhe orientações e riscos.
 - Perguntas de segurança permitem até 20 e-mails associados a um único registro cifrado. Há validação de endereços e duplicatas, edição, visualização da lista de contas e integração com Meus e-mails.

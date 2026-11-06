@@ -46,12 +46,15 @@ function itemValid(item:unknown):item is VaultItem{
     if(item[field]!==undefined&&typeof item[field]!=='string')return false;
   }
   if(item.favorite!==undefined&&typeof item.favorite!=='boolean')return false;
-  if(item.securityAccountEmails!==undefined){
-    if(item.category!=='security_question'||!Array.isArray(item.securityAccountEmails))return false;
+  // Estreitar o tipo do valor não confiável antes de indexar.
+  // A variável local preserva Array.isArray entre as verificações.
+  const accountEmails=item.securityAccountEmails;
+  if(accountEmails!==undefined){
+    if(item.category!=='security_question'||!Array.isArray(accountEmails))return false;
     try{
-      const normalized=normalizeSecurityAccounts(item.securityAccountEmails);
-      if(normalized.length!==item.securityAccountEmails.length||
-        normalized.some((email,index)=>email!==item.securityAccountEmails?.[index])||
+      const normalized=normalizeSecurityAccounts(accountEmails);
+      if(normalized.length!==accountEmails.length||
+        normalized.some((email,index)=>email!==accountEmails[index])||
         (normalized.length>0&&item.email!==normalized[0]))return false;
     }catch{return false;}
   }

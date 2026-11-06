@@ -1,4 +1,13 @@
-# 0.18.5 — Segurança e múltiplas contas (06/11/2026)
+# 0.18.6 — Correção do workflow 30 (06/11/2026)
+
+- Falha original confirmada: `src/lib/portable-backup.ts(54,48): TS7053`, indexação numérica de propriedade inicialmente do tipo `unknown`/`{}` em `itemValid`.
+- Solução: guardar a propriedade em variável local, validar `Array.isArray` e só então indexar para comparar os endereços normalizados. Nenhum afrouxamento na validação ou alteração do formato criptografado.
+- Validações desta entrega: `npm test` **136/136 aprovados**; `python3 tools/verify_project.py` **aprovado**; verificação semântica TypeScript **isolada** do arquivo `portable-backup.ts`, com dependências substituídas por declarações de tipos, **aprovada**.
+- Não foi possível fazer a instalação completa das dependências do Next.js neste ambiente (`npm install --offline` encontrou pacote ausente no cache). Portanto, `npm run typecheck` integral e `npm run build` **continuam pendentes** no CI. Testes na Vercel/MongoDB e Android também continuam pendentes.
+
+---
+
+# 0.18.6 — Segurança e múltiplas contas (06/11/2026)
 
 - Interface inicial: formulário e ajuda fechados; clicar **Novo** para abrir, **Cancelar** para recolher; ajuda `?` mostra dois textos de orientação.
 - Salvar perguntas com zero, uma e múltiplas contas, inclusive e-mails do catálogo; impedir endereços inválidos, repetidos e mais de 20 contas. Cada pergunta usa uma resposta cifrada e um único registro.
